@@ -1,222 +1,223 @@
 # PRD — Not_name_fit_app
 
-**Documento de Requisitos del Producto (MVP)**
+**Product Requirements Document (MVP)**
 
-| Campo | Valor |
+| Field | Value |
 | ----- | ----- |
-| **Producto** | Not_name_fit_app — Coach de recuperación y composición corporal para Latinoamérica |
-| **Fecha** | 22 de julio de 2026 |
-| **Autor / rol** | Digital Project CEO (metodología de producto) |
-| **Base** | `investigation/01_reporte_investigacion.md`, `investigation/02_plan_de_negocios.md` |
-| **Fase del roadmap** | MVP (meses 2–6) |
-| **Estado del repo** | Greenfield (sin código; solo investigación) |
+| **Product** | Not_name_fit_app — Recovery and body composition coach for Latin America |
+| **Date** | July 22, 2026 |
+| **Author / role** | Digital Project CEO (product methodology) |
+| **Based on** | `investigation/01_reporte_investigacion.md`, `investigation/02_plan_de_negocios.md` |
+| **Roadmap phase** | MVP (months 2–6) |
+| **Repo status** | Greenfield (no code; research only) |
 
-> **Nota de alcance del agente:** el agente `digital-project-ceo.md` está redactado para otro producto (CotizaMe, SaaS B2B de cotizaciones). Aquí se reutiliza únicamente su **rol, metodología y plantilla de salida**, aplicados a Not_name_fit_app.
-
----
-
-## 1. Propósito y problema
-
-- **Problema:** la fatiga se acumula en silencio. Las personas entrenan, duermen mal y comen sin ajustar; no notan la sobrecarga hasta el estancamiento, la lesión o el burnout. Casi ninguna app **cierra el bucle** sueño → recuperación → entrenamiento → nutrición; se quedan en tableros de datos sin traducirlos en una **decisión clara**.
-- **Usuario principal:** adultos 25–45 años en Colombia que entrenan de forma constante (fuerza o deporte recreativo, no principiantes absolutos ni élite), que ya han vivido estancamiento/sobreentrenamiento, con teléfono **Android de gama media** y sin dependencia de wearables caros.
-- **Momento de uso:** diario, en menos de 30 segundos (check-in mañana/noche + consulta puntual al coach).
-- **Por qué ahora:** hueco real en **español / bajo ancho de banda / LatAm**, mercado desatendido por los gigantes (Noom, MyFitnessPal, Fitbod) optimizados para EE.UU., inglés y wearables premium.
-- **ROI para el usuario:** una decisión diaria accionable ("hoy exígete / hoy descansa") que previene lesiones y estancamiento.
+> **Agent scope note:** the `digital-project-ceo.md` agent is written for a different product (CotizaMe, a B2B quotations SaaS). Here we reuse only its **role, methodology, and output template**, applied to Not_name_fit_app.
 
 ---
 
-## 2. Hipótesis y éxito
+## 1. Purpose and problem
 
-- **Tesis de producto:** *un coach en español que traduce señales corporales (sueño + carga + check-in) en un índice de recuperación diario con una recomendación clara logra retención superior al promedio del sector en el usuario latinoamericano.*
-- **Hipótesis comprobable (MVP):** si damos un índice de recuperación diario accionable con baja fricción, ≥50 % de los usuarios del beta seguirán activos a los 30 días (vs. 50–60 % de abandono típico del sector a 3 meses).
-
-### Métricas de éxito (beta cerrado, 100–300 usuarios)
-
-| Métrica | Objetivo MVP |
-| ------- | ------------ |
-| **North star** | Días con check-in completado + índice consultado por usuario/semana ≥ 4 |
-| Retención D30 | ≥ 50 % |
-| Retención D90 | ≥ 40 % |
-| Adherencia al check-in diario | ≥ 60 % de días activos |
-| Precisión percibida del índice (encuesta) | ≥ 4/5 |
-| NPS del beta | > 40 |
-
-- **Monetización:** **fuera del MVP.** El beta es gratuito; el objetivo es validar retención y valor, no ingresos. Paywall/freemium se diseña en Fase 2.
+- **Problem:** fatigue accumulates silently. People train, sleep poorly, and eat without adjusting; they don't notice the overload until they hit a plateau, an injury, or burnout. Almost no app **closes the loop** sleep → recovery → training → nutrition; they stop at data dashboards without translating them into a **clear decision**.
+- **Primary user:** adults 25–45 in Colombia who train consistently (strength or recreational sport, neither absolute beginners nor elite), who have already experienced plateaus/overtraining, on a **mid-range Android phone** and without dependence on expensive wearables.
+- **Usage moment:** daily, in under 30 seconds (morning/evening check-in + occasional coach query).
+- **Why now:** a real gap in **Spanish / low bandwidth / LatAm**, an underserved market ignored by the giants (Noom, MyFitnessPal, Fitbod) optimized for the U.S., English, and premium wearables.
+- **User ROI:** an actionable daily decision ("push hard today / rest today") that prevents injuries and plateaus.
 
 ---
 
-## 3. Alcance del incremento (MVP — AHORA)
+## 2. Hypothesis and success
 
-### 3.1 Incluye
+- **Product thesis:** *a Spanish-language coach that translates body signals (sleep + load + check-in) into a daily recovery index with a clear recommendation achieves above-industry retention for the Latin American user.*
+- **Testable hypothesis (MVP):** if we deliver an actionable daily recovery index with low friction, ≥50% of beta users will remain active at 30 days (vs. the sector's typical 50–60% churn at 3 months).
 
-1. **Onboarding + línea base:** registro simple, datos básicos (edad, sexo biológico opcional, objetivo, nivel de actividad), captura de línea base de sueño y disponibilidad para entrenar.
-2. **Registro de sueño (manual):** horas dormidas y calidad percibida.
-3. **Registro de entrenamiento (rápido):** tipo, duración e intensidad percibida (RPE 1–10).
-4. **Check-in diario de ~15 s:** energía, ánimo y dolor muscular (escalas cortas).
-5. **Índice de recuperación diario (motor por reglas):** número 0–100 + etiqueta accionable + explicación en una frase, en español natural.
-6. **Coach conversacional IA (con tope de mensajes):** chat en español aterrizado en los datos del usuario, con límite diario de mensajes (control de costo y base del futuro paywall).
-7. **Historial simple:** vista de los últimos 7–14 días de índice y adherencia.
-8. **Notificaciones proactivas básicas:** recordatorio de check-in y aviso cuando el índice sugiere descanso o exigencia.
+### Success metrics (closed beta, 100–300 users)
 
-### 3.2 Fuera de alcance explícito (MVP)
-
-- Registro de alimentación por foto/voz y **estimación de grasa corporal por foto** → Fase 2.
-- Integraciones con **Google Fit / Health Connect / Apple Health** → Fase 2 (MVP es **registro manual únicamente**).
-- **iOS** (la arquitectura en React Native lo habilita, pero no se publica en MVP).
-- **Paywall / suscripciones / pagos** → Fase 2.
-- Multi-país (MVP arranca solo en **Colombia**), analítica avanzada, tendencias longitudinales largas, B2B, segmento GLP-1, integración con wearables, comunidad/retos.
-
-### 3.3 Dependencia de fase anterior
-
-- **Fase 0 (validación):** landing en español + lista de espera + 30–50 entrevistas. Se asume iniciada/en curso; el MVP recluta a su beta desde esa lista.
-
----
-
-## 4. Requisitos funcionales (mínimos)
-
-### 4.1 Onboarding y cuenta
-
-1. Registro con email o teléfono (verificación simple) y sesión persistente.
-2. Cuestionario inicial (≤ 6 pantallas) que define **línea base** de sueño objetivo, días de entrenamiento y objetivo principal.
-3. El usuario puede editar sus datos base desde ajustes.
-
-### 4.2 Registro diario
-
-1. **Sueño:** el usuario ingresa horas dormidas y calidad (1–5). Un toque para "igual que ayer".
-2. **Entrenamiento:** selección de tipo (fuerza, cardio, deporte, otro), duración e **RPE 1–10**. Opción "no entrené hoy".
-3. **Check-in:** 3 escalas cortas (energía, ánimo, dolor muscular) completables en ~15 s.
-4. Todos los registros son **editables** el mismo día y offline-first (se sincronizan al reconectar).
-
-### 4.3 Índice de recuperación (motor por reglas)
-
-1. Se calcula un valor **0–100** combinando, con pesos configurables:
-   - Sueño (horas vs. línea base + calidad).
-   - Carga de entrenamiento reciente (RPE × duración, ventana de 3–7 días).
-   - Check-in (energía, ánimo, dolor).
-2. Se traduce a **una de tres bandas** con recomendación clara:
-   - **Verde ("hoy exígete")**, **Amarillo ("carga moderada / escucha tu cuerpo")**, **Rojo ("hoy descansa o sesión ligera")**.
-3. Muestra **una frase de explicación** ("llevas 3 noches por debajo de tu sueño base").
-4. **Honestidad sobre incertidumbre:** si faltan datos, el índice se muestra como estimación de baja confianza, no como número exacto.
-5. La lógica de pesos y umbrales vive en configuración (para iterar sin releases).
-
-### 4.4 Coach conversacional IA (híbrido, con tope)
-
-1. Chat en español que recibe una pregunta libre y responde **aterrizado en los datos del usuario** (índice de hoy, tendencia de sueño, últimos entrenamientos).
-2. **Tope diario de mensajes** (parámetro configurable, ej. 5/día) — al alcanzarlo, se muestra mensaje explicando el límite (base del futuro upsell).
-3. El índice y las recomendaciones base **no dependen del LLM**: si el chat falla o no hay red, el usuario sigue recibiendo su índice por reglas.
-4. **Salvaguardas:** el coach no da diagnóstico médico; ante señales de dolor agudo/lesión recomienda consultar a un profesional; lenguaje no aversivo; no refuerza metas extremas.
-
-### 4.5 Historial y notificaciones
-
-1. Vista de **últimos 7–14 días**: índice diario, adherencia al check-in, resumen simple.
-2. Notificación diaria de recordatorio de check-in (hora configurable).
-3. Notificación proactiva cuando el índice cruza a rojo (sugerencia de descanso) o a verde tras varios días de carga.
-
----
-
-## 5. Requisitos no funcionales (relevantes)
-
-- **Plataforma:** Android (mínimo objetivo gama media, Android 9+). Código en **React Native**, arquitectura preparada para iOS sin reescritura.
-- **Idioma:** español (es-CO) desde día 1; estructura i18n lista para más locales, pero sin traducciones adicionales en MVP.
-- **Bajo ancho de banda / offline-first:** registros e índice funcionan sin conexión; sincronización diferida. El chat IA es la única función que requiere red.
-- **Rendimiento:** arranque en frío < 3 s en gama media; cálculo de índice instantáneo (local).
-- **Costo IA controlado:** tope de mensajes + prompts compactos; presupuesto por usuario acotado.
-- **Privacidad:** datos de salud tratados con consentimiento explícito; sin fotos corporales en MVP (se difiere con estimación de grasa); política de datos clara en español.
-- **Bienestar:** copy revisado para lenguaje no aversivo; rangos saludables; sin refuerzo de objetivos extremos.
-- **Accesibilidad:** tamaños de toque adecuados, contraste AA, textos legibles.
-
----
-
-## 6. Dependencias y datos
-
-### 6.1 Frontend (`front/` propuesto)
-
-- **React Native** (Expo o CLI a decidir por arquitectura), navegación por pestañas: Hoy (índice + check-in), Registrar, Coach, Historial, Ajustes.
-- Almacenamiento local (offline-first) + capa de sincronización.
-- i18n con namespaces (`onboarding`, `daily`, `coach`, `history`, `settings`).
-
-### 6.2 Backend (`back/` propuesto)
-
-- API para: auth, perfil/línea base, registros (sueño, entrenamiento, check-in), cálculo/persistencia de índice, proxy del coach IA (para ocultar la clave del LLM y aplicar el tope de mensajes).
-- **Motor de índice** ejecutable tanto local (para offline) como en servidor (fuente de verdad); reglas y pesos versionados.
-
-### 6.3 Modelo de datos (entidades mínimas)
-
-- `User` (auth, perfil, línea base, objetivo, país).
-- `SleepLog` (fecha, horas, calidad).
-- `WorkoutLog` (fecha, tipo, duración, RPE).
-- `DailyCheckin` (fecha, energía, ánimo, dolor).
-- `RecoveryScore` (fecha, valor 0–100, banda, factores, nivel de confianza).
-- `CoachMessage` (usuario, rol, contenido, timestamp, conteo diario).
-
-### 6.4 Integraciones externas
-
-- **LLM** (proveedor a decidir en arquitectura) vía backend, con límites de uso.
-- **Push notifications** (Expo Notifications / FCM).
-- Email/SMS para verificación de cuenta.
-- *(Diferido a Fase 2: Health Connect, Google Fit, Apple Health.)*
-
-### 6.5 Contenidos
-
-- Copy de onboarding, mensajes de bandas del índice, plantillas de notificación y **system prompt** del coach (tono, límites de seguridad, uso de datos del usuario) — todo en español natural.
-
----
-
-## 7. Supuestos y riesgos
-
-### Supuestos
-
-- Existe una lista de espera / pilotos reclutables desde Fase 0.
-- El usuario acepta registrar manualmente sueño y entrenamiento por ~2 minutos/día.
-- El índice por reglas es "suficientemente bueno" para generar valor percibido sin sensores.
-
-### Riesgos y mitigación
-
-| Riesgo | Mitigación |
+| Metric | MVP target |
 | ------ | ---------- |
-| Baja retención (mata al 95 % de apps) | Coaching proactivo, fricción mínima, valor accionable diario (no solo tableros) |
-| Fricción de registro manual | Check-in ≤ 15 s, "igual que ayer", atajos; medir tiempo real de registro |
-| Precisión del índice difícil de validar | Señales robustas (sueño+RPE+check-in), honestidad sobre incertidumbre, iterar pesos con datos del beta |
-| Costo/latencia del chat IA | Tope de mensajes, prompts compactos, degradación elegante (índice funciona sin IA) |
-| Respuestas inseguras del coach en salud | System prompt con salvaguardas, disclaimers, derivar a profesional ante dolor agudo |
-| Scope creep hacia "app que lo hace todo" | Anclar cada incremento a esta fase; foto/nutrición/composición son Fase 2 |
+| **North star** | Days with completed check-in + index viewed, per user/week ≥ 4 |
+| D30 retention | ≥ 50% |
+| D90 retention | ≥ 40% |
+| Daily check-in adherence | ≥ 60% of active days |
+| Perceived index accuracy (survey) | ≥ 4/5 |
+| Beta NPS | > 40 |
 
-### Decisiones diferidas (decidir tras el beta)
-
-- Proveedor de LLM definitivo y presupuesto por usuario.
-- Umbrales/pesos finales del índice (calibrar con datos reales).
-- Estructura de paywall y tiers (Fase 2).
+- **Monetization:** **out of scope for the MVP.** The beta is free; the goal is to validate retention and value, not revenue. Paywall/freemium is designed in Phase 2.
 
 ---
 
-## 8. Orden de trabajo recomendado (vertical slices)
+## 3. Increment scope (MVP — NOW)
 
-Cada slice cierra un ciclo de valor; no construir pantallas sueltas.
+### 3.1 Includes
 
-1. **Slice 1 — Registro + índice local.** Onboarding mínimo → registrar sueño/entrenamiento/check-in → índice por reglas visible en "Hoy". *Valida el núcleo de valor sin IA ni backend complejo.*
-2. **Slice 2 — Persistencia + historial + notificaciones.** Backend de registros, sincronización offline-first, vista de historial 7–14 días, recordatorio diario.
-3. **Slice 3 — Coach IA con tope.** Proxy de LLM en backend, chat aterrizado en datos, límite de mensajes, salvaguardas.
-4. **Slice 4 — Beta end-to-end.** Reclutar 100–300 usuarios en Colombia, medir retención/adherencia, iterar pesos del índice.
+1. **Onboarding + baseline:** simple sign-up, basic data (age, biological sex optional, goal, activity level), capture of sleep baseline and availability to train.
+2. **Sleep logging (manual):** hours slept and perceived quality.
+3. **Workout logging (quick):** type, duration, and perceived intensity (RPE 1–10).
+4. **Daily ~15 s check-in:** energy, mood, and muscle soreness (short scales).
+5. **Daily recovery index (rules engine):** 0–100 number + actionable label + a one-sentence explanation, in natural language in the user's locale (Spanish or English).
+6. **AI conversational coach (with message cap):** chat grounded in the user's data and answered in the user's language (Spanish or English), with a daily message limit (cost control and the basis for the future paywall).
+7. **Simple history:** view of the last 7–14 days of index and adherence.
+8. **Basic proactive notifications:** check-in reminder and alert when the index suggests rest or pushing harder.
 
-**Handoff sugerido:** `architect` (contratos API, motor de índice, capa offline, proxy IA) → `frontend` (React Native, flujos) → `01-brand-strategist`/diseño (naming, tono, UI) → contenido/copy en español.
+### 3.2 Explicitly out of scope (MVP)
+
+- Food logging by photo/voice and **body fat estimation by photo** → Phase 2.
+- Integrations with **Google Fit / Health Connect / Apple Health** → Phase 2 (the MVP is **manual logging only**).
+- **iOS** (the React Native architecture enables it, but it is not published in the MVP).
+- **Paywall / subscriptions / payments** → Phase 2.
+- Multi-country (the MVP launches in **Colombia** only), advanced analytics, long longitudinal trends, B2B, GLP-1 segment, wearable integration, community/challenges.
+
+### 3.3 Dependency on prior phase
+
+- **Phase 0 (validation):** Spanish landing page + waitlist + 30–50 interviews. Assumed started/in progress; the MVP recruits its beta from that list.
 
 ---
 
-## 9. Criterios de aceptación (testables)
+## 4. Functional requirements (minimum)
 
-- [ ] Un usuario nuevo completa onboarding en ≤ 6 pantallas y queda con línea base guardada.
-- [ ] El usuario registra sueño, entrenamiento y check-in del día en < 30 s en total.
-- [ ] El índice de recuperación se calcula y muestra (0–100 + banda + frase) **sin conexión**.
-- [ ] Con datos insuficientes, el índice se muestra como "baja confianza", no como número exacto.
-- [ ] El coach IA responde en español usando datos reales del usuario y respeta el tope diario de mensajes.
-- [ ] Si el chat IA falla o no hay red, el índice y las recomendaciones base siguen disponibles.
-- [ ] El historial muestra correctamente los últimos 7–14 días de índice y adherencia.
-- [ ] Se envía recordatorio diario de check-in a la hora configurada.
-- [ ] Los registros creados offline se sincronizan sin duplicados al reconectar.
-- [ ] No hay pantallas de pago ni captura de fotos corporales en el MVP.
+### 4.1 Onboarding and account
+
+1. Sign-up with email or phone (simple verification) and persistent session.
+2. Initial questionnaire (≤ 6 screens) that defines the **baseline** of target sleep, training days, and primary goal.
+3. The user can edit their baseline data from settings.
+
+### 4.2 Daily logging
+
+1. **Sleep:** the user enters hours slept and quality (1–5). One tap for "same as yesterday."
+2. **Workout:** selection of type (strength, cardio, sport, other), duration, and **RPE 1–10**. "Didn't train today" option.
+3. **Check-in:** 3 short scales (energy, mood, muscle soreness) completable in ~15 s.
+4. All logs are **editable** the same day and offline-first (they sync on reconnect).
+
+### 4.3 Recovery index (rules engine)
+
+1. A **0–100** value is computed by combining, with configurable weights:
+   - Sleep (hours vs. baseline + quality).
+   - Recent training load (RPE × duration, 3–7 day window).
+   - Check-in (energy, mood, soreness).
+2. It is translated into **one of three bands** with a clear recommendation:
+   - **Green ("push hard today")**, **Yellow ("moderate load / listen to your body")**, **Red ("rest today or light session")**.
+3. It shows **a one-sentence explanation** ("you've had 3 nights below your baseline sleep").
+4. **Honesty about uncertainty:** if data is missing, the index is shown as a low-confidence estimate, not an exact number.
+5. The weights and thresholds logic lives in configuration (to iterate without releases).
+
+### 4.4 AI conversational coach (hybrid, capped)
+
+1. Chat in the user's language (Spanish or English) that receives a free-form question and answers **grounded in the user's data** (today's index, sleep trend, latest workouts).
+2. **Daily message cap** (configurable parameter, e.g. 5/day) — when reached, a message is shown explaining the limit (basis for the future upsell).
+3. The index and base recommendations **do not depend on the LLM**: if the chat fails or there is no network, the user still receives their rules-based index.
+4. **Safeguards:** the coach does not provide medical diagnosis; in the presence of acute pain/injury signals it recommends consulting a professional; non-aversive language; it does not reinforce extreme goals.
+
+### 4.5 History and notifications
+
+1. View of the **last 7–14 days**: daily index, check-in adherence, simple summary.
+2. Daily check-in reminder notification (configurable time).
+3. Proactive notification when the index crosses into red (rest suggestion) or into green after several days of load.
 
 ---
 
-## 10. Próximo paso
+## 5. Non-functional requirements (relevant)
 
-**Handoff a arquitectura:** definir contratos de API, el motor de índice (reglas + pesos versionados, ejecutable local y en servidor) y la capa offline-first, empezando por el **Slice 1**. En paralelo, cerrar el **system prompt** y las salvaguardas del coach IA.
+- **Platform:** Android (minimum target mid-range, Android 9+). Code in **React Native**, architecture ready for iOS without a rewrite.
+- **Language:** Spanish (es-CO) **and English (en) from day 1** — both locales fully translated and shipped in the MVP, with device-language detection and an in-app language switch. i18n structure ready for more locales beyond these two.
+- **Low bandwidth / offline-first:** logging and index work without a connection; deferred sync. The AI chat is the only feature requiring the network.
+- **Performance:** cold start < 3 s on mid-range; index computation instantaneous (local).
+- **Controlled AI cost:** message cap + compact prompts; bounded per-user budget.
+- **Privacy:** health data handled with explicit consent; no body photos in the MVP (deferred with body fat estimation); clear data policy in both Spanish and English.
+- **Well-being:** copy reviewed for non-aversive language; healthy ranges; no reinforcement of extreme goals.
+- **Accessibility:** adequate touch sizes, AA contrast, legible text.
+
+---
+
+## 6. Dependencies and data
+
+### 6.1 Frontend (`front/` proposed)
+
+- **React Native** (Expo managed workflow, per the TRD), tab navigation: Today (index + check-in), Log, Coach, History, Settings.
+- Local storage (offline-first) + sync layer.
+- i18n with namespaces (`onboarding`, `daily`, `coach`, `history`, `settings`), with `es` and `en` locales bundled from launch.
+
+### 6.2 Backend (`back/` proposed)
+
+- API for: auth, profile/baseline, logs (sleep, workout, check-in), index computation/persistence, AI coach proxy (to hide the LLM key and enforce the message cap). Stack chosen in the TRD: **FastAPI (Python)**, hexagonal modular monolith.
+- **Index logic** runnable both locally (for offline) and on the server (source of truth): a versioned declarative ruleset evaluated by thin interpreters (TS on the client, Python on the server), kept identical via parity tests.
+
+### 6.3 Data model (minimum entities)
+
+- `User` (auth, profile, baseline, goal, country).
+- `SleepLog` (date, hours, quality).
+- `WorkoutLog` (date, type, duration, RPE).
+- `DailyCheckin` (date, energy, mood, soreness).
+- `RecoveryScore` (date, value 0–100, band, factors, confidence level).
+- `CoachMessage` (user, role, content, timestamp, daily count).
+
+### 6.4 External integrations
+
+- **LLM** (provider to be decided in architecture) via backend, with usage limits.
+- **Push notifications** (Expo Notifications / FCM).
+- Email/SMS for account verification.
+- *(Deferred to Phase 2: Health Connect, Google Fit, Apple Health.)*
+
+### 6.5 Content
+
+- Onboarding copy, index band messages, notification templates, and the coach's **system prompt** (tone, safety limits, use of user data) — authored in natural Spanish and English, kept in sync across both locales. The coach replies in the user's active language.
+
+---
+
+## 7. Assumptions and risks
+
+### Assumptions
+
+- A waitlist / recruitable pilots exist from Phase 0.
+- The user accepts manually logging sleep and workouts for ~2 minutes/day.
+- The rules-based index is "good enough" to generate perceived value without sensors.
+
+### Risks and mitigation
+
+| Risk | Mitigation |
+| ---- | ---------- |
+| Low retention (kills 95% of apps) | Proactive coaching, minimal friction, actionable daily value (not just dashboards) |
+| Manual logging friction | Check-in ≤ 15 s, "same as yesterday," shortcuts; measure real logging time |
+| Index accuracy hard to validate | Robust signals (sleep+RPE+check-in), honesty about uncertainty, iterate weights with beta data |
+| AI chat cost/latency | Message cap, compact prompts, graceful degradation (index works without AI) |
+| Unsafe coach answers on health | System prompt with safeguards, disclaimers, refer to a professional on acute pain |
+| Scope creep toward an "all-in-one app" | Anchor each increment to this phase; photo/nutrition/composition are Phase 2 |
+
+### Deferred decisions (decide after the beta)
+
+- Final LLM provider and per-user budget.
+- Final index thresholds/weights (calibrate with real data).
+- Paywall structure and tiers (Phase 2).
+
+---
+
+## 8. Recommended work order (vertical slices)
+
+Each slice closes a value loop; don't build isolated screens.
+
+1. **Slice 1 — Logging + local index.** Minimal onboarding → log sleep/workout/check-in → rules-based index visible in "Today." *Validates the core value without AI or a complex backend.*
+2. **Slice 2 — Persistence + history + notifications.** Logs backend, offline-first sync, 7–14 day history view, daily reminder.
+3. **Slice 3 — AI coach with cap.** LLM proxy on the backend, chat grounded in data, message limit, safeguards.
+4. **Slice 4 — End-to-end beta.** Recruit 100–300 users in Colombia, measure retention/adherence, iterate index weights.
+
+**Suggested handoff:** `architect` (API contracts, index engine, offline layer, AI proxy) → `frontend` (React Native, flows) → `01-brand-strategist`/design (naming, tone, UI) → content/copy in Spanish and English.
+
+---
+
+## 9. Acceptance criteria (testable)
+
+- [ ] A new user completes onboarding in ≤ 6 screens and ends with a saved baseline.
+- [ ] The user logs sleep, workout, and check-in for the day in < 30 s total.
+- [ ] The recovery index is computed and shown (0–100 + band + sentence) **offline**.
+- [ ] With insufficient data, the index is shown as "low confidence," not an exact number.
+- [ ] The app is fully usable in both Spanish and English, following the device language with an in-app switch.
+- [ ] The AI coach answers in the user's active language (Spanish or English) using the user's real data and respects the daily message cap.
+- [ ] If the AI chat fails or there is no network, the index and base recommendations remain available.
+- [ ] The history correctly shows the last 7–14 days of index and adherence.
+- [ ] A daily check-in reminder is sent at the configured time.
+- [ ] Logs created offline sync without duplicates on reconnect.
+- [ ] There are no payment screens or body photo capture in the MVP.
+
+---
+
+## 10. Next step
+
+**Handoff to architecture:** define the API contracts, the index engine (rules + versioned weights, runnable locally and on the server), and the offline-first layer, starting with **Slice 1**. In parallel, finalize the coach's **system prompt** and safeguards.

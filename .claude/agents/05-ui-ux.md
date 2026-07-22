@@ -34,7 +34,7 @@ front/src/components/
 ├── molecules/
 │   └── card.tsx        → Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter (forwardRef + cn)
 ├── organisms/
-│   ├── sidebar.tsx     → app shell sidebar; nav groups (Principal/Análisis/Cuenta) hardcoded
+│   ├── sidebar.tsx     → app shell sidebar; nav groups (Main/Analytics/Account) hardcoded
 │   └── header.tsx      → app shell header; title + Search/Bell + slot for action
 ├── layout/             → empty / scaffolding-only today
 └── ui/                 → shadcn/ui drop-zone (alias `@/components/ui`); uses `style: "new-york"`, `iconLibrary: "lucide"`
@@ -79,13 +79,13 @@ import { cn } from "@/lib/utils"
 ### UX laws for B2B SaaS quoting
 
 - **Fitts Law**: Primary CTAs sized 40–48px; row affordances on lists ≥44px tap target on mobile
-- **Hick Law**: Sidebar nav groups (Principal/Análisis/Cuenta) — keep ≤ 7 items per group
+- **Hick Law**: Sidebar nav groups (Main/Analytics/Account) — keep ≤ 7 items per group
 - **Jakob's Law**: Use familiar B2B SaaS patterns (sidebar shell, top header, data tables) — do not reinvent
 - **Miller's Chunking**: Long RFQ tables grouped (header → line items → totals → notes)
 - **Proximity**: Labels tied to controls; status badges next to RFQ titles
 - **Similarity**: One Card primitive everywhere — do not branch into custom card variants
 - **Common region**: Cards group sections; Sidebar groups visually separate nav clusters
-- **Von Restorff**: Accent amber on the single most important CTA per view (e.g. "Enviar a proveedores")
+- **Von Restorff**: Accent amber on the single most important CTA per view (e.g. "Send to suppliers")
 - **Doherty Threshold (<400ms)**: Optimistic UI on quote-status changes; supplier list filtering must feel instant
 
 ### Visual hierarchy (CotizaMe context)
@@ -93,7 +93,7 @@ import { cn } from "@/lib/utils"
 ```
 Level 1 (critical):
   - Page title (Header H1)
-  - Hero KPI on Dashboard (cotizaciones activas, ahorro acumulado)
+  - Hero KPI on Dashboard (active quotes, accumulated savings)
   - Primary CTA (variant=primary OR accent for Send actions)
 
 Level 2 (support):

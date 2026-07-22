@@ -155,7 +155,7 @@ import { getTranslations } from "next-intl/server"
 
 export const metadata: Metadata = {
   title: "CotizaMe",
-  description: "Automatiza tus cotizaciones B2B. Envía, recibe y compara propuestas en un solo lugar.",
+  description: "Automate your B2B quoting. Send, receive, and compare proposals in one place.",
 }
 
 const HomePage = async () => {
@@ -237,7 +237,7 @@ import type { Metadata } from "next"
 // Components
 import { LoginForm } from "@/components/organisms/login-form"  // client component once split
 
-export const metadata: Metadata = { title: "Iniciar sesión" }
+export const metadata: Metadata = { title: "Sign in" }
 
 const LoginPage = async () => {
   return (

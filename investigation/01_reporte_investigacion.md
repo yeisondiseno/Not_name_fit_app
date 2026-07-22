@@ -1,139 +1,139 @@
-# Reporte de Investigación de Mercado
-### App de fitness con coaching personalizado, seguimiento holístico (actividad, sueño, alimentación) y estimación de grasa corporal por foto
+# Market Research Report
+### Fitness app with personalized coaching, holistic tracking (activity, sleep, nutrition), and body fat estimation from a photo
 
-**Proyecto:** Not_name_fit_app
-**Fecha:** 21 de julio de 2026
-**Alcance:** Análisis de competencia, quejas de usuarios, modelos de monetización, brechas de mercado y evaluación de viabilidad.
-
----
-
-## 1. Resumen ejecutivo
-
-El mercado de apps de fitness es grande, crece rápido y monetiza excepcionalmente bien, pero es un mercado de "el ganador se lleva casi todo": solo el 5% de las apps de salud y fitness alcanza los USD 10.000 de ingresos totales en sus primeros dos años. La conversión freemium a pago ronda apenas el 1,7% y entre el 40% y el 50% de los usuarios abandona pasados los tres meses.
-
-La oportunidad real para un nuevo entrante no está en construir "otra app que lo hace todo" (el tablero inflado que compite de frente contra gigantes financiados con cientos de millones), sino en una cuña estrecha y bien defendida. Para este proyecto, la tesis elegida combina dos vectores con hueco real de mercado:
-
-1. **Ángulo geográfico/idioma:** un coach genuinamente bueno en español, diseñado para bajo ancho de banda y el mercado latinoamericano, un punto ciego del sector actual (optimizado para EE.UU. y dispositivos premium).
-2. **Detección temprana de fatiga acumulada:** cerrar el bucle sueño → recuperación → entrenamiento → nutrición, una brecha genuina donde casi ninguna app entrega valor real.
+**Project:** Not_name_fit_app
+**Date:** July 21, 2026
+**Scope:** Competitor analysis, user complaints, monetization models, market gaps, and viability assessment.
 
 ---
 
-## 2. Panorama del mercado
+## 1. Executive summary
 
-- El mercado de apps de fitness generó entre **USD 11.400 y 13.250 millones en 2025**, con proyección a **USD 65.000 millones para 2035** (CAGR ~17%).
-- Las apps de salud y fitness **monetizan al doble de la tasa** de la mayoría de otras categorías de apps y tienen el **mayor ingreso por instalación** de cualquier segmento (mediana ~USD 0,63 a 60 días).
-- **Distribución de uso (EE.UU.):** apps de ejercicio y pérdida de peso ~54%, dieta y nutrición ~20%, seguimiento de actividad ~15%, otros ~10%.
-- El mercado latinoamericano (ej. México) muestra **crecimiento en instalaciones Android**, un segmento poco atendido por los líderes.
+The fitness app market is large, growing fast, and monetizes exceptionally well, but it is a "winner-takes-almost-all" market: only 5% of health and fitness apps reach USD 10,000 in total revenue within their first two years. Freemium-to-paid conversion is barely around 1.7%, and between 40% and 50% of users churn after three months.
 
-**Implicación para el proyecto:** el pastel es grande y rentable, pero la competencia por él es feroz y está consolidándose. Diferenciación estrecha > amplitud.
+The real opportunity for a new entrant is not to build "yet another app that does everything" (the bloated dashboard competing head-on against giants funded with hundreds of millions), but a narrow, well-defended wedge. For this project, the chosen thesis combines two vectors with a genuine market gap:
+
+1. **Geographic/language angle:** a genuinely good coach in Spanish, designed for low bandwidth and the Latin American market, a blind spot of the current sector (optimized for the U.S. and premium devices).
+2. **Early detection of accumulated fatigue:** closing the loop sleep → recovery → training → nutrition, a genuine gap where almost no app delivers real value.
 
 ---
 
-## 3. Análisis de competidores
+## 2. Market landscape
 
-### 3.1 Gigantes conductuales (coaching + cambio de hábitos)
+- The fitness app market generated between **USD 11.4 and 13.25 billion in 2025**, projected to reach **USD 65 billion by 2035** (CAGR ~17%).
+- Health and fitness apps **monetize at twice the rate** of most other app categories and have the **highest revenue per install** of any segment (median ~USD 0.63 at 60 days).
+- **Usage distribution (U.S.):** exercise and weight loss apps ~54%, diet and nutrition ~20%, activity tracking ~15%, other ~10%.
+- The Latin American market (e.g. Mexico) shows **growth in Android installs**, a segment poorly served by the leaders.
 
-**Noom** — El referente del coaching personalizado para pérdida de peso.
-- Ingresos pico ~USD 500-600M; ~1,5 millones de suscriptores.
-- Precio: USD 17-70/mes según ciclo de renovación.
-- Valuación: USD 3.660 millones; ha levantado más de USD 650 millones.
-- Modelo: ~85% suscripción, pivoteando fuerte hacia lo clínico (Noom Med / GLP-1 llegó a run-rate de USD 100M en 4 meses) y B2B con aseguradoras (pasó de 5% a ~15% de ingresos).
-- Noom + WeightWatchers concentran ~60% de los ingresos globales de apps de pérdida de peso.
+**Implication for the project:** the pie is large and profitable, but competition for it is fierce and consolidating. Narrow differentiation > breadth.
 
-**MyFitnessPal** — El estándar de conteo de calorías y macros.
-- Más de 200 millones de usuarios registrados; ~900.000 descargas/mes; ~USD 13M de ingresos/mes.
-- Base de datos de 20 millones de alimentos, ~68.500 marcas, ~380 cadenas de restaurantes.
-- Propiedad de Francisco Partners (private equity).
-- Debilidad conocida: interfaz recargada frente a alternativas modernas; rediseños de fines de 2025 que rompieron flujos de trabajo básicos y generaron una ola de reseñas negativas.
+---
 
-### 3.2 Disruptor nativo de IA (caso de estudio clave)
+## 3. Competitor analysis
 
-**Cal AI** — Conteo de calorías por foto, construido por dos adolescentes.
-- Más de 15 millones de descargas y USD 30-40M de ingresos anuales en menos de dos años.
-- Adquirido por MyFitnessPal (cierre en diciembre de 2025), manteniéndose como app independiente.
-- **Lecciones:** (a) un equipo pequeño y nativo de IA sí puede romper el mercado atacando un punto de fricción concreto con UX radicalmente simple; (b) la entrada multimodal por IA (foto, voz, texto) ya es estándar mínimo, no diferenciador; (c) el desenlace típico de una startup exitosa es la adquisición por un gigante con distribución, no convertirse en el próximo Noom.
+### 3.1 Behavioral giants (coaching + habit change)
 
-### 3.3 Escáneres de composición corporal (competencia directa en "grasa por foto")
+**Noom** — The benchmark for personalized weight-loss coaching.
+- Peak revenue ~USD 500-600M; ~1.5 million subscribers.
+- Price: USD 17-70/month depending on the renewal cycle.
+- Valuation: USD 3.66 billion; has raised more than USD 650 million.
+- Model: ~85% subscription, pivoting hard toward the clinical (Noom Med / GLP-1 reached a USD 100M run-rate in 4 months) and B2B with insurers (went from 5% to ~15% of revenue).
+- Noom + WeightWatchers concentrate ~60% of global weight-loss app revenue.
+
+**MyFitnessPal** — The standard for calorie and macro counting.
+- More than 200 million registered users; ~900,000 downloads/month; ~USD 13M in revenue/month.
+- Database of 20 million foods, ~68,500 brands, ~380 restaurant chains.
+- Owned by Francisco Partners (private equity).
+- Known weakness: a cluttered interface compared to modern alternatives; late-2025 redesigns that broke basic workflows and generated a wave of negative reviews.
+
+### 3.2 AI-native disruptor (key case study)
+
+**Cal AI** — Calorie counting from a photo, built by two teenagers.
+- More than 15 million downloads and USD 30-40M in annual revenue in less than two years.
+- Acquired by MyFitnessPal (closed December 2025), kept as a standalone app.
+- **Lessons:** (a) a small, AI-native team can indeed break into the market by attacking a concrete friction point with radically simple UX; (b) multimodal AI input (photo, voice, text) is already a minimum standard, not a differentiator; (c) the typical outcome of a successful startup is acquisition by a giant with distribution, not becoming the next Noom.
+
+### 3.3 Body composition scanners (direct competition in "body fat from a photo")
 
 Spren, GainFrame, ZOZOFIT, Visualize AI, LeanLens, trackBod, PhysiqueAI.
-- Son en general jugadores de **una sola capa** (solo estiman grasa/composición).
-- **Foto 2D:** margen de error de ±3-5 puntos porcentuales; muy sensible a iluminación, postura, ropa y calidad de datos de entrenamiento.
-- **Escaneo 3D / sensores de profundidad:** más preciso, pero con más fricción.
-- Visualize AI reclama correlación fuerte con BIA clínico (ρ = 0,92) y margen de ±3%.
-- **Consenso del sector:** estas herramientas ganan cuando cada una posee bien una sola capa; la mayoría de la gente necesita una pila pequeña de apps, no un tablero que lo haga todo.
+- They are generally **single-layer** players (they only estimate body fat/composition).
+- **2D photo:** margin of error of ±3-5 percentage points; very sensitive to lighting, posture, clothing, and training-data quality.
+- **3D scan / depth sensors:** more accurate, but with more friction.
+- Visualize AI claims a strong correlation with clinical BIA (ρ = 0.92) and a margin of ±3%.
+- **Sector consensus:** these tools win when each one owns a single layer well; most people need a small stack of apps, not a dashboard that does everything.
 
-### 3.4 Dinámica de consolidación
+### 3.4 Consolidation dynamics
 
-Patrón claro de 2025-2026: los jugadores establecidos con distribución compran startups nativas de IA con encaje producto-mercado. Strava compró Runna y The Breakaway; MyFitnessPal compró Intent y Cal AI. Solo en nutrición hay más de 70 competidores.
-
----
-
-## 4. Quejas más comunes de los usuarios
-
-1. **Precio percibido como injustificado.** La crítica más repetida en apps de coaching. En Noom, muchos usuarios cuestionan si el resultado justifica el precio frente a alternativas gratuitas.
-2. **Datos imprecisos y bases de datos poco confiables.** En MyFitnessPal, inconsistencias por su base de alimentos de origen colaborativo.
-3. **Fricción al registrar comidas.** Principal causa de abandono: quienes dedican más de 10 minutos diarios a registrar tienen 3x más probabilidad de abandonar en las primeras dos semanas.
-4. **Rediseños que rompen flujos.** Actualizaciones que dificultan tareas básicas y glitches técnicos que rompen funciones centrales.
-5. **Coaching que se siente genérico o robótico.** Contenido repetitivo; algoritmos de calorías y ejercicio demasiado simplificados; notificaciones aversivas que generan desconexión.
-6. **Estimación por foto:** falta de precisión (±3-5 puntos) y preocupaciones de privacidad sobre fotos corporales. La confianza depende de la transparencia sobre la incertidumbre.
+Clear 2025-2026 pattern: established players with distribution buy AI-native startups with product-market fit. Strava bought Runna and The Breakaway; MyFitnessPal bought Intent and Cal AI. In nutrition alone there are more than 70 competitors.
 
 ---
 
-## 5. Modelos de monetización
+## 4. Most common user complaints
 
-- **Suscripción (dominante):** ~62% de los ingresos de apps de fitness en 2025. Planes 3/6/12 meses con prueba gratuita.
-- **Freemium con conversión a premium:** el más común para adquirir usuarios, pero conversión baja (~1,7%).
-- **Modelo combinado (el de las mejores):** suscripción por niveles + compras dentro de la app (planes de comida, packs de entrenamiento) + afiliados (wearables, suplementos) + retos patrocinados.
-- **Microtransacciones / pago por uso:** experiencias modulares que escalan ingresos sin forzar compromiso.
-- **B2B2C (aseguradoras/empleadores):** veta creciente; amortigua la volátil cancelación del consumidor.
-
-**Nota de diseño:** las pruebas de 3 y 7 días tuvieron las tasas de cancelación más altas en día 0 y 1 (los usuarios se sienten apurados). Considerar pruebas más largas o modelos sin tarjeta al inicio.
-
----
-
-## 6. Funcionalidades no atendidas (oportunidades)
-
-1. **Registro sin fricción por foto/voz** (ya es table stakes, pero mal ejecutado en muchas apps).
-2. **Coaching proactivo, no reactivo:** anticiparse en vez de esperar a que el usuario pregunte.
-3. **Bucles de recuperación integrados (sueño → entrenamiento → nutrición):** brecha genuina; casi ninguna app cierra el círculo de verdad. **← Núcleo de la tesis de este proyecto.**
-4. **Honestidad sobre la incertidumbre:** rangos con nivel de confianza en vez de números falsamente precisos.
-5. **Accesibilidad y bajo ancho de banda:** punto ciego del sector; oportunidad clara en Latinoamérica.
-6. **Personalización que no se sienta reductiva ni emocionalmente sorda.**
+1. **Price perceived as unjustified.** The most repeated criticism in coaching apps. At Noom, many users question whether the result justifies the price versus free alternatives.
+2. **Imprecise data and unreliable databases.** At MyFitnessPal, inconsistencies due to its crowdsourced food database.
+3. **Friction logging meals.** The main cause of churn: those who spend more than 10 minutes a day logging are 3x more likely to quit in the first two weeks.
+4. **Redesigns that break workflows.** Updates that make basic tasks harder and technical glitches that break core features.
+5. **Coaching that feels generic or robotic.** Repetitive content; overly simplified calorie and exercise algorithms; aversive notifications that generate disengagement.
+6. **Photo estimation:** lack of precision (±3-5 points) and privacy concerns about body photos. Trust depends on transparency about uncertainty.
 
 ---
 
-## 7. El comodín estructural: medicamentos GLP-1
+## 5. Monetization models
 
-- ~1 de cada 8 adultos en EE.UU. ya toma un GLP-1 (Ozempic, Zepbound).
-- Proyección: de ~10 millones (2026) a 25-30 millones (2030), impulsado por pastillas orales y precios a la baja.
-- **Amenaza:** el fármaco hace la pérdida de peso; menos necesidad de conteo obsesivo de calorías. La mayoría de usuarios come y snackea menos.
-- **Oportunidad:** categoría nueva de apps complementarias (preservación de masa muscular, adecuación nutricional, efectos secundarios, mantenimiento tras suspender el medicamento). Noom ya pivotea hacia ahí.
-- **Relevancia para este proyecto:** el enfoque de recuperación/fatiga y composición corporal es compatible con el segmento GLP-1 como expansión futura, pero no es el foco del MVP.
+- **Subscription (dominant):** ~62% of fitness app revenue in 2025. 3/6/12-month plans with a free trial.
+- **Freemium with conversion to premium:** the most common for acquiring users, but with low conversion (~1.7%).
+- **Combined model (used by the best):** tiered subscription + in-app purchases (meal plans, workout packs) + affiliates (wearables, supplements) + sponsored challenges.
+- **Microtransactions / pay-per-use:** modular experiences that scale revenue without forcing commitment.
+- **B2B2C (insurers/employers):** a growing vein; cushions the volatile consumer churn.
 
----
-
-## 8. Evaluación de viabilidad
-
-**A favor:**
-- Mercado grande y creciente; monetización excepcional (2x otras categorías).
-- El precedente Cal AI prueba que un equipo pequeño puede llegar a decenas de millones rápido.
-- Hueco real en español / bajo ancho de banda / Latinoamérica.
-- El bucle de recuperación integrado es una brecha genuina de producto.
-
-**En contra:**
-- Mercado "el ganador se lleva casi todo"; solo 5% supera USD 10K en dos años.
-- Conversión freemium ~1,7%; retención pobre (40-50% abandona a los 3 meses).
-- La estimación de grasa por foto tiene un problema de credibilidad estructural (±3-5 puntos).
-- Riesgo del "todo en uno": construir cinco features mediocres en vez de una excelente.
-
-**Veredicto:** Viable con una cuña estrecha, no como "app holística que lo vigila todo". El camino elegido (ángulo LatAm/español + detección de fatiga acumulada) evita competir de frente con los gigantes y ataca huecos reales. La integración holística es la visión de largo plazo, no el MVP.
-
-**Expectativa de salida realista:** en este sector, el desenlace típico de una startup exitosa nativa de IA es la adquisición por un jugador con distribución (Cal AI vendió con ~USD 30-40M de ARR). No es un fracaso; es el patrón.
+**Design note:** 3- and 7-day trials had the highest cancellation rates on day 0 and 1 (users feel rushed). Consider longer trials or card-free models at the start.
 
 ---
 
-## 9. Fuentes consultadas
+## 6. Underserved features (opportunities)
 
-Investigación basada en: reportes de mercado (Emergen Research, Mordor Intelligence, Business of Apps, RevenueCat State of Subscription Apps 2025), perfiles financieros (Sacra, PitchBook, CB Insights, Tracxn), cobertura de industria (Athletech News, TechCrunch, Fitt Insider, Healthcare Digital), reseñas comparativas de apps (Hoot Fitness, GainFrame, LeanLens, SensAI, Welling), fichas de App Store, y análisis del mercado GLP-1 (J.P. Morgan, IQVIA, Forbes Health, HLTH, Managed Healthcare Executive). Datos vigentes a julio de 2026.
+1. **Frictionless logging via photo/voice** (already table stakes, but poorly executed in many apps).
+2. **Proactive, not reactive, coaching:** anticipate instead of waiting for the user to ask.
+3. **Integrated recovery loops (sleep → training → nutrition):** a genuine gap; almost no app truly closes the circle. **← Core of this project's thesis.**
+4. **Honesty about uncertainty:** ranges with a confidence level instead of falsely precise numbers.
+5. **Accessibility and low bandwidth:** a sector blind spot; a clear opportunity in Latin America.
+6. **Personalization that does not feel reductive or emotionally tone-deaf.**
 
-*Nota: las estimaciones de grasa corporal por foto y las metas de composición corporal deben implementarse con salvaguardas de bienestar (rangos saludables, lenguaje no aversivo, no reforzar objetivos extremos) por responsabilidad con usuarios que puedan tener relaciones difíciles con la comida o la imagen corporal, y como diferenciador de confianza.*
+---
+
+## 7. The structural wildcard: GLP-1 drugs
+
+- ~1 in 8 adults in the U.S. already takes a GLP-1 (Ozempic, Zepbound).
+- Projection: from ~10 million (2026) to 25-30 million (2030), driven by oral pills and falling prices.
+- **Threat:** the drug does the weight loss; less need for obsessive calorie counting. Most users eat and snack less.
+- **Opportunity:** a new category of complementary apps (muscle mass preservation, nutritional adequacy, side effects, maintenance after stopping the drug). Noom is already pivoting there.
+- **Relevance for this project:** the recovery/fatigue and body composition focus is compatible with the GLP-1 segment as a future expansion, but it is not the MVP focus.
+
+---
+
+## 8. Viability assessment
+
+**In favor:**
+- Large, growing market; exceptional monetization (2x other categories).
+- The Cal AI precedent proves a small team can reach tens of millions quickly.
+- A real gap in Spanish / low bandwidth / Latin America.
+- The integrated recovery loop is a genuine product gap.
+
+**Against:**
+- A "winner-takes-almost-all" market; only 5% surpass USD 10K in two years.
+- Freemium conversion ~1.7%; poor retention (40-50% churn at 3 months).
+- Body fat estimation from a photo has a structural credibility problem (±3-5 points).
+- The "all-in-one" risk: building five mediocre features instead of one excellent one.
+
+**Verdict:** Viable with a narrow wedge, not as a "holistic app that watches everything." The chosen path (LatAm/Spanish angle + accumulated-fatigue detection) avoids competing head-on against the giants and attacks real gaps. Holistic integration is the long-term vision, not the MVP.
+
+**Realistic exit expectation:** in this sector, the typical outcome of a successful AI-native startup is acquisition by a player with distribution (Cal AI sold with ~USD 30-40M in ARR). This is not a failure; it is the pattern.
+
+---
+
+## 9. Sources consulted
+
+Research based on: market reports (Emergen Research, Mordor Intelligence, Business of Apps, RevenueCat State of Subscription Apps 2025), financial profiles (Sacra, PitchBook, CB Insights, Tracxn), industry coverage (Athletech News, TechCrunch, Fitt Insider, Healthcare Digital), comparative app reviews (Hoot Fitness, GainFrame, LeanLens, SensAI, Welling), App Store listings, and GLP-1 market analysis (J.P. Morgan, IQVIA, Forbes Health, HLTH, Managed Healthcare Executive). Data current as of July 2026.
+
+*Note: body fat estimates from photos and body composition goals should be implemented with well-being safeguards (healthy ranges, non-aversive language, not reinforcing extreme goals) out of responsibility toward users who may have difficult relationships with food or body image, and as a trust differentiator.*

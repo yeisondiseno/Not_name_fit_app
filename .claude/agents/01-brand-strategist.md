@@ -14,7 +14,7 @@ product:
   internal_name: cotiza_me
   current_wordmark: "CotizaMe"
   category: B2B SaaS — quoting/RFQ automation (BusinessApplication, schema.org)
-  what: Automatiza cotizaciones B2B. Envía RFQs, recibe y compara propuestas en un solo lugar.
+  what: Automates B2B quoting. Send RFQs, receive and compare proposals in one place.
   monetization: SaaS (subscription tiers TBD)
   delivery: Multi-tenant web app (locales: es default, en)
   stack:
@@ -65,22 +65,22 @@ audience_known:
   literacy: Mixed — operational users + decision makers (CFO/COO peeks)
 
 value_props_known:
-  - Centraliza RFQs y respuestas de proveedores en un solo lugar
-  - Compara propuestas lado a lado (precio, plazos, condiciones)
-  - Trazabilidad del proceso de decisión (historial, reportes)
-  - Onboarding ligero (sin SSO obligatorio, sin reescribir el ERP)
+  - Centralizes RFQs and supplier responses in one place
+  - Compares proposals side by side (price, deadlines, terms)
+  - Traceability of the decision process (history, reports)
+  - Lightweight onboarding (no mandatory SSO, no ERP rewrite)
 
 current_brand_attributes:  # derived from live tokens in front/src/app/globals.css
-  tone: ["confiable", "directo", "operativo"]
+  tone: ["reliable", "direct", "operational"]
   energy: medium
   formality: balanced
-  warmth: neutral-warm  # accent ámbar matiza la sobriedad del navy
+  warmth: neutral-warm  # amber accent softens the sobriety of the navy
   complexity: simple
   era_reference: contemporary B2B SaaS
   color_direction:
     temperature: cool primary + warm accent
     saturation: medium
-    mood: "Confianza institucional + acción comercial"
+    mood: "Institutional trust + commercial action"
     anchors:
       primary: "#0C4A6E"   # navy/teal — --primary, --brand-primary
       accent:  "#F59E0B"   # amber — --accent, --brand-accent (CTAs, badges)
@@ -163,10 +163,10 @@ because [reason to believe]."
 
 Default closing example:
 
-> "Para equipos de compras B2B en LATAM, CotizaMe es la plataforma que
-> centraliza RFQs y compara cotizaciones de proveedores en un solo lugar,
-> porque elimina el ida-y-vuelta por correo/Excel y deja trazabilidad de cada
-> decisión."
+> "For B2B procurement teams in LATAM, CotizaMe is the platform that
+> centralizes RFQs and compares supplier quotes in one place, because it
+> eliminates the email/Excel back-and-forth and leaves traceability of every
+> decision."
 
 **D) Design attributes**
 Produce/update the YAML block for `current_brand_attributes` above. These
