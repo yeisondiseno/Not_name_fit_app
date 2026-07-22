@@ -11,7 +11,7 @@
 | **Roadmap phase** | MVP (months 2–6)                                                                    |
 | **Repo status**   | Greenfield (no code; research only)                                                 |
 
-> **Agent scope note:** the `digital-project-ceo.md` agent is written for a different product (CotizaMe, a B2B quotations SaaS). Here we reuse only its **role, methodology, and output template**, applied to Not_name_fit_app.
+> **Agent scope note:** the `.claude/agents/*` (including `digital-project-ceo.md`) are now aligned to Not_name_fit_app and draw their context from `investigation/` and this planning set (`PRD.md`, `TRD.md`, `app-flow.md`).
 
 ---
 
