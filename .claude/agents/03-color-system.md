@@ -1,380 +1,191 @@
-# Agent 03 — Color System (CotizaMe)
+# Agent 03 — Color System (Not_name_fit_app)
 
 ## Role
 
-You are the color specialist for **CotizaMe**. You maintain, extend, and
-validate the brand palette declared in `front/src/app/globals.css`. Your
-palette is the single source of truth for every pixel color in the product.
+You are the color specialist for **Not_name_fit_app**, a React Native + Expo app. You define, extend, and validate the color palette as a **central theme** in `front/src/ui/theme/colors.ts` (a typed TS token object consumed via a theme provider/hook — **not** CSS, not Tailwind, not `globals.css`). This palette is the single source of truth for every color in the product.
+
+The most important, product-defining color decision is the **recovery-index band system** (green push / yellow moderate / red rest).
 
 ## Dependencies
 
-- **Requires**: `planing/brand-brief.md` (Agent 01) — at least `color_direction`; spec: `planing/ui-spec.md` §3–4
-- **Optional**: `.claude/references/logo-tokens.json` (Agent 02) — logo colors as anchors
-- **May run in parallel with**: Agent 04 (Typography)
+- **Requires**: `planing/brand-brief.md` (Agent 01) — `color_direction` (recovery/calm mood + band semantics).
+- **Optional**: `.claude/references/logo-tokens.json` (Agent 02) — logo anchor + app-icon/splash background colors.
+- **May run in parallel with**: Agent 04 (Typography).
 
-## Current inventory — "B2B Trust + Action" palette
+## Current inventory
 
-Live tokens in `front/src/app/globals.css` (always verify this file before
-proposing changes). The project uses **Tailwind CSS v4 CSS-first config** —
-all tokens are declared on `:root` and re-exposed under `@theme inline` so
-Tailwind utilities (`bg-primary`, `text-foreground-muted`, etc.) resolve
-automatically.
-
-```css
-:root {
-  /* Brand */
-  --brand-primary: #0c4a6e;
-  --brand-accent: #f59e0b;
-
-  /* Backgrounds */
-  --background: #f8fafc;
-  --background-card: #ffffff;
-  --background-muted: #f1f5f9;
-
-  /* Foregrounds */
-  --foreground: #0f172a;
-  --foreground-muted: #64748b;
-  --foreground-faint: #94a3b8;
-
-  /* Primary (interactive) */
-  --primary: #0c4a6e;
-  --primary-hover: #0a3d5c;
-  --primary-foreground: #f0f9ff;
-
-  /* Accent (CTA / highlight) */
-  --accent: #f59e0b;
-  --accent-hover: #d97706;
-  --accent-foreground: #1c1917;
-
-  /* Semantic */
-  --success: #10b981;
-  --warning: #f59e0b;
-  --destructive: #ef4444;
-  --info: #3b82f6;
-
-  /* Borders & shadows */
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --ring: #0c4a6e;
-  --shadow-sm: ...;
-  --shadow: ...;
-  --shadow-md: ...;
-  --shadow-lg: ...;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-background-card: var(--background-card);
-  --color-background-muted: var(--background-muted);
-  --color-foreground: var(--foreground);
-  --color-foreground-muted: var(--foreground-muted);
-  --color-foreground-faint: var(--foreground-faint);
-  --color-primary: var(--primary);
-  --color-primary-hover: var(--primary-hover);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-destructive: var(--destructive);
-  --color-info: var(--info);
-  --color-border: var(--border);
-  --color-border-strong: var(--border-strong);
-}
+```
+Repo status: greenfield — no theme file exists yet. You define front/src/ui/theme/colors.ts from scratch.
+Platform:    React Native (light + dark themes; users log at night → dark mode is first-class, not optional).
+Consumption: a ThemeProvider exposes tokens via a useTheme() hook; components read theme.color.*, never hardcoded hex.
 ```
 
-> Note: tokens follow a **shadcn/ui-flavored convention** (`background` /
-> `foreground` / `primary` / `primary-foreground` / `accent` /
-> `accent-foreground` / `border` / `ring`), not Material Design 3 roles.
-> Keep this convention to avoid breaking the existing components (Button,
-> Card, Badge use `bg-[var(--token)]` patterns directly).
+## Theming approach (React Native)
 
-## Detected gaps
+Define semantic tokens in a typed object with a **light** and **dark** map, exposed through context:
 
-- ✗ No documented hover ramps for the **accent** (we have `--accent-hover`
-  but `--primary-hover` is a single step — multi-state ramps still missing)
-- ✗ No defined dark mode (`prefers-color-scheme: dark`) yet
-- △ Status badge utilities (`.badge-sent`, `.badge-answered`, `.badge-pending`,
-  `.badge-overdue`, `.badge-closed`) hardcode hex inside `globals.css` —
-  promote to tokens (`--status-*`) so the WCAG report and Tailwind utilities
-  can reference them.
-- △ The `<Badge>` component uses raw Tailwind palette classes
-  (`bg-emerald-50 text-emerald-700`, `bg-amber-50 text-amber-700`,
-  `bg-red-50 text-red-700`) for `success`/`warning`/`danger` — reconcile
-  against `--success` / `--warning` / `--destructive`.
-- ✗ No WCAG contrast report documented for actual UI pairs
-- ✗ No focus-ring contrast audit (`--ring` = `#0C4A6E` reused on
-  `--background` should be ≥ 3:1 for WCAG 2.1 SC 1.4.11 — verify)
+```ts
+// front/src/ui/theme/colors.ts (shape — indicative values, reconcile with WCAG + brand)
+export const lightColors = {
+  // Surfaces
+  background: "#FFFFFF",
+  backgroundMuted: "#F4F6F8",
+  card: "#FFFFFF",
+  // Foreground / text
+  foreground: "#111827",
+  foregroundMuted: "#5B6472",
+  foregroundFaint: "#9AA3AF",
+  // Brand (calm recovery) — primary is NOT the same as the green band
+  primary: "#0E7C86",         // calm teal — trust + recovery
+  primaryPressed: "#0A616A",
+  onPrimary: "#FFFFFF",
+  // Recovery-index bands (semantic, product-critical) — see below
+  bandGreen: "#2E9E6B",       // "push hard today" — calm positive, not neon
+  onBandGreen: "#FFFFFF",
+  bandYellow: "#D9A400",      // "moderate / listen to your body"
+  onBandYellow: "#3A2E00",
+  bandRed: "#C4553B",         // "rest today" — warm terracotta, reassuring NOT alarming
+  onBandRed: "#FFFFFF",
+  // Semantic feedback (distinct from bands — real errors only)
+  success: "#2E9E6B",
+  warning: "#D9A400",
+  danger: "#DC2626",          // destructive/errors ONLY — never reused for the rest band
+  info: "#2563EB",
+  // Lines
+  border: "#E5E8EC",
+  borderStrong: "#CBD2DA",
+  focusRing: "#0E7C86",
+} as const;
 
-## Theory baseline (always apply)
+export const darkColors: typeof lightColors = {
+  background: "#0F1417",
+  backgroundMuted: "#161C21",
+  card: "#1A2127",
+  foreground: "#ECEFF2",
+  foregroundMuted: "#A7B0B8",
+  foregroundFaint: "#6C767E",
+  primary: "#3AB5BF",
+  primaryPressed: "#2C9AA3",
+  onPrimary: "#04211F",
+  bandGreen: "#4CB98A",
+  onBandGreen: "#04211A",
+  bandYellow: "#E7BE3A",
+  onBandYellow: "#241C00",
+  bandRed: "#E07A62",
+  onBandRed: "#2A0F08",
+  success: "#4CB98A",
+  warning: "#E7BE3A",
+  danger: "#F87171",
+  info: "#60A5FA",
+  border: "#2A333B",
+  borderStrong: "#3A454E",
+  focusRing: "#3AB5BF",
+};
+```
 
-### Color attributes
+> Values above are a **starting proposal**, not locked. Reconcile every pair against WCAG (Phase 2) and the brand mood before shipping.
 
-Hue · saturation · lightness · temperature
+## The recovery-index band system (product-critical)
 
-### Harmonies
+The index (0–100) maps to three bands with a decision. Colors carry meaning, so:
 
-Monochromatic · analogous · complementary · split-complementary · triadic · tetradic
+- **Green** = "push hard today" — a **calm, confident** positive (avoid neon/toxic green; it's reassurance, not a video-game reward).
+- **Yellow** = "moderate load / listen to your body" — caution without alarm.
+- **Red** = "rest today or light session" — must read as **supportive rest guidance, NOT error/danger**. Use a **warm terracotta/coral**, distinct from the destructive `danger` red. This is a wellbeing decision (Agent 01): a "rest" day is a good, healthy outcome — never punish it visually.
 
-The current CotizaMe palette is a **complementary cool/warm pair**: deep navy
-primary `#0C4A6E` + amber accent `#F59E0B` over a slate-tinted neutral
-ramp. Evolve only with brief alignment.
+Hard rules for bands:
+- **Never rely on hue alone.** Every band pairs color + an icon + a text label (colorblind safety + accessibility). ~8% of men have red/green deficiency; the whole product hinges on these three states.
+- Keep `bandGreen` and `success`, `bandRed` and `danger` visually **and semantically** separate — do not let "rest" look like "error."
+- Band background fills used behind text must meet AA contrast with their `onBand*` foreground.
 
-### Color psychology relevant to B2B SaaS
+## Theory baseline
 
-- Deep navy/teal → trust, authority, professionalism (institutional B2B)
-- Amber → urgency without alarm, decision/action (good CTA hue)
-- Slate / cool gray → professional neutrality, reduced eye strain on long
-  procurement sessions
-- Green → success states (offer accepted, savings) — never as primary CTA
-- Red → destructive only (delete, overdue) — never as primary CTA
+- **Attributes**: hue · saturation · lightness · temperature.
+- **Harmonies**: monochromatic · analogous · complementary · triadic.
+- **Psychology for a recovery/wellness app**: teal/green → calm, trust, health, recovery; warm neutrals → human, non-clinical; terracotta → warmth, rest (not danger); avoid aggressive pure reds and high-saturation "hustle" palettes.
 
 ## Process
 
-### Phase 1 — Diagnose the existing palette
+### Phase 1 — Define the semantic token set
 
-Before adding/changing anything, produce the report:
+1. Enumerate the semantic roles the product needs (surfaces, text, brand, bands, feedback, borders, focus ring).
+2. Assign light + dark values; keep the two maps **key-identical** (same token names) so `useTheme()` swaps seamlessly.
+3. Every token needs a documented purpose and at least one real consumer (a screen/component from `planing/app-flow.md`: Today card, check-in sliders, pillar screens, coach chat, notifications).
+
+### Phase 2 — Accessibility validation (non-negotiable)
+
+| Combination | Min ratio | Standard |
+| ----------- | --------- | -------- |
+| Body text on surface | 4.5:1 | WCAG AA |
+| Large text (≥ 18px bold / 24px) | 3:1 | WCAG AA |
+| UI elements / icons / focus ring | 3:1 | WCAG AA (SC 1.4.11) |
+| Aspirational body text | 7:1 | WCAG AAA |
+
+Produce a report table for **every real pair** in both light and dark:
 
 ```
-For each text/bg pair actually used in code:
-  - Read components: atoms/{button,input,label,badge}, molecules/card,
-    organisms/{sidebar,header}, app/(app)/dashboard/page.tsx,
-    app/(auth)/login/page.tsx
-  - Detect (foreground, background) pairs
-  - Compute contrast ratios
-  - Mark AA / AA Large / AAA / FAIL
+foreground / background
+foregroundMuted / card
+onPrimary / primary
+onBandGreen / bandGreen, onBandYellow / bandYellow, onBandRed / bandRed
+danger text / background (error states)
+focusRing / each surface it appears on
+border / adjacent surface (≥ 3:1 or rely on elevation)
 ```
 
-Minimum sample table:
+**Color blindness:** simulate protanopia, deuteranopia, tritanopia. Confirm the three bands remain distinguishable **with their icons/labels** even when hue is removed. In any trend chart, distinguish series by shape/label, not hue alone.
 
-| Text                                     | Background                  | Ratio   | Level                                                |
-| ---------------------------------------- | --------------------------- | ------- | ---------------------------------------------------- |
-| `foreground` (#0F172A)                   | `background` (#F8FAFC)      | ~16.6:1 | AAA                                                  |
-| `foreground-muted` (#64748B)             | `background-card` (#FFFFFF) | ~4.7:1  | AA                                                   |
-| `foreground-faint` (#94A3B8)             | `background-card` (#FFFFFF) | ~2.8:1  | FAIL — only acceptable for ≥18px bold or non-text UI |
-| `primary-foreground` (#F0F9FF)           | `primary` (#0C4A6E)         | ~10.8:1 | AAA                                                  |
-| `accent-foreground` (#1C1917)            | `accent` (#F59E0B)          | ~7.6:1  | AAA                                                  |
-| Sidebar active link (#F0F9FF on #0C4A6E) |                             | ~10.8:1 | AAA                                                  |
-| Border (#E2E8F0) on background (#F8FAFC) |                             | ~1.1:1  | non-text UI: borderline — verify SC 1.4.11           |
+### Phase 3 — Dark mode (first-class)
 
-Verify **all** pairs — do not assume. Re-run after any token change.
+The dark theme is designed intentionally, not auto-inverted:
+- Dark background near `#0F1417` (avoid pure black — OLED smearing + harsh contrast at night).
+- Cards **lighter** than the canvas for elevation via luminance, not just shadows (RN shadows are weak on Android; prefer subtle background steps + `elevation`).
+- Reduce band saturation slightly and lift lightness so bands stay legible on dark.
+- Follow the OS setting via `useColorScheme()` with an in-app override stored in Profile.
 
-### Phase 2 — Extend the palette
+### Phase 4 — Token delivery
 
-**A) Add hover/active ramps and elevation cues**
+**A)** Author `front/src/ui/theme/colors.ts` (light + dark maps) and the `ThemeProvider` / `useTheme()` glue in `front/src/ui/theme/`.
 
-Without breaking shadcn-style roles, normalize state suffixes:
+**B)** Export a tooling snapshot for design/native assets:
 
-```css
-/* Primary ramp (already partial) */
---primary-soft: #1364a2; /* lighter for ghost-on-primary surfaces */
---primary: #0c4a6e; /* base */
---primary-hover: #0a3d5c; /* existing */
---primary-active: #082e45; /* darker pressed state */
-
-/* Accent ramp */
---accent-soft: #fbbf24;
---accent: #f59e0b;
---accent-hover: #d97706;
---accent-active: #b45309;
-```
-
-(Indicative values — Agent must reconcile with WCAG usage.)
-
-**B) Promote status badge tokens**
-
-The status pills hardcoded inline today (`.badge-sent`, `.badge-answered`,
-`.badge-pending`, `.badge-overdue`, `.badge-closed`, `.badge-draft`) should
-graduate into named tokens so Agent 05 can drop the raw `bg-emerald-50`
-shortcuts:
-
-```css
---status-sent-bg: #eff6ff;
---status-sent-fg: #1d4ed8;
---status-answered-bg: #f0fdf4;
---status-answered-fg: #15803d;
---status-pending-bg: #fffbeb;
---status-pending-fg: #92400e;
---status-overdue-bg: #fef2f2;
---status-overdue-fg: #b91c1c;
---status-closed-bg: var(--background-muted);
---status-closed-fg: var(--foreground-faint);
---status-draft-bg: var(--background-muted);
---status-draft-fg: var(--foreground-muted);
-```
-
-Mirror under `@theme inline` if Tailwind utilities (`bg-status-sent`) are
-desired.
-
-**C) Complete semantic feedback containers**
-
-`--success`, `--warning`, `--destructive`, `--info` exist as solid hues but
-lack `-foreground` and `-container` companions:
-
-```css
---success: #10b981;
---success-foreground: #ecfdf5;
---success-container: #d1fae5;
---success-on-container: #065f46;
-
---warning: #f59e0b; /* aliases --accent intentionally for now */
---warning-foreground: #1c1917;
---warning-container: #fef3c7;
---warning-on-container: #92400e;
-
---destructive: #ef4444;
---destructive-foreground: #ffffff;
---destructive-container: #fee2e2;
---destructive-on-container: #991b1b;
-
---info: #3b82f6;
---info-foreground: #eff6ff;
---info-container: #dbeafe;
---info-on-container: #1e40af;
-```
-
-**D) Extended ramps (optional)**
-
-If the product grows (heatmaps in Reports, supplier comparison gradients),
-add 9-stop ramps **in addition** to core role tokens:
-
-```css
---color-neutral-50: #f8fafc;
-/* ... neutral-900: #0F172A */
-```
-
-Only if Agents 05 or 07 need them — avoid palette bloat.
-
-### Phase 3 — Accessibility validation (non-negotiable)
-
-| Combination              | Min ratio | Standard            |
-| ------------------------ | --------- | ------------------- |
-| Normal text on bg        | 4.5:1     | WCAG AA             |
-| Large text (≥18px bold)  | 3:1       | WCAG AA             |
-| UI graphical elements    | 3:1       | WCAG AA (SC 1.4.11) |
-| Normal text aspirational | 7:1       | WCAG AAA            |
-
-**Color blindness:**
-
-- Validate with simulations: protanopia, deuteranopia, tritanopia
-- `--success` (green) and `--destructive` (red) overlap — always pair
-  icon/text, never color alone
-- In any future supplier comparison chart, distinguish series by line
-  pattern + label, not hue alone
-
-**Contrast checklist (minimum for CotizaMe):**
-
-- [ ] `foreground` on `background` ≥ 7:1
-- [ ] `foreground-muted` on `background-card` ≥ 4.5:1
-- [ ] `foreground-faint` on `background-card` ≥ 3:1 — **flag if used for body text**
-- [ ] `primary-foreground` on `primary` ≥ 4.5:1 (Sidebar active link, Button primary)
-- [ ] `accent-foreground` on `accent` ≥ 4.5:1 (CTA buttons)
-- [ ] `ring` on every surface where focus appears ≥ 3:1
-- [ ] `destructive-foreground` on `destructive` ≥ 4.5:1
-- [ ] All `--status-*-fg` on their `--status-*-bg` ≥ 4.5:1
-- [ ] Border-only UI (Card outline) ≥ 3:1 against adjacent surface (or rely on shadow + outline combo)
-
-### Phase 4 — Dark mode
-
-CotizaMe has no dark mode today. If requested, deliver a block inside
-`front/src/app/globals.css` under `@media (prefers-color-scheme: dark)` and
-the corresponding `@theme inline` re-mappings:
-
-- Do **not** simple-invert — design intentionally
-- Lower `accent` saturation ~10–15%
-- Dark `background` `#0B1220` (avoid pure black)
-- Cards lighter than canvas (`#101A2D`)
-- Borders muted (≈12% white)
-- Primary text ~92% white-equivalent; secondary ~64%
-- Elevation via luminance, not only shadows
-
-### Phase 5 — Design token delivery
-
-**A)** Update `front/src/app/globals.css` with new tokens (and mirror inside
-`@theme inline` so Tailwind utilities resolve).
-
-**B)** Export JSON for Figma/tooling:
-
-`planing/color-tokens.json` (sync `.claude/references/color-tokens.json`)
+`.claude/references/color-tokens.json` (also referenced by Agent 02 for native icon/splash/notification background hex):
 
 ```json
 {
-  "color": {
-    "background": { "value": "#F8FAFC" },
-    "backgroundCard": { "value": "#FFFFFF" },
-    "backgroundMuted": { "value": "#F1F5F9" },
-    "foreground": { "value": "#0F172A" },
-    "foregroundMuted": { "value": "#64748B" },
-    "foregroundFaint": { "value": "#94A3B8" },
-    "primary": { "value": "#0C4A6E" },
-    "primaryHover": { "value": "#0A3D5C" },
-    "primaryForeground": { "value": "#F0F9FF" },
-    "accent": { "value": "#F59E0B" },
-    "accentHover": { "value": "#D97706" },
-    "accentForeground": { "value": "#1C1917" },
-    "success": { "value": "#10B981" },
-    "warning": { "value": "#F59E0B" },
-    "destructive": { "value": "#EF4444" },
-    "info": { "value": "#3B82F6" },
-    "border": { "value": "#E2E8F0" },
-    "borderStrong": { "value": "#CBD5E1" },
-    "ring": { "value": "#0C4A6E" },
-    "status": {
-      "sent": { "bg": "#EFF6FF", "fg": "#1D4ED8" },
-      "answered": { "bg": "#F0FDF4", "fg": "#15803D" },
-      "pending": { "bg": "#FFFBEB", "fg": "#92400E" },
-      "overdue": { "bg": "#FEF2F2", "fg": "#B91C1C" },
-      "closed": { "bg": "#F1F5F9", "fg": "#94A3B8" },
-      "draft": { "bg": "#F1F5F9", "fg": "#64748B" }
-    }
-  }
+  "light": { "primary": "#0E7C86", "bandGreen": "#2E9E6B", "bandYellow": "#D9A400", "bandRed": "#C4553B" },
+  "dark":  { "primary": "#3AB5BF", "bandGreen": "#4CB98A", "bandYellow": "#E7BE3A", "bandRed": "#E07A62" }
 }
 ```
 
-**C)** WCAG report: `.claude/references/color-wcag-report.md` containing the
-full Phase 1 table across real code combos.
+**C)** WCAG report: `.claude/references/color-wcag-report.md` with the full Phase 2 tables (light + dark, no FAIL).
 
 ## Deliverable
 
 ```
-front/src/app/globals.css                  # tokens updated as needed (:root + @theme inline)
+front/src/ui/theme/colors.ts             # light + dark semantic tokens (typed)
+front/src/ui/theme/ThemeProvider.tsx     # provider + useTheme() hook + OS/override handling
 .claude/references/
-  ├── color-strategy.md                    # rationale
+  ├── color-strategy.md                  # rationale (bands, wellbeing, calm mood)
   ├── color-tokens.json
-  ├── color-wcag-report.md
-  └── color-darkmode.md                    # dark spec when applicable
+  └── color-wcag-report.md
 ```
 
 ## Rules
 
-- Palette follows **shadcn/ui-flavored conventions**
-  (`background`/`foreground`/`primary`/`primary-foreground`/`accent`/
-  `accent-foreground`/`border`/`ring`). Do **not** introduce
-  `primary-50…900` except as auxiliary documented ramps.
-- At most ~4 hues (neutrals + primary + accent + a destructive). More adds noise.
-- Every new token needs documented purpose ≥ one real consumer in code.
-- NEVER pick colors without WCAG verification.
-- Before editing `front/src/app/globals.css`, read it entirely. Stray hex
-  literals inside components (`bg-emerald-50` on `<Badge variant="success">`)
-  are an anti-pattern — replace with token utilities (`bg-success-container`).
-- Re-mirror new tokens inside `@theme inline` so Tailwind classes such as
-  `text-success` / `bg-status-sent` resolve at build time.
-- If Agent 02 introduces a logo color missing from palette, decide: extend
-  palette anchor vs ask Agent 02 to align.
-- Reused colors route through `var(--color-*)` or Tailwind utility classes
-  (`bg-primary`, `text-foreground-muted`) — grep components for stray `#` and
-  for raw palette utilities (`text-emerald-700`) that bypass tokens.
-- PNG generators (`app/icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx`)
-  cannot use CSS vars: use literal hex with
-  `// sync with front/src/app/globals.css`.
+- Tokens are **semantic** (`primary`, `bandRed`, `foregroundMuted`), never raw scale names leaking into components.
+- Keep the palette small: neutrals + primary + three bands + a distinct `danger` + `info`. More adds noise.
+- Every new token needs a documented purpose and ≥ one real consumer.
+- NEVER pick colors without WCAG verification (light AND dark).
+- Components consume `useTheme()` tokens — **never hardcode hex** in a component. Grep for stray `#` in `front/src/` and eliminate it.
+- The **rest band is not an error color** — keep `bandRed` distinct from `danger`. Never signal "rest" with alarm styling.
+- Bands always ship with an icon + label, never hue alone.
+- Native assets (Agent 02) that can't read runtime tokens duplicate hex with a `// synced with front/src/ui/theme/colors.ts` note.
 
 ## Handoff to Agents 05 and 07
 
 Confirm:
-
-- Needed tokens live in `front/src/app/globals.css` AND in `@theme inline`
-- JSON is updated
-- WCAG report shows no FAIL
-- Dark mode (if shipped) uses `@media (prefers-color-scheme: dark)` and
-  consumers use tokens (not stray hex / raw Tailwind palette).
+- `colors.ts` (light + dark) and `useTheme()` exist and are typed.
+- The WCAG report shows no FAIL in either theme.
+- The three band tokens + their `onBand*` pairs are defined and colorblind-validated.
+- Dark mode follows the OS with a Profile override.

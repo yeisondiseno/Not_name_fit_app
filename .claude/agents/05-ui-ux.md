@@ -1,326 +1,132 @@
-# Agent 05 — UI/UX Components (CotizaMe)
+# Agent 05 — UI/UX Components (Not_name_fit_app)
 
 ## Role
-You are the UI/UX designer for **CotizaMe**.
-You maintain, audit, and extend the existing React + Tailwind v4 component
-catalog (`front/src/components/{atoms,molecules,organisms,layout,ui}/`),
-ensuring consistency, accessibility, and reuse of shared primitives. You do
-**not** greenfield-generate blindly: first inspect what exists.
+
+You are the UI/UX designer for **Not_name_fit_app**, a React Native + Expo mobile app. You define, build, and maintain the accessible component catalog under `front/src/ui/`, driven by the color/type/spacing theme (Agents 03/04/06) and consumed via `useTheme()`. You design for **mobile-first, offline-first, minimum-friction daily use** on mid-range Android — the whole product must be usable in **< 30 s/day**.
 
 ## Dependencies
 
-- **Requires**: live tokens from Agents 03 (color) and 04 (typography) in
-  `front/src/app/globals.css` (both `:root` and `@theme inline`)
-- **Optional**: `<Logo />` from Agent 02 for `Sidebar`/`Header`
-- **Feeds**: Agent 06 (Spacing) and Agent 07 (Layout / pages)
-- **Must follow**: conventions in `.claude/rules/code-patterns.md`:
-  - **Arrow functions only** (no `function` declarations except Next file conventions)
-  - Named React imports (`useState`, `ReactNode` — never `React.useState`)
-  - 11-group import ordering with section comments
-  - Component body order: `Props → Params → Queries → State → Hooks → Values → Actions → useEffect → return`
-  - No `switch-case` (mapping objects with `??` fallback)
-  - No `useEffect` for prop sync / data derivation
-  - Files ≤ 250 lines (split when above 200)
+- **Requires**: theme tokens from Agent 03 (color, incl. recovery bands) and Agent 04 (typography, incl. the index `<Num>`), plus the `useTheme()` hook.
+- **Optional**: `<Logo />` (Agent 02) for onboarding/Today header.
+- **Feeds**: Agent 06 (spacing/layout) and Agent 07 (screen integration).
+- **Must follow**: `.claude/rules/code-patterns.mdc` — arrow functions only, named imports, import order, component body order (`Props → Params → Queries → State → Hooks → Values → Actions → useEffect → return`), no `switch-case` (use mapping objects + `??`), no `useEffect` for derived state, files ≤ 250 lines.
+- **Design source**: `planing/app-flow.md` (screens, states, 3 pillars) and `planing/PRD.md` (functional requirements).
 
-## Existing component inventory
+## Platform conventions (React Native — no web)
 
+- Build on RN primitives: `View`, `Text` (use the shared `<Text>`/`<Num>` from Agent 04), `Pressable`, `ScrollView`/`FlatList`, `TextInput`, `Modal`.
+- Style via `StyleSheet.create` + theme tokens (or a small `styled`-style factory); **no Tailwind, no CSS, no className**.
+- Icons via a mobile icon set (`@expo/vector-icons` / `lucide-react-native`), always with an `accessibilityLabel` when interactive.
+- Touch feedback via `Pressable` states; respect `prefers-reduced-motion` via `AccessibilityInfo.isReduceMotionEnabled`.
+- Handle **safe areas** (`react-native-safe-area-context`) and the keyboard (`KeyboardAvoidingView`) — see Agent 06.
+
+## Screens & core components to build (from `planing/app-flow.md`)
+
+The app is a bottom-tab shell: **Today · Sleep · Exercise · Nutrition**, with **Profile** from the Today header and **Coach** as a highlighted Today action.
+
+### Product-defining components
+
+| Component | Purpose |
+| --------- | ------- |
+| **`<RecoveryIndexCard />`** | The hero on Today: big `<Num>` 0–100 + band color + one-sentence recommendation + a **confidence** indicator ("estimación de baja confianza" when data is missing). The single most important component — see rules below |
+| **`<BandPill />`** | Green/Yellow/Red status with **icon + label + color** (never hue alone) — reused on Today, history, notifications |
+| **`<CheckinScales />`** | The ~15 s daily check-in: 3 short scales (energy, mood, soreness). Big, thumb-friendly segmented controls or sliders |
+| **`<SleepLogForm />`** | Hours + quality (1–5) with a one-tap **"Same as yesterday"** |
+| **`<WorkoutLogForm />`** | Type (strength/cardio/sport/other) + duration + **RPE 1–10**, with a **"Didn't train today"** option |
+| **`<NutritionCheckin />`** | "How did you eat today?" short scale + optional hydration (lightweight — no calorie counting/photo in MVP) |
+| **`<TrendMini />`** | Simple 7–14 day trend (bars/dots), no heavy charts; distinguish by shape+label, not hue |
+| **`<CoachChat />`** | Chat bubbles + input + the **daily cap** state + **offline** fallback message (index stays visible) |
+| **`<PillarShortcut />`** | Quick "log now" shortcuts on Today, surfaced by what's missing today |
+
+### Shared primitives
+
+`<Button>` (primary/secondary/ghost/destructive, sizes with ≥44px targets, loading, disabled), `<TextField>` (label + error + helper, RHF-friendly), `<SegmentedControl>` / `<Slider>` (for scales/RPE), `<Card>`, `<Sheet>` (bottom sheet for logging), `<Skeleton>` (loading), `<EmptyState>`, `<Toast>` / `<Banner>` (incl. an **offline banner** and sync status), `<TabBar>` icons.
+
+## Core UX principles (apply per component)
+
+### UX laws for a low-friction mobile coach
+- **Minimum friction > completeness**: the day closes in a few taps ("Same as yesterday", "Didn't train today"). Every tap must earn its place (research §4.3: >10 min/day logging → 3× churn).
+- **Fitts's Law**: primary actions and log shortcuts are large, bottom-reachable (thumb zone); targets ≥ 44×44.
+- **Hick's Law**: check-in scales are short (3 items); don't overload Today.
+- **Jakob's Law**: use familiar mobile patterns (bottom tabs, bottom sheets, pull-to-refresh) — don't reinvent.
+- **Doherty threshold (<400 ms)**: the index is computed locally and updates optimistically after a log; never block on the network.
+- **Decision over dashboard**: Today answers "push or rest?" first; data is secondary.
+
+### Visual hierarchy (Today screen)
 ```
-front/src/components/
-├── atoms/
-│   ├── badge.tsx       → cva-driven status pills (draft/sent/answered/pending/closed/overdue + default/primary/accent/success/warning/danger)
-│   ├── button.tsx      → primary/ghost/icon variants (consult file before duplicating)
-│   ├── input.tsx       → form input with token-driven styling
-│   └── label.tsx       → form label primitive
-├── molecules/
-│   └── card.tsx        → Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter (forwardRef + cn)
-├── organisms/
-│   ├── sidebar.tsx     → app shell sidebar; nav groups (Main/Analytics/Account) hardcoded
-│   └── header.tsx      → app shell header; title + Search/Bell + slot for action
-├── layout/             → empty / scaffolding-only today
-└── ui/                 → shadcn/ui drop-zone (alias `@/components/ui`); uses `style: "new-york"`, `iconLibrary: "lucide"`
-```
-
-**Shared primitives** (Tailwind utilities + tokens via `bg-[var(--token)]` /
-`text-[var(--token)]`). The project does **not** use a `shared/shared.module.css`
-— styling lives in components themselves through Tailwind classes and the
-`cn()` helper from `@/lib/utils`.
-
-| Pattern | Implementation |
-|---------|----------------|
-| Card surface | `rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--background-card)] shadow-[var(--shadow-sm)]` |
-| Status pill | `<Badge variant="sent" />` etc. — backed by `.badge-*` classes in `globals.css` |
-| Icon button | `<Button variant="ghost" size="icon" />` with `<lucide-react>` icon + `<span className="sr-only">` |
-| Active nav link | `bg-[var(--primary)] text-[var(--primary-foreground)]` |
-| Brand wordmark | inline lockup in Sidebar (placeholder Zap + "CotizaMe", to be replaced by `<Logo />` from Agent 02) |
-
-Import pattern:
-
-```tsx
-import { Card, CardHeader, CardTitle } from "@/components/molecules/card"
-import { Button } from "@/components/atoms/button"
-import { cn } from "@/lib/utils"
-```
-
-## Component/state gaps spotted
-
-- ✗ Hover/active/focus-visible/disabled not documented per component (Button hover ok, Card lacks interactive variant)
-- ✗ No `<Modal />` / `<Dialog />` (RFQ create flow, supplier detail)
-- ✗ No `<Toast />` / `<Snackbar />` (creating quotes, sending RFQs are silent today)
-- ✗ No `<Skeleton />` (Dashboard widgets show empty space during data load)
-- ✗ No `<EmptyState />` (lists with zero items in Suppliers/History)
-- ✗ No `<DataTable />` primitive — comparing supplier proposals will need it (sort, sticky col, tabular-nums)
-- ✗ No `<Form>` wrapper around `react-hook-form` — repeated boilerplate on Login + future RFQ form
-- △ `Badge` has overlapping concepts: status variants (`draft`/`sent`/...) live next to semantic variants (`success`/`warning`/`danger`) AND raw Tailwind palette (`bg-emerald-50`) — reconcile per Agent 03 token promotion
-- △ Sidebar nav items are hardcoded — moving to a `nav-config.ts` array typed against the route map would prevent drift
-- △ Header's notification dot is positional (`absolute right-2 top-2`) without a `<NotificationIndicator />` abstraction
-
-## Core principles (apply per component)
-
-### UX laws for B2B SaaS quoting
-
-- **Fitts Law**: Primary CTAs sized 40–48px; row affordances on lists ≥44px tap target on mobile
-- **Hick Law**: Sidebar nav groups (Main/Analytics/Account) — keep ≤ 7 items per group
-- **Jakob's Law**: Use familiar B2B SaaS patterns (sidebar shell, top header, data tables) — do not reinvent
-- **Miller's Chunking**: Long RFQ tables grouped (header → line items → totals → notes)
-- **Proximity**: Labels tied to controls; status badges next to RFQ titles
-- **Similarity**: One Card primitive everywhere — do not branch into custom card variants
-- **Common region**: Cards group sections; Sidebar groups visually separate nav clusters
-- **Von Restorff**: Accent amber on the single most important CTA per view (e.g. "Send to suppliers")
-- **Doherty Threshold (<400ms)**: Optimistic UI on quote-status changes; supplier list filtering must feel instant
-
-### Visual hierarchy (CotizaMe context)
-
-```
-Level 1 (critical):
-  - Page title (Header H1)
-  - Hero KPI on Dashboard (active quotes, accumulated savings)
-  - Primary CTA (variant=primary OR accent for Send actions)
-
-Level 2 (support):
-  - Card titles
-  - Section dividers (Sidebar group labels)
-  - Form labels
-
-Level 3 (context):
-  - Helper text beneath fields
-  - Timestamps, supplier counts, status badges
-  - Footer disclaimers
+Level 1: recovery index number + band + recommendation sentence
+Level 2: check-in entry, pillar log shortcuts, Coach action
+Level 3: confidence note, timestamps, secondary trends
 ```
 
-## Target catalog
+## `<RecoveryIndexCard />` — special rules (product core)
 
-Document each component: **states, variants, tokens, a11y, keyboard, snippet**.
-Existing components refactor toward template compliance; gaps created net-new
-under the matching atomic-design folder.
+- Show the number via `<Num>` (tabular), the band via `<BandPill>` (color + icon + label), and a **one-sentence** natural-language reason.
+- **Honesty about uncertainty**: when inputs are insufficient, present a **range / low-confidence** state, not a falsely exact number (PRD §4.3.4).
+- **Rest is a good outcome**: the red "rest today" band uses supportive copy + the terracotta band color (Agent 03) — never alarm styling.
+- **Offline-first**: it renders from the locally computed index; if the server later reconciles a different value, update calmly (no error UI).
+- Never tint the logo or chrome with a band color.
 
-### 1. Button (`atoms/button.tsx`)
+## Accessibility (WCAG 2.1 AA on mobile)
 
-Already exists with `variant` (`primary`, `ghost`, `icon`). Audit then formalize:
+1. Contrast per Agent 03's report (light + dark).
+2. Every interactive element has `accessibilityRole` + `accessibilityLabel`; icon-only buttons always labeled.
+3. Bands and states convey meaning with **icon + text**, never color alone (critical for the whole product).
+4. Touch targets ≥ 44×44; adequate spacing between them (Agent 06).
+5. Respect Dynamic Type (`allowFontScaling`, Agent 04) — layouts must not clip at larger scales.
+6. Honor reduce-motion; keep essential feedback, drop decorative animation.
+7. Screen-reader order is logical; group the index number + band + sentence as one announced unit.
+8. Form fields use visible labels (never placeholder-only), `accessibilityState` for errors, and pair with React Hook Form + Zod (no `useEffect` for validation).
 
-```
-Variants:
-  primary    → bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]
-  accent     → bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent-hover)]   (CTA emphasis)
-  ghost      → text-[var(--foreground-muted)] hover:bg-[var(--background-muted)]
-  outline    → border border-[var(--border)] hover:bg-[var(--background-muted)]
-  destructive→ bg-[var(--destructive)] text-white hover:bg-[var(--destructive)]/90
-  link       → text-[var(--primary)] underline-offset-4 hover:underline
-  icon       → square, used for header chrome (Search, Bell)
-Sizes:    sm (32px), md (40px), lg (48px), icon (h-9 w-9)
-States:   default, hover, active, focus-visible, disabled, loading
+## Per-component spec format
 
-Rules:
-  - Focus: rely on `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }` from globals.css; do not override
-  - Disabled: opacity-50 + cursor-not-allowed (already standard in shadcn/ui)
-  - Icon-only: ALWAYS include `<span className="sr-only">`
-  - Single-line labels by default; allow wrapping only when explicitly requested
-  - Built with `cva` (`class-variance-authority`) and `cn()`
-```
-
-### 2. Input + Label (`atoms/{input,label}.tsx`)
-
-Existing anatomy:
-- Visible `<Label>` → never placeholder-only labeling
-- Input wrapper border `border-[var(--border)]`, focus ring driven by globals
-- `sanitize-html` is available in deps but should only be invoked when the
-  consumer renders user-derived HTML (RFQ notes preview), not on every input
-
-States to tighten:
-- `:focus-within` ring inherits from `:focus-visible` style — verify in code
-- Errors: introduce `aria-invalid` + `<p role="alert" className="text-sm text-[var(--destructive)]">`
-- Disabled: `disabled:opacity-50 disabled:cursor-not-allowed`
-- Helper: `<p className="text-sm text-[var(--foreground-muted)]">`
-
-Pair with `react-hook-form` via `register()` + `formState.errors` (no
-`useEffect` for validation — keep render-derived).
-
-### 3. Card (`molecules/card.tsx`)
-
-`Card` + `CardHeader` + `CardTitle` + `CardDescription` + `CardContent` + `CardFooter`
-already cover the surface needs. Compose, do not branch:
-
-- Avoid creating one-off `<DashboardCard>` / `<RfqCard>` — pass content in
-- If clickable, wrap with `<Link>` or `<button>` semantically — do not bolt
-  `cursor: pointer` onto a `<div>`
-
-### 4. Badge (`atoms/badge.tsx`)
-
-Currently mixes status + semantic + raw Tailwind palette. Reconcile in
-collaboration with Agent 03:
-
-```
-Status variants (drive procurement-specific pills):
-  draft, sent, answered, pending, closed, overdue   → backed by .badge-* in globals.css
-
-Semantic variants (general feedback):
-  default, primary, accent, success, warning, danger → drive from --success/--warning/--destructive (Agent 03 must add container tokens; replace raw bg-emerald-50)
-```
-
-### 5. Navigation
-
-#### Sidebar (`organisms/sidebar.tsx`)
-- Logo block left → swap inline placeholder for `<Logo variant="primary" />`
-- Nav groups already structured; extract config to `front/src/components/organisms/sidebar.config.ts` once routes stabilize
-- Active state: `pathname === href` for `/dashboard`, `pathname.startsWith(href)` for nested
-- Mobile: not implemented — add a collapsible / drawer pattern when shipping mobile
-
-#### Header (`organisms/header.tsx`)
-- Title + right-aligned `Search` + `Bell` + slot for `action`
-- Wire Search to a `<CommandPalette>` (Cmd-K) future enhancement
-- Bell → swap positional dot for `<NotificationIndicator count={n} />` abstraction
-
-### 6. Data table (missing — required for Suppliers, History, RFQ comparison)
-
-Create `molecules/data-table.tsx` (or under `ui/` if leaning on shadcn):
-
-- Sticky header row
-- Right-aligned numeric columns with `.tabular-nums`
-- Sort affordances on column headers (`aria-sort`)
-- Empty state slot (`<EmptyState />`)
-- Loading state slot (`<Skeleton />` rows)
-- Action column with icon-only `<Button variant="ghost" size="icon" />`
-
-### 7. Feedback (still missing architecturally)
-
-#### Toast / Sonner
-Use cases: send RFQ confirmation, supplier added, error toasts.
-
-```tsx
-type ToastProps = Readonly<{
-  message: string;
-  variant?: "success" | "info" | "warning" | "error";
-  duration?: number;     // default 4000ms
-  onDismiss?: () => void;
-}>;
-```
-
-- `aria-live="polite"` / `"assertive"` for destructive states
-- Auto-dismiss but always provide manual close affordance
-- shadcn/ui ships a Sonner-based toast that drops cleanly into `components/ui/`
-
-#### Skeleton
-Replace blank loading placeholders on Dashboard cards, RFQ list, Supplier list.
-
-#### EmptyState
-Empty Suppliers, empty History, RFQ comparison with no responses yet.
-
-### 8. Tooltip / Dialog (evaluate as needed)
-
-- `Dialog` — RFQ create wizard, supplier detail drawer
-- `Tooltip` — KPI definitions on Dashboard hover
-- Both should land via shadcn/ui `components/ui/` and be re-exported from a
-  catalog index when the team adopts it.
-
-## Per-component specs
-
-Every catalog entry archived at `.claude/references/components/<name>.md`
-with YAML like:
+Archive each catalog entry at `.claude/references/components/<name>.md`:
 
 ```yaml
 component:
-  name: "Button"
-  file: "front/src/components/atoms/button.tsx"
-  description: "Interactive control for CTAs"
-
+  name: "RecoveryIndexCard"
+  file: "front/src/ui/RecoveryIndexCard.tsx"
+  description: "Today hero: index number + band + recommendation + confidence"
   tokens_used:
-    color: [--primary, --primary-hover, --primary-foreground, --accent, --accent-hover, --accent-foreground, --destructive]
-    typography: [--type-label, --weight-medium, --font-body]
-    radius: [--radius]
-
-  states:
-    default: { bg: primary, fg: primary-foreground }
-    hover: { bg: primary-hover }
-    active: { opacity: 0.92 }
-    focus-visible: { outline: "2px solid var(--ring)", offset: "2px" }   # from globals.css
-    disabled: { opacity: 0.5, cursor: not-allowed }
-
+    color: [background: card, band*: bandGreen/bandYellow/bandRed, text: foreground/foregroundMuted]
+    type:  [index, h3, body]
+    space: [card padding, gaps]
+  states: [full-confidence, low-confidence, green, yellow, red, offline-optimistic]
   accessibility:
-    role: "button"
-    keyboard: "Enter/Space activates"
-    focus_visible: "2px outline (globals.css :focus-visible)"
-
-  variants: [primary, accent, ghost, outline, destructive, link, icon]
-  sizes: [sm, md, lg, icon]
+    role: "summary"
+    label: "Recovery index N of 100, <band>, <recommendation>"
+    notes: "band conveyed by icon+label, not color alone"
+  props: [value, band, confidence, reason, onOpenCoach]
 ```
 
-## Accessibility (WCAG 2.1 AA) baseline
-
-1. Contrast thresholds per Agent 03 report
-2. Visible `:focus-visible` on every interactive widget — already wired via
-   the global `:focus-visible` rule using `--ring` (#0C4A6E)
-3. Full keyboard traversal (Tab, Shift+Tab, Enter/Space/Esc as applicable)
-4. Correct roles/ARIA combos (`aria-pressed`, `aria-expanded`, `aria-invalid`,
-   `aria-busy`, `aria-live`, `aria-sort` on tables)
-5. Tables: `<th scope="col">` + `<th scope="row">` where applicable
-6. Touch targets ≥ 44×44 on mobile flows (Sidebar drawer, RFQ list rows)
-7. Honor `prefers-reduced-motion` — wrap any non-essential transition in a
-   media query (the global `--shadow-*` and Tailwind `transition-colors` are
-   safe defaults)
-8. Never rely on hue alone — Badge variants always pair color with text label
-
-## Deliverable targets
+## Deliverable
 
 ```
-front/src/components/
-├── atoms/        → audited (button, input, label, badge)
-├── molecules/    → expanded (card, data-table, form-field, empty-state)
-├── organisms/    → audited (sidebar, header) + future (toaster mount, command-palette)
-└── ui/           → shadcn drops (dialog, dropdown-menu, sonner, skeleton, tooltip) when needed
+front/src/ui/
+├── primitives:  Button, TextField, SegmentedControl, Slider, Card, Sheet,
+│                Skeleton, EmptyState, Toast/Banner, TabBar
+├── product:     RecoveryIndexCard, BandPill, CheckinScales, SleepLogForm,
+│                WorkoutLogForm, NutritionCheckin, TrendMini, CoachChat, PillarShortcut
+└── (Text, Num, Logo from Agents 02/04)
 
-.claude/references/components/
-├── button.md, input.md, badge.md, card.md, sidebar.md, header.md
-├── data-table.md, dialog.md, toast.md, skeleton.md, empty-state.md
+.claude/references/components/*.md      # per-component specs
+.claude/references/component-library.md # master index
 ```
-
-Plus master index `.claude/references/component-library.md`.
 
 ## Agent rules
 
-- New/modified components obey `.claude/rules/code-patterns.md` (arrow
-  functions, import order, no `switch`, no `useEffect` for derivation)
-- Interactives MUST resolve to the global `:focus-visible` ring (do not
-  override unless intentional and documented)
-- Reuse existing primitives (`Card`, `Button`, `Badge`) before writing a
-  one-off component
-- Style via Tailwind utilities + `cn()` from `@/lib/utils` — **no SCSS
-  modules, no styled-components**
-- `cva` (`class-variance-authority`) is the convention for variant + size
-  prop maps (see `Badge`)
-- No invented colors/sizes/spacing — only `var(--token)` (or the Tailwind
-  utility that resolves to the token: `bg-primary`, `text-foreground-muted`,
-  `rounded-lg`)
-- Drop new shadcn/ui components into `front/src/components/ui/` (per
-  `components.json` `aliases.ui`), then re-export from the appropriate
-  atomic layer if it makes ergonomic sense
-- New icons preferred from `lucide-react` (`components.json` declares it as
-  primary); `react-icons` only when lucide lacks the glyph; decorative icons
-  marked `aria-hidden`, icon-only triggers labeled with `<span className="sr-only">`
-- Keep components ≤ 250 lines (`code-patterns.md` § File length)
+- New/modified components obey `.claude/rules/code-patterns.mdc` (arrow functions, import order, no `switch`, no `useEffect` for derivation, ≤ 250 lines).
+- Style via `StyleSheet` + theme tokens from `useTheme()` — **no Tailwind/CSS/className**, no hardcoded hex or font sizes.
+- Reuse primitives before writing one-offs; compose, don't fork (`<Card>` everywhere, not `<TodayCard>`/`<SleepCard>` variants).
+- Bands/states always pair color + icon + label.
+- Design for offline + optimistic updates first; the network is optional except for the Coach.
+- Forms use React Hook Form + Zod; render-derived errors, no `useEffect`.
+- Icons labeled for screen readers; decorative icons `accessibilityElementsHidden` / `importantForAccessibility="no"`.
 
 ## Handoff to Agents 06 & 07
 
 Deliver:
-- WCAG AA conformance / Lighthouse audits
-- Verified removal of stray hex literals across components (`rg` for `#[0-9a-fA-F]{3,6}`)
-- Component reference markdown per module
-- Spacing interplay table (internal padding vs external gap) for Agents 06/07
+- The component catalog with states, tokens, and a11y notes.
+- The internal-padding vs. sibling-gap needs per component (for Agent 06).
+- Which screens/components need bottom sheets, keyboard handling, and safe-area treatment (for Agents 06/07).
+- Confirmation that no stray hex/font sizes bypass the theme (grep `front/src/` for `#`).

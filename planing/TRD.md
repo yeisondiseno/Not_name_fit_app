@@ -20,7 +20,7 @@
 | PRD requirement                                                                       | Technical implication                                                                                                                                                     |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Offline-first, low connectivity, mid-range devices (Android 9+)                       | Local storage + deferred sync layer; compact payloads; the index is computed on the device                                                                                |
-| Recovery index executable **locally and on the server**, with versioned rules/weights | **Single source of index logic** as a declarative, versioned ruleset evaluated by thin interpreters on client and backend; externalized weight configuration               |
+| Recovery index executable **locally and on the server**, with versioned rules/weights | **Single source of index logic** as a declarative, versioned ruleset evaluated by thin interpreters on client and backend; externalized weight configuration              |
 | AI coach with a **message cap** and hidden LLM key                                    | LLM proxy on the backend; rate limiting per user/day; graceful degradation (the index does not depend on the LLM)                                                         |
 | Cold start < 3 s; instant index calculation                                           | Lightweight bundle, lazy loading, local computation without round-trip                                                                                                    |
 | Health data privacy, explicit consent                                                 | Encryption in transit and at rest, data minimization, per-user deletion                                                                                                   |
@@ -107,17 +107,17 @@ graph TD
 
 ### 4.2 Frontend stack
 
-| Layer                        | Choice                                                                                                                                                                                                        | Alternative                |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Language                     | TypeScript (strict)                                                                                                                                                                                           | —                          |
-| Navigation                   | React Navigation (bottom tabs: Today, Log, Coach, History, Settings)                                                                                                                                          | Expo Router                |
-| UI state                     | Zustand (lightweight)                                                                                                                                                                                         | Redux Toolkit              |
-| Server state / cache         | TanStack Query                                                                                                                                                                                                | RTK Query                  |
-| **Local DB (offline-first)** | **WatermelonDB** (on top of SQLite)                                                                                                                                                                           | expo-sqlite + custom layer |
-| Forms/validation             | React Hook Form + Zod                                                                                                                                                                                         | Formik + Yup               |
-| i18n                         | i18next + react-i18next; locales `es` + `en` from launch, namespaces (`onboarding`, `daily`, `coach`, `history`, `settings`); `expo-localization` for device-language detection + manual override in Settings | —                          |
-| Notifications                | expo-notifications                                                                                                                                                                                            | —                          |
-| Secure storage (tokens)      | expo-secure-store                                                                                                                                                                                             | —                          |
+| Layer                        | Choice                                                                                                                                                                                                                             | Alternative                |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Language                     | TypeScript (strict)                                                                                                                                                                                                                | —                          |
+| Navigation                   | React Navigation (bottom tabs around the 3 pillars: Today, Sleep, Exercise, Nutrition; Profile from the Today header, Coach as an action in Today)                                                                                 | Expo Router                |
+| UI state                     | Zustand (lightweight)                                                                                                                                                                                                              | Redux Toolkit              |
+| Server state / cache         | TanStack Query                                                                                                                                                                                                                     | RTK Query                  |
+| **Local DB (offline-first)** | **WatermelonDB** (on top of SQLite)                                                                                                                                                                                                | expo-sqlite + custom layer |
+| Forms/validation             | React Hook Form + Zod                                                                                                                                                                                                              | Formik + Yup               |
+| i18n                         | i18next + react-i18next; locales `es` + `en` from launch, namespaces (`onboarding`, `today`, `sleep`, `exercise`, `nutrition`, `coach`, `profile`); `expo-localization` for device-language detection + manual override in Profile | —                          |
+| Notifications                | expo-notifications                                                                                                                                                                                                                 | —                          |
+| Secure storage (tokens)      | expo-secure-store                                                                                                                                                                                                                  | —                          |
 
 **Why WatermelonDB:** it is designed for offline-first with many records, has an incremental sync protocol (pull/push by timestamp) that fits "sync on reconnect without duplicates" (§8), and is _lazy_ (it does not load everything into memory, good for mid-range devices). If simplicity is preferred, `expo-sqlite` with a custom `sync_queue` table is valid but requires writing the reconciliation by hand.
 
@@ -127,11 +127,12 @@ graph TD
 front/
 ├── app/                    # screens and navigation (by feature)
 │   ├── onboarding/
-│   ├── today/              # index + check-in
-│   ├── log/                # sleep, workout, check-in
+│   ├── today/              # recovery index + check-in + coach entry
+│   ├── sleep/              # sleep pillar: log, trend, baseline
+│   ├── exercise/           # exercise pillar: log, history, load
+│   ├── nutrition/          # nutrition pillar: adherence check-in, hydration
 │   ├── coach/              # AI chat
-│   ├── history/
-│   └── settings/
+│   └── profile/            # progressive profiling, settings, history
 ├── src/
 │   ├── domain/             # local models (User, SleepLog, ...)
 │   ├── db/                 # WatermelonDB schema + migrations
@@ -159,15 +160,15 @@ The underlying question was: **does the backend share the index engine's languag
 
 ### 5.2 Domain modules (bounded contexts)
 
-| Module                   | Responsibility                                                           | Main entities                            |
-| ------------------------ | ------------------------------------------------------------------------ | ---------------------------------------- |
-| `auth`                   | Email or phone registration/login, verification, session, refresh tokens | `User` (credentials)                     |
-| `profile`                | Baseline, goal, country, data editing                                    | `User` (profile, baseline)               |
-| `logs`                   | Create/edit sleep, workout, check-in; idempotency by `client_id`         | `SleepLog`, `WorkoutLog`, `DailyCheckin` |
-| `recovery`               | Index calculation and persistence (source of truth); rules versioning    | `RecoveryScore`                          |
-| `coach`                  | LLM proxy, prompt construction with user data, daily cap, safeguards     | `CoachMessage`                           |
-| `notifications`          | Check-in reminders and band alerts; scheduling                           | `NotificationPreference`                 |
-| `config` (cross-cutting) | Remote config of weights, thresholds, band texts, message cap            | `RulesetVersion`                         |
+| Module                   | Responsibility                                                                        | Main entities                                                |
+| ------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `auth`                   | Email or phone registration/login, verification, session, refresh tokens              | `User` (credentials)                                         |
+| `profile`                | Baseline, goal, country, data editing                                                 | `User` (profile, baseline)                                   |
+| `logs`                   | Create/edit sleep, workout, nutrition adherence, check-in; idempotency by `client_id` | `SleepLog`, `WorkoutLog`, `NutritionCheckin`, `DailyCheckin` |
+| `recovery`               | Index calculation and persistence (source of truth); rules versioning                 | `RecoveryScore`                                              |
+| `coach`                  | LLM proxy, prompt construction with user data, daily cap, safeguards                  | `CoachMessage`                                               |
+| `notifications`          | Check-in reminders and band alerts; scheduling                                        | `NotificationPreference`                                     |
+| `config` (cross-cutting) | Remote config of weights, thresholds, band texts, message cap                         | `RulesetVersion`                                             |
 
 > In FastAPI, each module is a Python package with its own router, domain, application, and infrastructure layers; modules are wired together in the app factory. Ports are declared as `Protocol`/ABC interfaces in the domain and provided via FastAPI dependency injection.
 
@@ -216,7 +217,7 @@ This is the heart of the product and the point where "centralized and scalable" 
 ### 6.1 Design — declarative ruleset + thin interpreters
 
 - The scoring logic is a **pure function** conceptually: `computeScore(inputs, ruleset) → { value: 0–100, band, factors[], confidence }`.
-  - `inputs`: sleep (hours vs baseline + quality), recent load (RPE × duration, 3–7 day window), check-in (energy, mood, soreness).
+  - `inputs`: sleep (hours vs baseline + quality), recent load (RPE × duration, 3–7 day window), check-in (energy, mood, soreness), nutrition adherence (lightweight daily signal).
   - `ruleset`: **declarative JSON** with weights + thresholds + **localized band texts (`es` + `en`)** + simple expressions, **versioned** (`RulesetVersion`). The interpreter returns the text for the active locale (falling back to `es`).
   - `confidence`: if data is missing, it returns a low-confidence estimate, not an exact number (PRD requirement §4.3.4).
 - Two **thin interpreters** evaluate the same ruleset:
@@ -305,19 +306,19 @@ Critical PRD requirement: "logs created offline sync without duplicates on recon
 
 ## 11. Authentication and security
 
-| Aspect                 | Decision                                                                                                             |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Registration/login     | Email or phone with simple verification (code); persistent session                                                   |
-| Session                | Short-lived access JWT + refresh token; stateless backend (facilitates horizontal scaling)                           |
-| Token storage (client) | `expo-secure-store` (Android Keystore)                                                                               |
-| Passwords              | Hashing with Argon2/bcrypt                                                                                           |
-| Transport              | HTTPS/TLS everywhere; HSTS                                                                                           |
-| Health data at rest    | DB-level encryption (managed provider) + data minimization                                                           |
-| Consent                | Explicit consent in onboarding; clear data policy in both Spanish and English                                        |
-| Deletion               | Account and data deletion endpoint (user right)                                                                      |
-| Email/SMS verification | Transactional provider (e.g., Resend/SES for email; Twilio for SMS) — **deferred decision** due to SMS cost in LatAm |
-| Secrets                | Provider's secrets manager / environment variables; never in the repo or the client                                  |
-| Rate limiting          | Global + per user (protects the LLM proxy and auth)                                                                  |
+| Aspect                 | Decision                                                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Registration/login     | Minimal sign-up: single identifier (email or phone) with simple verification (code); passwordless (magic link/code) preferred; persistent session |
+| Session                | Short-lived access JWT + refresh token; stateless backend (facilitates horizontal scaling)                                                        |
+| Token storage (client) | `expo-secure-store` (Android Keystore)                                                                                                            |
+| Passwords              | Passwordless preferred in the MVP; if a password is used, hashing with Argon2/bcrypt                                                              |
+| Transport              | HTTPS/TLS everywhere; HSTS                                                                                                                        |
+| Health data at rest    | DB-level encryption (managed provider) + data minimization                                                                                        |
+| Consent                | Explicit consent in onboarding; clear data policy in both Spanish and English                                                                     |
+| Deletion               | Account and data deletion endpoint (user right)                                                                                                   |
+| Email/SMS verification | Transactional provider (e.g., Resend/SES for email; Twilio for SMS) — **deferred decision** due to SMS cost in LatAm                              |
+| Secrets                | Provider's secrets manager / environment variables; never in the repo or the client                                                               |
+| Rate limiting          | Global + per user (protects the LLM proxy and auth)                                                                                               |
 
 ---
 
@@ -367,6 +368,7 @@ erDiagram
     User ||--o{ SleepLog : logs
     User ||--o{ WorkoutLog : logs
     User ||--o{ DailyCheckin : logs
+    User ||--o{ NutritionCheckin : logs
     User ||--o{ RecoveryScore : has
     User ||--o{ CoachMessage : chats
     User ||--|| NotificationPreference : configures
@@ -408,6 +410,15 @@ erDiagram
         int energy
         int mood
         int soreness
+        timestamp updated_at
+    }
+    NutritionCheckin {
+        uuid id PK
+        uuid user_id FK
+        uuid client_id
+        date date
+        int adherence
+        int hydration
         timestamp updated_at
     }
     RecoveryScore {
@@ -460,12 +471,12 @@ Base: `/api/v1`. Bearer JWT authentication except for public auth.
 
 ## 17. Technical mapping to the PRD slices
 
-| Slice (PRD §8) | Technical deliverable |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1 — Logging + local index** | RN app + WatermelonDB + TS ruleset interpreter (`src/recovery/`) + onboarding + initial embedded ruleset JSON + **i18n set up with both `es` and `en` locales** (device detection + Settings switch). No mandatory backend for the core value. |
-| **2 — Persistence + history + notifications** | Hexagonal backend (auth, profile, logs, recovery), Postgres, `/sync/push` + `/sync/pull`, history, expo-notifications + scheduler. |
-| **3 — AI coach with cap** | `coach` module, `LlmProvider` port, proxy + rate limit + safeguards, grounding with user data. |
-| **4 — End-to-end beta** | Observability (Sentry + events), CI/CD, EAS to the Play Store, retention/adherence dashboards, ruleset recalibration with real data. |
+| Slice (PRD §8)                                | Technical deliverable                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1 — Logging + local index**                 | RN app + WatermelonDB + TS ruleset interpreter (`src/recovery/`) + **minimal onboarding (≤3 skippable steps)** + **3-pillar navigation (Sleep/Exercise/Nutrition) with a Today home** + initial embedded ruleset JSON + **i18n set up with both `es` and `en` locales** (device detection + Profile switch). Nutrition is a lightweight adherence check-in. No mandatory backend for the core value. |
+| **2 — Persistence + history + notifications** | Hexagonal backend (auth, profile, logs, recovery), Postgres, `/sync/push` + `/sync/pull`, history, expo-notifications + scheduler.                                                                                                                                                                                                                                                                   |
+| **3 — AI coach with cap**                     | `coach` module, `LlmProvider` port, proxy + rate limit + safeguards, grounding with user data.                                                                                                                                                                                                                                                                                                       |
+| **4 — End-to-end beta**                       | Observability (Sentry + events), CI/CD, EAS to the Play Store, retention/adherence dashboards, ruleset recalibration with real data.                                                                                                                                                                                                                                                                 |
 
 ---
 

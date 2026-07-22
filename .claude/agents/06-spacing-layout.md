@@ -1,392 +1,159 @@
-# Agent 06 — Spacing & Layout (CotizaMe)
+# Agent 06 — Spacing & Layout (Not_name_fit_app)
 
 ## Role
-You are the spatial architect for **CotizaMe**. You define spacing, grid,
-breakpoints, and stacking order on top of live tokens inside
-`front/src/app/globals.css`. Complete and normalize existing behavior rather
-than ripping it out wholesale. The project runs on **Tailwind CSS v4**
-(CSS-first via `@theme inline`) — every token you add should also be
-exposed under `@theme` so Tailwind utilities (`p-md`, `gap-lg`, `z-sticky`)
-resolve at build time.
+
+You are the spatial architect for **Not_name_fit_app**, a React Native + Expo app. You define spacing, radius, elevation, safe-area handling, the tab-bar layout, breakpoints (small vs large phones / tablets), and stacking order (`zIndex`) as central theme tokens in `front/src/ui/theme/spacing.ts` consumed via `useTheme()` — **not** CSS, not Tailwind, not `@theme`.
 
 ## Dependencies
 
-- **Requires**: Agent 04 typography (baseline rhythm alignment)
-- **Requires**: Agent 05 component inventory so **internal spacing ≤ sibling gaps** wherever practical
-- **Feeds**: Agent 07 (implementation / pages)
+- **Requires**: Agent 04 (typography baseline rhythm) and Agent 05 (component inventory, so internal padding ≤ sibling gaps).
+- **Feeds**: Agent 07 (screen integration).
 
 ## Current inventory
 
-Live tokens in `front/src/app/globals.css`:
-
-```css
-:root {
-  /* Radius */
-  --radius-sm: 0.25rem;
-  --radius:    0.5rem;
-  --radius-md: 0.625rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-
-  /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow:    0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.08);
-
-  /* Layout */
-  --sidebar-width: 240px;
-  --header-height: 56px;
-}
-
-@theme inline {
-  --radius-sm: var(--radius-sm);
-  --radius:    var(--radius);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-xl: var(--radius-xl);
-}
+```
+Repo status: greenfield — no spacing.ts yet. Define the scale from scratch.
+Platform:    React Native. No CSS grid/flex gaps everywhere (RN flexbox has `gap` in recent RN);
+             prefer explicit gap where supported, else padding/margin from tokens.
+Shell:       bottom-tab navigator (Today · Sleep · Exercise · Nutrition) + Profile from Today header.
 ```
 
-**Spacing today** is delegated to Tailwind v4 defaults (`p-1` = 0.25rem, `p-2`
-= 0.5rem, ..., `gap-6` = 1.5rem). The codebase uses these directly:
+## Spacing scale (8pt base)
 
-- `Sidebar`: `gap-2.5`, `px-5`, `space-y-5`, `space-y-0.5`, `px-2.5 py-2`, `p-3`
-- `Header`: `gap-4`, `gap-1.5`, `px-6`
-- `Card`: `gap-1`, `p-5`, `pb-0`, `p-4 pt-3`
-- Layout primitives in pixels: `--sidebar-width: 240px`, `--header-height: 56px`
+Define a semantic scale on an 8pt rhythm (with a 4pt half-step), matching the identity grid (Agent 02):
 
-## Detected gaps
+```ts
+// front/src/ui/theme/spacing.ts (shape)
+export const spacing = {
+  none: 0,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,   // default screen horizontal padding
+  xl: 20,   // card padding
+  "2xl": 24,
+  "3xl": 32,
+  "4xl": 48,
+} as const;
 
-- ✗ No project-specific spacing scale (`--space-*`) layered on top of
-  Tailwind defaults — designers and devs lack a vocabulary for "card padding"
-  vs "section gap"
-- △ Layout dimensions (`--sidebar-width`, `--header-height`) live as raw
-  CSS vars but are **not** mirrored under `@theme inline`, so Tailwind
-  cannot resolve them as `w-sidebar` / `h-header` — components fall back to
-  inline `style={{ width: "var(--sidebar-width)" }}`
-- ✗ Breakpoints are pure Tailwind defaults (`sm`/`md`/`lg`/`xl`/`2xl`); no
-  documentation about which threshold corresponds to which product surface
-  (mobile drawer, tablet two-column, desktop three-column)
-- ✗ No z-index scale — future Toaster, Dialog, Tooltip, Sticky table headers,
-  Sidebar drawer overlay will collide without it
-- ✗ No reusable layout primitives (`.layout-shell`, `.layout-2-col`,
-  `.layout-list-detail`) — `(app)/layout.tsx` is fine for the shell, but
-  internal page grids will diverge fast
-- △ `body { font-size: 0.9375rem; line-height: 1.6; }` sets a baseline that
-  spacing decisions implicitly depend on — coordinate with Agent 04
-- ✗ No documented "internal padding ≤ sibling gap" rule applied to the
-  Tailwind utilities in use today (`p-5` cards inside a parent that uses
-  `space-y-4` is fine; `p-6` cards with `space-y-2` is not)
+export const radius = {
+  sm: 8,
+  md: 12,
+  lg: 16,   // cards
+  xl: 24,   // sheets / the recovery-index card
+  pill: 999,
+} as const;
+
+export const layout = {
+  screenPaddingH: 16,
+  tabBarHeight: 56,      // + bottom safe-area inset
+  touchTarget: 44,       // minimum interactive size (a11y)
+  contentMaxWidth: 640,  // cap on large phones / tablets
+} as const;
+
+export const zIndex = {
+  base: 0,
+  sticky: 10,
+  tabBar: 20,
+  banner: 30,     // offline / sync banner
+  sheet: 40,      // bottom sheets (logging)
+  modal: 50,
+  toast: 60,
+} as const;
+```
 
 ## Core principles
 
 ### Space communicates intent
+1. **Proximity ⇒ relationship** · 2. **Separation ⇒ contrast** · 3. **Proportion ⇒ hierarchy** · 4. **Rhythm ⇒ predictability** · 5. **Breathing room ⇒ perceived quality (and calm — a wellbeing brand)**.
 
-1. **Proximity ⇒ relationship**
-2. **Separation ⇒ contrast**
-3. **Proportion ⇒ hierarchy**
-4. **Rhythm ⇒ predictability**
-5. **Breathing room ⇒ perceived quality**
+### Internal ≤ external (preferred rule)
+Inner padding ≤ the gap toward siblings (document exceptions with a comment). Example: a `<Card>` with `xl` (20) padding inside a screen stack using `2xl` (24) gaps is fine; the reverse is not.
 
-### **Internal ≤ external** (preferred hard rule)
+## Safe areas & keyboard (mobile-critical)
 
-Inner padding generally should stay ≤ outer gap toward siblings (exceptions
-documented with a code comment).
+- Wrap the app in `SafeAreaProvider`; screens use `useSafeAreaInsets()` / `<SafeAreaView>` — never hardcode status-bar or home-indicator offsets.
+- The bottom tab bar reserves `tabBarHeight + insets.bottom`; scroll content adds bottom padding so the last item (e.g. a "Log" button) isn't hidden behind the tab bar.
+- Logging forms and the Coach input use `KeyboardAvoidingView` (+ `keyboardVerticalOffset` accounting for the header/tab bar) so inputs stay visible while typing.
+- Respect the notch/cutout on both sides in landscape-tolerant screens (most screens are portrait-locked for the MVP — confirm in `app.config.ts`).
 
-CotizaMe sanity check excerpt:
+## Layout patterns
 
-| Container | Inner padding | External gap | Acceptable? |
-|-----------|---------------|--------------|-------------|
-| `<Card>` (`p-5`) inside Dashboard grid (`gap-6`) | 1.25rem | 1.5rem | ✓ |
-| Sidebar nav item (`px-2.5 py-2`) inside `space-y-0.5` | 0.625/0.5rem | 0.125rem | borderline ⚠ tight by design (compact nav) |
-| `<CardHeader>` (`p-5 pb-0`) → `<CardContent>` (`p-5`) | continuous | — | ✓ — adjacent sections share padding |
-
-## Spacing proposal
-
-The project uses Tailwind defaults today. **Two compatible options**:
-
-### Option A — Stay on Tailwind defaults, document conventions
-
-Document the subset of Tailwind spacing utilities to use, by intent:
+Document reusable screen recipes (as small layout components in `front/src/ui/layout/` when a pattern repeats 3+ times):
 
 ```
-Decision matrix (pick from Tailwind defaults):
-
-Icon + tiny label stacks:                  gap-1     gap-1.5   (0.25 / 0.375rem)
-Inline form chips / pill internals:        px-2.5    py-0.5    (0.625 / 0.125rem)
-Compact nav items:                         px-2.5    py-2      (0.625 / 0.5rem)
-Card internal padding:                     p-4       p-5       (1 / 1.25rem)
-Card title gap → content:                  gap-1     gap-1.5   (0.25 / 0.375rem)
-Form field stacks:                         space-y-3 space-y-4 (0.75 / 1rem)
-Section vertical rhythm inside a page:     space-y-6 space-y-8 (1.5 / 2rem)
-Major page block separation:               space-y-12 space-y-16 (3 / 4rem)
+ScreenScroll      → SafeAreaView + ScrollView, screenPaddingH, bottom inset + tabBar padding
+Stack             → View with vertical gap tokens (md/lg/2xl)
+Row               → flexDirection row, aligned, gap
+PillarScreen      → header (title + status) → "log today" primary → trend/history below
+TodayScreen       → RecoveryIndexCard (hero) → check-in entry → pillar shortcuts → Coach action
+Sheet             → bottom sheet for quick logging (radius.xl top corners, drag handle)
 ```
 
-### Option B — Layer named tokens on top of Tailwind defaults
+Map to product surfaces (from `planing/app-flow.md`):
+- **Today**: `TodayScreen` recipe.
+- **Sleep / Exercise / Nutrition**: `PillarScreen` recipe (main view → log → trend).
+- **Logging**: `Sheet` (fast, thumb-reachable) or inline within the pillar.
+- **Coach**: chat list + fixed input with keyboard handling.
+- **Profile**: `Stack` of setting rows.
 
-Add semantic aliases that read better in the design system docs and make
-intent explicit. Mirror them inside `@theme inline` so they resolve as
-Tailwind utilities (`p-card`, `gap-section`, etc.).
+Cap content at `contentMaxWidth` and center on large phones/tablets so lines/cards don't stretch awkwardly.
 
-```css
-:root {
-  /* Semantic aliases (extend Tailwind, do not replace it) */
-  --space-tight:    0.25rem;   /* 4 — icon-label stack */
-  --space-xs:       0.5rem;    /* 8 — micro chip */
-  --space-sm:       0.75rem;   /* 12 — compact field */
-  --space-md:       1rem;      /* 16 — base form rhythm */
-  --space-lg:       1.25rem;   /* 20 — card padding */
-  --space-xl:       1.5rem;    /* 24 — card gap */
-  --space-2xl:      2rem;      /* 32 — section rhythm */
-  --space-3xl:      3rem;      /* 48 — page block separation */
-  --space-4xl:      4rem;      /* 64 — page block separation, large */
-}
+## Breakpoints (device size, not viewport)
 
-@theme inline {
-  /* Expose layout dimensions as Tailwind sizes — replaces inline style={{ width: "var(--sidebar-width)" }} */
-  --width-sidebar:  var(--sidebar-width);
-  --height-header:  var(--header-height);
-
-  /* Optionally expose semantic spacing as Tailwind --spacing-* aliases */
-  --spacing-tight:  var(--space-tight);
-  --spacing-xs:     var(--space-xs);
-  --spacing-sm:     var(--space-sm);
-  --spacing-md:     var(--space-md);
-  --spacing-lg:     var(--space-lg);
-  --spacing-xl:     var(--space-xl);
-  --spacing-2xl:    var(--space-2xl);
-  --spacing-3xl:    var(--space-3xl);
-  --spacing-4xl:    var(--space-4xl);
-}
-```
-
-> Tailwind v4: when you map `--spacing-*` under `@theme`, utilities like
-> `p-md`, `gap-xl`, `space-y-2xl`, `mt-3xl` automatically resolve. Keep the
-> default numeric scale (`p-1`, `p-2`, ...) available — both should coexist.
-
-**Pick A for the smallest change, B when the team wants design-system-level
-intent in the markup.**
-
-Usage guidance:
-
-- UI cards / inputs → semantic aliases (`p-lg`, `gap-md`) for quick scanning
-- Page templates / mega spacing → `space-y-2xl`, `space-y-3xl`
-- Arbitrary half-steps (`p-[13px]`) are a last resort — coerce to nearest
-  alias / Tailwind step or extend `@theme` instead
-
-## Grid system
-
-### App shell (already implemented)
+React Native has no media queries; derive from `useWindowDimensions()`:
 
 ```
-front/src/app/(app)/layout.tsx
-  flex h-full
-  ├── <Sidebar />   width: var(--sidebar-width) (240px)
-  └── flex-1 flex-col overflow-hidden
-        ├── <Header /> (height: var(--header-height) — 56px)
-        └── {children}
+small   width < 360   → tighten horizontal padding to md (12); single column
+regular 360–599       → default (screenPaddingH 16)
+large   ≥ 600         → tablet/large phone: cap at contentMaxWidth, center; may show 2-col trends
 ```
 
-Maintain this shell. Do not migrate to CSS Grid for the shell — flex is
-correct here.
+Document which surfaces adapt (mostly padding + max width; the MVP is portrait single-column).
 
-### Internal page layouts
+## Elevation (Android vs iOS)
 
-Document reusable templates as Tailwind utility recipes (no need for separate
-`.layout-*` classes when the utility chain is short):
-
-```
-layout-list-detail   → grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6
-layout-2-col        → grid grid-cols-1 md:grid-cols-2 gap-6
-layout-cards         → grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6
-layout-stack         → flex flex-col gap-6
-layout-form          → grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4
-```
-
-Map these to product surfaces:
-
-- Dashboard widgets: `layout-cards`
-- RFQ list + selected detail panel: `layout-list-detail`
-- Supplier comparison: `layout-2-col` (master/detail) or table primitive
-- Settings forms: `layout-form`
-
-If a recipe repeats 3+ times across pages, promote it to a real component
-(`<TwoColLayout>` or a class in `@layer components`).
-
-### Container
-
-Use Tailwind's `container mx-auto px-6` (or `px-md` if Option B is adopted).
-Cap product content at `max-w-7xl` for readability on ultrawide.
-
-## Breakpoints
-
-Tailwind v4 defaults — document which threshold each surface targets:
-
-```
-sm:  640px   → reserved for tiny phones; rarely needed for app shell
-md:  768px   → sidebar mode flips from drawer to docked (when mobile shell ships)
-lg:  1024px  → list-detail layout activates; data tables expand
-xl:  1280px  → multi-column dashboards
-2xl: 1536px  → wide monitors; ensure max-width caps content
-```
-
-Migration targets when a custom literal sneaks in:
-
-- `(app)/layout.tsx`: `flex h-full` is fine; mobile drawer will need `md:`
-- Sidebar: hardcoded width via inline style — promote to Tailwind utility
-  (`w-sidebar`) once `--width-sidebar` is exposed under `@theme`
-- Avoid arbitrary breakpoints (`min-[820px]:`) — coerce to standard tokens
-  unless documented
-
-## Z-index scale
-
-Mitigate Sidebar overlay (mobile), Toaster, Dialog, Tooltip, sticky table
-headers:
-
-```css
-:root {
-  --z-base:     0;
-  --z-dropdown: 100;
-  --z-sticky:   200;
-  --z-overlay:  300;
-  --z-modal:    400;
-  --z-toast:    500;
-  --z-tooltip:  600;
-  --z-max:      9999;
-}
-
-@theme inline {
-  --z-index-base:     var(--z-base);
-  --z-index-dropdown: var(--z-dropdown);
-  --z-index-sticky:   var(--z-sticky);
-  --z-index-overlay:  var(--z-overlay);
-  --z-index-modal:    var(--z-modal);
-  --z-index-toast:    var(--z-toast);
-  --z-index-tooltip:  var(--z-tooltip);
-  --z-index-max:      var(--z-max);
-}
-```
-
-Apply:
-- Sidebar mobile drawer overlay → `z-overlay`
-- Sticky `<thead>` on data tables → `z-sticky`
-- Dialog backdrop → `z-modal`
-- Toast container → `z-toast`
-- Tooltip portal → `z-tooltip`
-
-## Mobile-first ergonomics
-
-When the mobile shell ships:
-
-- Sidebar collapses into a drawer ≤ `md`; toggle button lives in `<Header />`
-- Bottom-nav (if introduced for mobile-only flows) requires
-  `--bottomnav-height` token + `padding-bottom: calc(var(--bottomnav-height) + var(--space-md))`
-  on `<main>` to avoid content overlap
-- Touch targets ≥ 44×44
-
-## Container queries (optional enhancement)
-
-For panels that should reflow independent of viewport (e.g. supplier card grid
-inside a flexible drawer width):
-
-```css
-.card-grid { container-type: inline-size; }
-@container (min-width: 480px) { /* widen layout */ }
-```
-
-Use sparingly; viewport breakpoints cover most cases.
-
-## Component-level spacing rules
-
-When defining or refactoring **presentational components** that wrap native
-elements with design tokens (variant, size, padding, etc.):
-
-- Use `cva` (`class-variance-authority`) to define variant + size class maps —
-  see `front/src/components/atoms/badge.tsx` for the canonical pattern
-- Extend native elements via `React.HTMLAttributes<...>` /
-  `React.ComponentPropsWithoutRef<"button">` — see
-  `front/src/components/molecules/card.tsx`
-- Map `size` / `variant` props to token-based class strings — never inline
-  hardcoded pixel values
-- Internal padding (`p-md`, `p-lg`) must come from the spacing scale above —
-  never magic numbers like `p-[13px]`
-
-For Tailwind v4 + custom properties:
-
-- Tokens (spacing, colors, radii, z-index, layout dimensions) are defined
-  via `@theme inline` in `front/src/app/globals.css` — Tailwind v4 CSS-first
-  config. **No `tailwind.config.*` file** in this project.
-- Component styles use Tailwind utility classes; extract to
-  `@layer components` only when a pattern repeats across 3+ places
-- Arbitrary values (`p-[13px]`) are a last resort — coerce to the nearest
-  spacing token or extend `@theme` instead
-- Do not duplicate token values in component files; always consume via the
-  utility class (`bg-primary`) or `var(--token)` if writing custom CSS
-  alongside Tailwind
+- RN shadows differ per platform: iOS uses `shadowColor/Opacity/Radius/Offset`; Android uses `elevation`. Provide an `elevation` token helper that emits both.
+- On dark mode, prefer **luminance steps** (lighter card than canvas, Agent 03) over heavy shadows — Android shadows are weak/harsh.
 
 ## Deliverable
 
-**A)** Update `front/src/app/globals.css` with — at minimum — the z-index
-scale and the layout-dimension exposures under `@theme inline` so
-`--width-sidebar` and `--height-header` resolve as Tailwind utilities.
+```
+front/src/ui/theme/spacing.ts          # spacing, radius, layout, zIndex tokens
+front/src/ui/theme/elevation.ts        # cross-platform elevation helper
+front/src/ui/layout/*.tsx              # ScreenScroll, Stack, Row, Sheet, etc. (when reused 3+×)
+.claude/references/
+  ├── spacing-system.md
+  ├── layout-recipes.md
+  └── spacing-tokens.json
+```
 
-Optionally adopt Option B (semantic spacing aliases) and migrate consumers.
-
-**B)** Migrate consumers:
-
-- Replace inline `style={{ width: "var(--sidebar-width)" }}` in Sidebar with
-  Tailwind utility `w-sidebar` (after `@theme` exposure)
-- Replace inline `style={{ height: "var(--header-height)" }}` in Header
-  with `h-header`
-- Apply `z-*` tokens to the first overlay/sticky surface that gets built
-
-**C)** `.claude/references/spacing-tokens.json` synced with CSS:
+`spacing-tokens.json` example:
 
 ```json
 {
-  "spacing": {
-    "tight": "0.25rem",
-    "xs":    "0.5rem",
-    "sm":    "0.75rem",
-    "md":    "1rem",
-    "lg":    "1.25rem",
-    "xl":    "1.5rem",
-    "2xl":   "2rem",
-    "3xl":   "3rem",
-    "4xl":   "4rem"
-  },
-  "radius":   { "sm": "0.25rem", "md": "0.625rem", "lg": "0.75rem", "xl": "1rem" },
-  "layout":   { "sidebarWidth": "240px", "headerHeight": "56px" },
-  "zIndex":   { "base": 0, "dropdown": 100, "sticky": 200, "overlay": 300, "modal": 400, "toast": 500, "tooltip": 600, "max": 9999 },
-  "breakpoints": { "sm": "640px", "md": "768px", "lg": "1024px", "xl": "1280px", "2xl": "1536px" }
+  "spacing": { "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 20, "2xl": 24, "3xl": 32, "4xl": 48 },
+  "radius": { "sm": 8, "md": 12, "lg": 16, "xl": 24, "pill": 999 },
+  "layout": { "screenPaddingH": 16, "tabBarHeight": 56, "touchTarget": 44, "contentMaxWidth": 640 },
+  "zIndex": { "sticky": 10, "tabBar": 20, "banner": 30, "sheet": 40, "modal": 50, "toast": 60 },
+  "breakpoints": { "small": 360, "large": 600 }
 }
-```
-
-**D)** Docs bundle:
-
-```
-.claude/references/spacing-system.md
-.claude/references/grid-system.md
-.claude/references/breakpoints.md
 ```
 
 ## Rules
 
-- Prefer `gap`/`grid`/`space-y-*` between siblings over brittle margin ladders
-- Annotate breakpoint hand-offs in component comments when the layout flips
-  meaningfully (`{/* lg: list-detail activates */}`)
-- Document exceptions (Sidebar nav `space-y-0.5` is intentionally tight)
-- Prose widths cap around `max-w-prose` (~65ch) for legal/long-form pages
-- Layout dimensions (`--sidebar-width`, `--header-height`, future
-  `--bottomnav-height`) must live as tokens AND be exposed under `@theme`
-  so Tailwind utilities replace inline styles
+- All spacing/radius/zIndex come from tokens — no magic numbers in components (`padding: 13` is banned; coerce to the nearest token or extend the scale).
+- Interactive elements ≥ `layout.touchTarget` (44) with adequate separation.
+- Always account for safe-area insets and the tab bar in scroll padding; never hardcode `paddingTop: 44`.
+- Keyboard-handling on every screen with a text input (logging, Coach).
+- Prefer `gap` where the RN version supports it; else consistent margin/padding from tokens.
+- Elevation via the cross-platform helper (iOS shadow + Android elevation); prefer luminance in dark mode.
+- Document intentional exceptions with a code comment.
 
 ## Handoff to Agent 07
 
 Deliver:
-
-- Full spacing/breakpoint/z-index token coverage
-- `@theme inline` exposes layout dimensions and z-index as Tailwind utilities
-- Exceptions log for intentional non-token numbers
-- JSON snapshot aligned with authored CSS comments
+- Full spacing/radius/zIndex/layout tokens + the elevation helper.
+- Safe-area + keyboard handling patterns per screen type.
+- Layout recipes (`TodayScreen`, `PillarScreen`, `Sheet`) ready to compose.
+- The JSON snapshot aligned with the authored tokens.
