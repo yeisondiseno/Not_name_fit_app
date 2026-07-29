@@ -8,17 +8,30 @@ import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Slider } from "@/ui/Slider";
+import { TextField } from "@/ui/TextField";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
 import { Text } from "@/ui/Text";
 
 // Utils
 import { setAppLocale, type AppLocale } from "@/i18n";
+import {
+  fetchNotificationPrefs,
+  updateNotificationPrefs,
+  updateRemoteProfile,
+} from "@/api/profileApi";
+import { clearTokens } from "@/api/tokenStore";
 import { deleteAllUsers, getActiveUser, updateUserProfile } from "@/repositories/userRepository";
+import { runFullSync } from "@/sync/engine";
 import { useLocaleStore, useSessionStore, useThemeStore } from "@/stores/appStores";
 
-// Types
 import type { UserGoal } from "@/domain/types";
+
+const GOAL_TO_REMOTE: Record<UserGoal, string> = {
+  performance: "performance",
+  health: "health",
+  fat_loss: "fat_loss",
+};
 
 export const ProfileScreen = () => {
   const { t } = useTranslation("profile");
@@ -34,6 +47,9 @@ export const ProfileScreen = () => {
   const [sleepHours, setSleepHours] = useState(8);
   const [locale, setLocale] = useState<AppLocale>("es");
   const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
+  const [reminderEnabled, setReminderEnabled] = useState(true);
+  const [reminderTime, setReminderTime] = useState("20:00");
+  const [bandAlerts, setBandAlerts] = useState(true);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -47,6 +63,14 @@ export const ProfileScreen = () => {
       setSleepHours(user.targetSleepHours);
       setLocale(user.locale);
       setTheme(user.themeOverride);
+      try {
+        const prefs = await fetchNotificationPrefs();
+        setReminderEnabled(prefs.checkin_reminder_enabled);
+        setReminderTime(prefs.checkin_reminder_time);
+        setBandAlerts(prefs.band_alerts_enabled);
+      } catch {
+        // Offline — keep defaults
+      }
     })();
   }, []);
 
@@ -65,11 +89,28 @@ export const ProfileScreen = () => {
     setLocaleOverride(locale);
     setAppLocale(locale);
     setThemeOverride(theme);
+    try {
+      await updateRemoteProfile({
+        goal: GOAL_TO_REMOTE[goal],
+        training_days_per_week: trainingDays,
+        target_sleep_hours: sleepHours,
+        locale,
+      });
+      await updateNotificationPrefs({
+        checkin_reminder_enabled: reminderEnabled,
+        checkin_reminder_time: reminderTime,
+        band_alerts_enabled: bandAlerts,
+      });
+      await runFullSync();
+    } catch {
+      // Saved locally; sync later
+    }
     setLoading(false);
   };
 
   const handleLogout = async (): Promise<void> => {
     await deleteAllUsers();
+    await clearTokens();
     clearSession();
   };
 
@@ -134,6 +175,28 @@ export const ProfileScreen = () => {
                 setTheme(value);
                 setThemeOverride(value);
               }}
+            />
+          </Stack>
+        </Card>
+        <Card>
+          <Stack gap="md">
+            <Text variant="h3">{t("notificationsSection")}</Text>
+            <Button
+              label={reminderEnabled ? `${t("reminderEnabled")} ✓` : t("reminderEnabled")}
+              variant={reminderEnabled ? "primary" : "secondary"}
+              onPress={() => setReminderEnabled((value) => !value)}
+              fullWidth
+            />
+            <TextField
+              label={t("reminderTime")}
+              value={reminderTime}
+              onChangeText={setReminderTime}
+            />
+            <Button
+              label={bandAlerts ? `${t("bandAlerts")} ✓` : t("bandAlerts")}
+              variant={bandAlerts ? "primary" : "secondary"}
+              onPress={() => setBandAlerts((value) => !value)}
+              fullWidth
             />
           </Stack>
         </Card>

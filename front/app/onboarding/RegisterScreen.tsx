@@ -13,6 +13,8 @@ import { Text } from "@/ui/Text";
 import { TextField } from "@/ui/TextField";
 
 // Utils
+import { register as registerRemote } from "@/api/authApi";
+import { ApiError } from "@/api/client";
 import { createLocalUser } from "@/repositories/userRepository";
 import { useSessionStore } from "@/stores/appStores";
 
@@ -20,13 +22,14 @@ import { useSessionStore } from "@/stores/appStores";
 import type { OnboardingStackParamList } from "@/navigation/types";
 
 export const RegisterScreen = () => {
-  const { t } = useTranslation("onboarding");
+  const { t } = useTranslation(["onboarding", "common"]);
   const navigation =
     useNavigation<NativeStackNavigationProp<OnboardingStackParamList, "Register">>();
   const setSession = useSessionStore((state) => state.setSession);
   const [identifier, setIdentifier] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [devCodeHint, setDevCodeHint] = useState<string | null>(null);
 
   const canContinue = useMemo(() => identifier.trim().length >= 5, [identifier]);
 
@@ -36,8 +39,21 @@ export const RegisterScreen = () => {
     }
     setLoading(true);
     setError(null);
+    setDevCodeHint(null);
     try {
-      const user = await createLocalUser(identifier.trim());
+      const trimmed = identifier.trim();
+      try {
+        const remote = await registerRemote(trimmed);
+        setDevCodeHint(remote.dev_code ?? null);
+      } catch (remoteError) {
+        if (!(remoteError instanceof ApiError) || remoteError.status >= 500) {
+          // Offline or server unavailable — local-only path still works in Slice 1 mode
+        } else {
+          throw remoteError;
+        }
+      }
+
+      const user = await createLocalUser(trimmed);
       setSession({
         userId: user.id,
         clientId: user.clientId,
@@ -45,9 +61,9 @@ export const RegisterScreen = () => {
         onboardingComplete: false,
         consentGranted: false,
       });
-      navigation.navigate("Verify", { identifier: identifier.trim() });
-    } catch {
-      setError(t("registerHint"));
+      navigation.navigate("Verify", { identifier: trimmed, purpose: "register" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("registerHint"));
     } finally {
       setLoading(false);
     }
@@ -67,8 +83,13 @@ export const RegisterScreen = () => {
           keyboardType="email-address"
           error={error ?? undefined}
         />
+        {devCodeHint ? (
+          <Text variant="meta" muted>
+            {t("verifyMock")} ({devCodeHint})
+          </Text>
+        ) : null}
         <Button
-          label={t("continue", { ns: "common" })}
+          label={t("common:continue")}
           onPress={() => void handleContinue()}
           loading={loading}
           disabled={!canContinue}

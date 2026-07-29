@@ -10,5 +10,9 @@
   "themeSystem": "Sistema",
   "themeLight": "Claro",
   "themeDark": "Oscuro",
-  "logout": "Cerrar sesión"
+  "logout": "Cerrar sesión",
+  "notificationsSection": "Notificaciones",
+  "reminderEnabled": "Recordatorio de check-in",
+  "reminderTime": "Hora del recordatorio (HH:MM)",
+  "bandAlerts": "Alertas de banda"
 }

@@ -10,11 +10,11 @@ import type { CompositeNavigationProp } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 
 // Components
-import { Banner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { PillarShortcut } from "@/ui/PillarShortcut";
 import { RecoveryIndexCard } from "@/ui/RecoveryIndexCard";
+import { TrendMini } from "@/ui/TrendMini";
 import { Row } from "@/ui/layout/Row";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
@@ -24,9 +24,10 @@ import { Text } from "@/ui/Text";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 
 // Utils
-import { todayIsoDate } from "@/db/database";
-import { useRecoveryIndex } from "@/recovery/useRecoveryIndex";
+import { offsetIsoDate, todayIsoDate } from "@/db/database";
 import { getDailyCheckin } from "@/repositories/checkinRepository";
+import { getRecoveryScoresRange } from "@/repositories/recoveryScoreRepository";
+import { useRecoveryIndex } from "@/recovery/useRecoveryIndex";
 import { useLocaleStore, useSessionStore } from "@/stores/appStores";
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
@@ -51,6 +52,7 @@ export const TodayScreen = () => {
   const date = todayIsoDate();
   const { data: score, loading, refresh } = useRecoveryIndex(userId, date, locale, refreshKey);
   const [hasCheckin, setHasCheckin] = useState(false);
+  const [historyPoints, setHistoryPoints] = useState<{ date: string; value: number }[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -64,10 +66,14 @@ export const TodayScreen = () => {
       return;
     }
     void getDailyCheckin(userId, date).then((row) => setHasCheckin(Boolean(row)));
+    const from = offsetIsoDate(date, -13);
+    void getRecoveryScoresRange(userId, from, date).then((rows) =>
+      setHistoryPoints(rows.map((row) => ({ date: row.date, value: row.value }))),
+    );
   }, [userId, date, refreshKey]);
 
   return (
-    <ScreenScroll header={isOffline ? <Banner message={t("common:offline")} /> : null}>
+    <ScreenScroll>
       <RecoveryIndexCard score={score} loading={loading} />
 
       <Card>
@@ -115,6 +121,14 @@ export const TodayScreen = () => {
       <Text variant="meta" muted>
         {isOffline ? t("coachOffline") : t("coachComingSoon")}
       </Text>
+
+      <Card>
+        <TrendMini
+          title={t("historyTitle", { defaultValue: "14-day recovery" })}
+          points={historyPoints}
+          emptyMessage={t("historyEmpty", { defaultValue: "Log data to build history" })}
+        />
+      </Card>
     </ScreenScroll>
   );
 };

@@ -20,3 +20,8 @@ class ValidationError(AppError):
 class ConflictError(AppError):
     def __init__(self, message: str = "Conflict") -> None:
         super().__init__(message, code="conflict")
+
+
+class UnauthorizedError(AppError):
+    def __init__(self, message: str = "Unauthorized") -> None:
+        super().__init__(message, code="unauthorized")

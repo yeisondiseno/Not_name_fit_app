@@ -1,0 +1,363 @@
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import auth_service, current_user_id, db_session, map_app_error
+from app.db.models import (
+    LocaleCode,
+    NotificationPreferences,
+    PushPlatform,
+    PushToken,
+    RecoveryScore,
+    ScheduledNotification,
+    User,
+    UserGoal,
+    UserProfile,
+    VerificationPurpose,
+)
+from app.modules.auth.service import AuthService
+from app.modules.logs.sync_service import apply_push, pull_changes
+from app.modules.recovery.recompute import ensure_active_ruleset, load_ruleset_json
+from app.shared.errors import AppError
+
+router = APIRouter(prefix="/api/v1")
+
+
+class RegisterRequest(BaseModel):
+    identifier: str
+
+
+class VerifyRequest(BaseModel):
+    identifier: str
+    code: str
+    consent_version: str = "1.0"
+    purpose: str = "register"
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    expires_in: int
+    token_type: str = "bearer"
+
+
+class ProfileResponse(BaseModel):
+    goal: str
+    training_days_per_week: int
+    target_sleep_hours: float
+    locale: str
+    country: str
+
+
+class ProfileUpdateRequest(BaseModel):
+    goal: str | None = None
+    training_days_per_week: int | None = Field(default=None, ge=0, le=7)
+    target_sleep_hours: float | None = Field(default=None, ge=3, le=14)
+    locale: str | None = None
+    country: str | None = None
+
+
+class SyncPushRequest(BaseModel):
+    sleep_logs: list[dict[str, Any]] = Field(default_factory=list)
+    workout_logs: list[dict[str, Any]] = Field(default_factory=list)
+    daily_checkins: list[dict[str, Any]] = Field(default_factory=list)
+    nutrition_checkins: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class NotificationPrefsResponse(BaseModel):
+    checkin_reminder_enabled: bool
+    checkin_reminder_time: str
+    band_alerts_enabled: bool
+    timezone: str
+
+
+class NotificationPrefsUpdate(BaseModel):
+    checkin_reminder_enabled: bool | None = None
+    checkin_reminder_time: str | None = None
+    band_alerts_enabled: bool | None = None
+    timezone: str | None = None
+    expo_token: str | None = None
+
+
+GOAL_TO_API = {
+    UserGoal.recover_better: "health",
+    UserGoal.perform_more: "performance",
+    UserGoal.maintain: "fat_loss",
+}
+API_TO_GOAL = {v: k for k, v in GOAL_TO_API.items()}
+
+
+def profile_response(row: UserProfile) -> ProfileResponse:
+    return ProfileResponse(
+        goal=GOAL_TO_API.get(row.goal, "performance"),
+        training_days_per_week=row.training_days_per_week,
+        target_sleep_hours=float(row.target_sleep_hours),
+        locale=row.locale.value,
+        country=row.country,
+    )
+
+
+@router.post("/auth/register")
+async def register(
+    body: RegisterRequest,
+    session: AsyncSession = Depends(db_session),
+    auth: AuthService = Depends(auth_service),
+) -> dict[str, str]:
+    try:
+        user, code = await auth.register(session, body.identifier)
+    except AppError as exc:
+        raise map_app_error(exc) from exc
+    return {"user_id": str(user.id), "dev_code": code}
+
+
+@router.post("/auth/verify")
+async def verify(
+    body: VerifyRequest,
+    session: AsyncSession = Depends(db_session),
+    auth: AuthService = Depends(auth_service),
+) -> TokenResponse:
+    try:
+        purpose = (
+            VerificationPurpose.login
+            if body.purpose == "login"
+            else VerificationPurpose.register
+        )
+        tokens = await auth.verify_code(
+            session,
+            body.identifier,
+            body.code,
+            purpose=purpose,
+            consent_version=body.consent_version,
+        )
+    except AppError as exc:
+        raise map_app_error(exc) from exc
+    return TokenResponse(
+        access_token=tokens.access_token,
+        refresh_token=tokens.refresh_token,
+        expires_in=tokens.expires_in,
+    )
+
+
+@router.post("/auth/login")
+async def login(
+    body: RegisterRequest,
+    session: AsyncSession = Depends(db_session),
+    auth: AuthService = Depends(auth_service),
+) -> dict[str, str]:
+    try:
+        user, code = await auth.login(session, body.identifier)
+    except AppError as exc:
+        raise map_app_error(exc) from exc
+    return {"user_id": str(user.id), "dev_code": code}
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+@router.post("/auth/refresh")
+async def refresh(
+    body: RefreshRequest,
+    session: AsyncSession = Depends(db_session),
+    auth: AuthService = Depends(auth_service),
+) -> TokenResponse:
+    try:
+        tokens = await auth.refresh(session, body.refresh_token)
+    except AppError as exc:
+        raise map_app_error(exc) from exc
+    return TokenResponse(
+        access_token=tokens.access_token,
+        refresh_token=tokens.refresh_token,
+        expires_in=tokens.expires_in,
+    )
+
+
+@router.get("/profile")
+async def get_profile(
+    user_id: UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(db_session),
+) -> ProfileResponse:
+    profile = await session.get(UserProfile, user_id)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return profile_response(profile)
+
+
+@router.put("/profile")
+async def update_profile(
+    body: ProfileUpdateRequest,
+    user_id: UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(db_session),
+) -> ProfileResponse:
+    profile = await session.get(UserProfile, user_id)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    if body.goal is not None:
+        profile.goal = API_TO_GOAL.get(body.goal, UserGoal.perform_more)
+    if body.training_days_per_week is not None:
+        profile.training_days_per_week = body.training_days_per_week
+    if body.target_sleep_hours is not None:
+        profile.target_sleep_hours = Decimal(str(body.target_sleep_hours))
+    if body.locale is not None:
+        profile.locale = LocaleCode(body.locale)
+    if body.country is not None:
+        profile.country = body.country
+    profile.updated_at = datetime.now(UTC)
+    await session.commit()
+    await session.refresh(profile)
+    return profile_response(profile)
+
+
+@router.get("/config/ruleset")
+async def get_ruleset(session: AsyncSession = Depends(db_session)) -> dict[str, Any]:
+    row = await ensure_active_ruleset(session)
+    await session.commit()
+    payload = load_ruleset_json()
+    return {
+        "version": row.version,
+        "checksum": row.checksum,
+        "ruleset": payload,
+    }
+
+
+@router.post("/sync/push")
+async def sync_push(
+    body: SyncPushRequest,
+    user_id: UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(db_session),
+) -> dict[str, Any]:
+    result = await apply_push(session, user_id, body.model_dump())
+    return result
+
+
+@router.get("/sync/pull")
+async def sync_pull(
+    since: str | None = None,
+    user_id: UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(db_session),
+) -> dict[str, Any]:
+    since_dt = datetime.fromisoformat(since.replace("Z", "+00:00")) if since else None
+    return await pull_changes(session, user_id, since_dt)
+
+
+@router.get("/recovery/scores")
+async def recovery_scores(
+    date_from: date,
+    date_to: date,
+    user_id: UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(db_session),
+) -> dict[str, Any]:
+    rows = (
+        await session.scalars(
+            select(RecoveryScore).where(
+                RecoveryScore.user_id == user_id,
+                RecoveryScore.date >= date_from,
+                RecoveryScore.date <= date_to,
+            )
+        )
+    ).all()
+    return {
+        "scores": [
+            {
+                "date": r.date.isoformat(),
+                "value": r.value,
+                "band": r.band.value,
+                "confidence": r.confidence.value,
+                "factors": r.factors,
+                "ruleset_version": r.ruleset_version,
+            }
+            for r in rows
+        ]
+    }
+
+
+@router.delete("/account")
+async def delete_account(
+    user_id: UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(db_session),
+) -> dict[str, str]:
+    await session.execute(delete(User).where(User.id == user_id))
+    await session.commit()
+    return {"status": "deleted"}
+
+
+@router.get("/notifications/preferences")
+async def get_notification_prefs(
+    user_id: UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(db_session),
+) -> NotificationPrefsResponse:
+    prefs = await session.get(NotificationPreferences, user_id)
+    if prefs is None:
+        raise HTTPException(status_code=404, detail="Preferences not found")
+    return NotificationPrefsResponse(
+        checkin_reminder_enabled=prefs.checkin_reminder_enabled,
+        checkin_reminder_time=prefs.checkin_reminder_time.strftime("%H:%M"),
+        band_alerts_enabled=prefs.band_alerts_enabled,
+        timezone=prefs.timezone,
+    )
+
+
+@router.put("/notifications/preferences")
+async def update_notification_prefs(
+    body: NotificationPrefsUpdate,
+    user_id: UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(db_session),
+) -> NotificationPrefsResponse:
+    prefs = await session.get(NotificationPreferences, user_id)
+    if prefs is None:
+        raise HTTPException(status_code=404, detail="Preferences not found")
+    if body.checkin_reminder_enabled is not None:
+        prefs.checkin_reminder_enabled = body.checkin_reminder_enabled
+    if body.checkin_reminder_time is not None:
+        hour, minute = body.checkin_reminder_time.split(":")
+        prefs.checkin_reminder_time = datetime.strptime(f"{hour}:{minute}", "%H:%M").time()
+    if body.band_alerts_enabled is not None:
+        prefs.band_alerts_enabled = body.band_alerts_enabled
+    if body.timezone is not None:
+        prefs.timezone = body.timezone
+    prefs.updated_at = datetime.now(UTC)
+    if body.expo_token:
+        session.add(
+            PushToken(user_id=user_id, expo_token=body.expo_token, platform=PushPlatform.android)
+        )
+        if body.checkin_reminder_enabled is not False:
+            session.add(
+                ScheduledNotification(
+                    user_id=user_id,
+                    kind="checkin_reminder",
+                    scheduled_for=datetime.now(UTC),
+                    payload={"message": "Daily check-in reminder scheduled"},
+                )
+            )
+    await session.commit()
+    await session.refresh(prefs)
+    return NotificationPrefsResponse(
+        checkin_reminder_enabled=prefs.checkin_reminder_enabled,
+        checkin_reminder_time=prefs.checkin_reminder_time.strftime("%H:%M"),
+        band_alerts_enabled=prefs.band_alerts_enabled,
+        timezone=prefs.timezone,
+    )
+
+
+@router.post("/internal/run-reminders")
+async def run_reminders(session: AsyncSession = Depends(db_session)) -> dict[str, Any]:
+    """Dev endpoint to process due reminder jobs (Slice 2 scheduler stub)."""
+    now = datetime.now(UTC)
+    due = (
+        await session.scalars(
+            select(ScheduledNotification).where(
+                ScheduledNotification.scheduled_for <= now,
+                ScheduledNotification.sent_at.is_(None),
+            )
+        )
+    ).all()
+    for row in due:
+        row.sent_at = now
+    await session.commit()
+    return {"processed": len(due)}

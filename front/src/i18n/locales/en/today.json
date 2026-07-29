@@ -12,5 +12,7 @@
   "exerciseShortcut": "Exercise",
   "nutritionShortcut": "Nutrition",
   "lowConfidenceHint": "Low-confidence estimate — log more data",
-  "profileA11y": "Open profile"
+  "profileA11y": "Open profile",
+  "historyTitle": "History (14 days)",
+  "historyEmpty": "Log data to build your history"
 }

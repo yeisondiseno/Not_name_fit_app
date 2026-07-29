@@ -16,6 +16,7 @@ import { useLocaleStore, useThemeStore } from "@/stores/appStores";
 import { RootNavigator } from "@/navigation/RootNavigator";
 
 // Components
+import { SyncLifecycle } from "@/components/SyncLifecycle";
 import { Skeleton } from "@/ui/Skeleton";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 
@@ -52,7 +53,12 @@ const FontGate = ({ children }: Readonly<{ children: ReactNode }>) => {
       themeOverride={themeOverride}
       onThemeOverrideChange={setThemeOverride}
     >
-      {children}
+      {children ?? (
+        <>
+          <SyncLifecycle />
+          <RootNavigator />
+        </>
+      )}
     </ThemeProvider>
   );
 };

@@ -18,8 +18,16 @@ import {
   DEFAULT_TRAINING_DAYS,
   type UserGoal,
 } from "@/domain/types";
+import { updateRemoteProfile } from "@/api/profileApi";
 import { updateUserProfile } from "@/repositories/userRepository";
+import { runFullSync } from "@/sync/engine";
 import { useSessionStore } from "@/stores/appStores";
+
+const GOAL_MAP: Record<UserGoal, string> = {
+  performance: "performance",
+  health: "health",
+  fat_loss: "fat_loss",
+};
 
 export const OnboardingStepsScreen = () => {
   const { t } = useTranslation("onboarding");
@@ -48,6 +56,16 @@ export const OnboardingStepsScreen = () => {
       targetSleepHours: skipped ? DEFAULT_SLEEP_HOURS : sleepHours,
       onboardingComplete: true,
     });
+    try {
+      await updateRemoteProfile({
+        goal: GOAL_MAP[skipped ? DEFAULT_GOAL : goal],
+        training_days_per_week: skipped ? DEFAULT_TRAINING_DAYS : trainingDays,
+        target_sleep_hours: skipped ? DEFAULT_SLEEP_HOURS : sleepHours,
+      });
+      await runFullSync();
+    } catch {
+      // Sync when backend becomes available
+    }
     setSession({ onboardingComplete: true });
     setLoading(false);
   };

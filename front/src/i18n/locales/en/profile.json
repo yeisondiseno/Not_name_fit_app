@@ -10,5 +10,9 @@
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "logout": "Log out"
+  "logout": "Log out",
+  "notificationsSection": "Notifications",
+  "reminderEnabled": "Check-in reminder",
+  "reminderTime": "Reminder time (HH:MM)",
+  "bandAlerts": "Band alerts"
 }

@@ -12,5 +12,7 @@
   "exerciseShortcut": "Ejercicio",
   "nutritionShortcut": "Nutrición",
   "lowConfidenceHint": "Estimación de baja confianza — registra más datos",
-  "profileA11y": "Abrir perfil"
+  "profileA11y": "Abrir perfil",
+  "historyTitle": "Historial (14 días)",
+  "historyEmpty": "Registra datos para ver tu historial"
 }
