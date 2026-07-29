@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://not-name-fit.app/schemas/recovery_ruleset.schema.json",
+  "title": "RecoveryRuleset",
+  "description": "Declarative recovery-index ruleset (TRD §6). Evaluated identically by thin TS and Python interpreters.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "message_cap_per_day",
+    "weights",
+    "thresholds",
+    "factor_params",
+    "band_texts"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Semver of this ruleset payload."
+    },
+    "message_cap_per_day": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Coach daily message cap enforced by the backend."
+    },
+    "weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sleep", "load", "checkin", "nutrition"],
+      "properties": {
+        "sleep": { "type": "number", "exclusiveMinimum": 0 },
+        "load": { "type": "number", "exclusiveMinimum": 0 },
+        "checkin": { "type": "number", "exclusiveMinimum": 0 },
+        "nutrition": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bands", "confidence"],
+      "properties": {
+        "bands": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["green_min", "yellow_min"],
+          "properties": {
+            "green_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Inclusive lower bound for the green band."
+            },
+            "yellow_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Inclusive lower bound for the yellow band; below is red."
+            }
+          }
+        },
+        "confidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["high_min_present", "medium_min_present", "required_for_high"],
+          "properties": {
+            "high_min_present": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "medium_min_present": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "required_for_high": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["sleep", "load", "checkin", "nutrition"]
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      }
+    },
+    "factor_params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sleep", "load", "checkin", "nutrition"],
+      "properties": {
+        "sleep": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "quality_max",
+            "full_penalty_deficit_h",
+            "duration_weight",
+            "quality_weight"
+          ],
+          "properties": {
+            "quality_max": { "type": "integer", "minimum": 1 },
+            "full_penalty_deficit_h": { "type": "number", "exclusiveMinimum": 0 },
+            "duration_weight": { "type": "number", "minimum": 0, "maximum": 1 },
+            "quality_weight": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "load": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "acute_days",
+            "chronic_days",
+            "ratio_low",
+            "ratio_high",
+            "empty_window_score"
+          ],
+          "properties": {
+            "acute_days": { "type": "integer", "minimum": 1 },
+            "chronic_days": { "type": "integer", "minimum": 1 },
+            "ratio_low": { "type": "number", "exclusiveMinimum": 0 },
+            "ratio_high": { "type": "number", "exclusiveMinimum": 0 },
+            "empty_window_score": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Score when acute and chronic load are both ~0 (rest window)."
+            }
+          }
+        },
+        "checkin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scale_max"],
+          "properties": {
+            "scale_max": { "type": "integer", "minimum": 2 }
+          }
+        },
+        "nutrition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["adherence_max", "hydration_bonus"],
+          "properties": {
+            "adherence_max": { "type": "integer", "minimum": 2 },
+            "hydration_bonus": { "type": "integer", "minimum": 0, "maximum": 20 }
+          }
+        }
+      }
+    },
+    "band_texts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["es", "en"],
+      "properties": {
+        "es": { "$ref": "#/$defs/localeBandTexts" },
+        "en": { "$ref": "#/$defs/localeBandTexts" }
+      }
+    }
+  },
+  "$defs": {
+    "bandCopy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "recommendation"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "recommendation": { "type": "string", "minLength": 1 }
+      }
+    },
+    "localeBandTexts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["green", "yellow", "red", "low_confidence"],
+      "properties": {
+        "green": { "$ref": "#/$defs/bandCopy" },
+        "yellow": { "$ref": "#/$defs/bandCopy" },
+        "red": { "$ref": "#/$defs/bandCopy" },
+        "low_confidence": { "$ref": "#/$defs/bandCopy" }
+      }
+    }
+  }
+}

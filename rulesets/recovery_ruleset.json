@@ -1,0 +1,81 @@
+{
+  "version": "1.0.0",
+  "message_cap_per_day": 15,
+  "weights": {
+    "sleep": 0.35,
+    "load": 0.3,
+    "checkin": 0.25,
+    "nutrition": 0.1
+  },
+  "thresholds": {
+    "bands": {
+      "green_min": 70,
+      "yellow_min": 40
+    },
+    "confidence": {
+      "high_min_present": 3,
+      "medium_min_present": 2,
+      "required_for_high": ["sleep"]
+    }
+  },
+  "factor_params": {
+    "sleep": {
+      "quality_max": 5,
+      "full_penalty_deficit_h": 3.0,
+      "duration_weight": 0.6,
+      "quality_weight": 0.4
+    },
+    "load": {
+      "acute_days": 3,
+      "chronic_days": 7,
+      "ratio_low": 0.7,
+      "ratio_high": 1.5,
+      "empty_window_score": 75
+    },
+    "checkin": {
+      "scale_max": 5
+    },
+    "nutrition": {
+      "adherence_max": 3,
+      "hydration_bonus": 5
+    }
+  },
+  "band_texts": {
+    "es": {
+      "green": {
+        "label": "Listo para empujar",
+        "recommendation": "Hoy puedes entrenar con intensidad. Escucha señales puntuales, pero tu recuperación lo permite."
+      },
+      "yellow": {
+        "label": "Carga moderada",
+        "recommendation": "Modera la carga y escucha tu cuerpo. Prioriza técnica y recuperación activa."
+      },
+      "red": {
+        "label": "Prioriza descanso",
+        "recommendation": "Hoy conviene descanso o una sesión muy ligera. Recuperar también es progreso."
+      },
+      "low_confidence": {
+        "label": "Estimación inicial",
+        "recommendation": "Aún faltan datos. Registra sueño y check-in para una lectura más fiable."
+      }
+    },
+    "en": {
+      "green": {
+        "label": "Ready to push",
+        "recommendation": "You can train with intensity today. Stay aware of sharp signals, but recovery supports the work."
+      },
+      "yellow": {
+        "label": "Moderate load",
+        "recommendation": "Ease the load and listen to your body. Favor technique and active recovery."
+      },
+      "red": {
+        "label": "Prioritize rest",
+        "recommendation": "Rest or keep it very light today. Recovery is progress too."
+      },
+      "low_confidence": {
+        "label": "Early estimate",
+        "recommendation": "More data needed. Log sleep and a check-in for a more reliable reading."
+      }
+    }
+  }
+}

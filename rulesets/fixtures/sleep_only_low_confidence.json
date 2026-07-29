@@ -1,0 +1,24 @@
+{
+  "name": "sleep_only_low_confidence",
+  "description": "Only sleep logged → low confidence estimate",
+  "ruleset_version": "1.0.0",
+  "inputs": {
+    "date": "2026-07-28",
+    "locale": "en",
+    "baseline": {
+      "target_sleep_hours": 7.5
+    },
+    "sleep": {
+      "hours": 7.0,
+      "quality": 3
+    }
+  },
+  "expected": {
+    "value": 74,
+    "band": "green",
+    "confidence": "low",
+    "factors": {
+      "sleep": 0.24
+    }
+  }
+}

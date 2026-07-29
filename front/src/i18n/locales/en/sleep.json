@@ -1,0 +1,9 @@
+{
+  "title": "Sleep",
+  "logToday": "Log today's sleep",
+  "hoursLabel": "Hours slept",
+  "qualityLabel": "Quality (1–5)",
+  "trendTitle": "Trend (7 days)",
+  "emptyTrend": "Log sleep to see your trend",
+  "baselineHint": "Target: {{hours}} h"
+}

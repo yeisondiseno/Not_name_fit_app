@@ -1,0 +1,14 @@
+{
+  "title": "Exercise",
+  "logToday": "Log workout",
+  "typeLabel": "Type",
+  "typeStrength": "Strength",
+  "typeCardio": "Cardio",
+  "typeMixed": "Mixed",
+  "typeOther": "Other",
+  "durationLabel": "Duration (min)",
+  "rpeLabel": "Effort RPE (1–10)",
+  "historyTitle": "Recent history",
+  "emptyHistory": "No workouts logged yet",
+  "loadHint": "Acute vs chronic load feeds your recovery index."
+}

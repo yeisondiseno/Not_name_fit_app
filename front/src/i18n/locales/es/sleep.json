@@ -1,0 +1,9 @@
+{
+  "title": "Sueño",
+  "logToday": "Registrar sueño de hoy",
+  "hoursLabel": "Horas dormidas",
+  "qualityLabel": "Calidad (1–5)",
+  "trendTitle": "Tendencia (7 días)",
+  "emptyTrend": "Registra sueño para ver tu tendencia",
+  "baselineHint": "Objetivo: {{hours}} h"
+}

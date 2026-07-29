@@ -1,0 +1,58 @@
+{
+  "name": "balanced_yellow",
+  "description": "Mixed mid signals → yellow band",
+  "ruleset_version": "1.0.0",
+  "inputs": {
+    "date": "2026-07-28",
+    "locale": "en",
+    "baseline": {
+      "target_sleep_hours": 8.0
+    },
+    "sleep": {
+      "hours": 7.0,
+      "quality": 3
+    },
+    "workouts": [
+      {
+        "date": "2026-07-28",
+        "duration_min": 60,
+        "rpe": 7
+      },
+      {
+        "date": "2026-07-26",
+        "duration_min": 45,
+        "rpe": 6
+      },
+      {
+        "date": "2026-07-24",
+        "duration_min": 50,
+        "rpe": 6
+      },
+      {
+        "date": "2026-07-22",
+        "duration_min": 55,
+        "rpe": 6
+      }
+    ],
+    "checkin": {
+      "energy": 3,
+      "mood": 3,
+      "soreness": 3
+    },
+    "nutrition": {
+      "adherence": 2,
+      "hydration": false
+    }
+  },
+  "expected": {
+    "value": 53,
+    "band": "yellow",
+    "confidence": "high",
+    "factors": {
+      "sleep": 0.049,
+      "load": -0.045,
+      "checkin": 0.025,
+      "nutrition": 0.0
+    }
+  }
+}

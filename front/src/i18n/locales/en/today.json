@@ -1,0 +1,16 @@
+{
+  "title": "Today",
+  "indexTitle": "Recovery index",
+  "checkinCta": "Daily check-in",
+  "checkinDone": "Check-in complete",
+  "checkinPrompt": "3 quick scales (~15 s)",
+  "coachCta": "AI Coach",
+  "coachOffline": "Coach unavailable offline. Your index is still here.",
+  "coachComingSoon": "Coach available in the next phase",
+  "pillarsTitle": "Pillars",
+  "sleepShortcut": "Sleep",
+  "exerciseShortcut": "Exercise",
+  "nutritionShortcut": "Nutrition",
+  "lowConfidenceHint": "Low-confidence estimate — log more data",
+  "profileA11y": "Open profile"
+}

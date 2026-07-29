@@ -1,0 +1,14 @@
+{
+  "title": "Perfil",
+  "goalSection": "Objetivo",
+  "trainingDaysSection": "Días de entrenamiento",
+  "sleepSection": "Sueño objetivo",
+  "languageSection": "Idioma",
+  "languageEs": "Español",
+  "languageEn": "English",
+  "themeSection": "Tema",
+  "themeSystem": "Sistema",
+  "themeLight": "Claro",
+  "themeDark": "Oscuro",
+  "logout": "Cerrar sesión"
+}

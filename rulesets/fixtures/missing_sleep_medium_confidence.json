@@ -1,0 +1,48 @@
+{
+  "name": "missing_sleep_medium_confidence",
+  "description": "Load + checkin + nutrition without sleep → medium (sleep required for high)",
+  "ruleset_version": "1.0.0",
+  "inputs": {
+    "date": "2026-07-28",
+    "locale": "es",
+    "baseline": {
+      "target_sleep_hours": 8.0
+    },
+    "workouts": [
+      {
+        "date": "2026-07-27",
+        "duration_min": 60,
+        "rpe": 6
+      },
+      {
+        "date": "2026-07-25",
+        "duration_min": 50,
+        "rpe": 6
+      },
+      {
+        "date": "2026-07-23",
+        "duration_min": 55,
+        "rpe": 5
+      }
+    ],
+    "checkin": {
+      "energy": 3,
+      "mood": 4,
+      "soreness": 3
+    },
+    "nutrition": {
+      "adherence": 2,
+      "hydration": true
+    }
+  },
+  "expected": {
+    "value": 69,
+    "band": "yellow",
+    "confidence": "medium",
+    "factors": {
+      "load": 0.1154,
+      "checkin": 0.0654,
+      "nutrition": 0.0077
+    }
+  }
+}

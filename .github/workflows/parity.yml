@@ -1,0 +1,77 @@
+name: Ruleset parity gate
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Enable pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: front/pnpm-lock.yaml
+
+      - name: Install backend deps
+        working-directory: back
+        run: uv sync --group dev
+
+      - name: Install frontend deps
+        working-directory: front
+        run: pnpm install --frozen-lockfile
+
+      - name: Python parity fixtures
+        working-directory: back
+        run: uv run pytest tests/recovery/test_parity.py -q
+
+      - name: TypeScript parity fixtures
+        working-directory: front
+        run: pnpm test:parity
+
+      - name: Cross-check expected fixtures against Python interpreter
+        run: |
+          set -euo pipefail
+          cd back
+          uv run python <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          root = Path("..").resolve()
+          sys.path.insert(0, str(Path(".").resolve()))
+          from app.modules.recovery.domain.interpreter import compute_score
+
+          ruleset = json.loads((root / "rulesets/recovery_ruleset.json").read_text())
+          fixtures = sorted((root / "rulesets/fixtures").glob("*.json"))
+          assert fixtures, "no fixtures found"
+
+          for path in fixtures:
+              fixture = json.loads(path.read_text())
+              py = compute_score(fixture["inputs"], ruleset)
+              expected = fixture["expected"]
+              assert py["value"] == expected["value"], path.name
+              assert py["band"] == expected["band"], path.name
+              assert py["confidence"] == expected["confidence"], path.name
+              assert py["factors"] == expected["factors"], path.name
+
+          print(f"parity gate ok — {len(fixtures)} fixtures")
+          PY

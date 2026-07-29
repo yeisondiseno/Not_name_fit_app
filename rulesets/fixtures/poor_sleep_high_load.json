@@ -1,0 +1,64 @@
+{
+  "name": "poor_sleep_high_load",
+  "description": "Sleep deficit + acute overload → red/yellow, high confidence",
+  "ruleset_version": "1.0.0",
+  "inputs": {
+    "date": "2026-07-28",
+    "locale": "es",
+    "baseline": {
+      "target_sleep_hours": 8.0,
+      "training_days_per_week": 5
+    },
+    "sleep": {
+      "hours": 5.0,
+      "quality": 2
+    },
+    "workouts": [
+      {
+        "date": "2026-07-28",
+        "duration_min": 90,
+        "rpe": 9
+      },
+      {
+        "date": "2026-07-27",
+        "duration_min": 75,
+        "rpe": 8
+      },
+      {
+        "date": "2026-07-26",
+        "duration_min": 80,
+        "rpe": 8
+      },
+      {
+        "date": "2026-07-22",
+        "duration_min": 40,
+        "rpe": 5
+      },
+      {
+        "date": "2026-07-21",
+        "duration_min": 45,
+        "rpe": 5
+      }
+    ],
+    "checkin": {
+      "energy": 2,
+      "mood": 2,
+      "soreness": 5
+    },
+    "nutrition": {
+      "adherence": 1,
+      "hydration": false
+    }
+  },
+  "expected": {
+    "value": 14,
+    "band": "red",
+    "confidence": "high",
+    "factors": {
+      "sleep": -0.119,
+      "load": -0.15,
+      "checkin": -0.0425,
+      "nutrition": -0.05
+    }
+  }
+}

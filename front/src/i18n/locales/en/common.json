@@ -1,0 +1,17 @@
+{
+  "appName": "Not_name_fit_app",
+  "continue": "Continue",
+  "skip": "Skip",
+  "save": "Save",
+  "cancel": "Cancel",
+  "close": "Close",
+  "back": "Back",
+  "offline": "Offline — your data is saved on this device",
+  "syncing": "Syncing…",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "sameAsYesterday": "Same as yesterday",
+  "didntTrain": "Didn't train today",
+  "comingSoon": "Coming soon"
+}

@@ -1,0 +1,60 @@
+// Libraries
+import * as SQLite from "expo-sqlite";
+
+// Constants
+import { DB_NAME, MIGRATION_V1_STATEMENTS, SCHEMA_VERSION } from "./schema";
+
+let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+
+const runMigrations = async (db: SQLite.SQLiteDatabase): Promise<void> => {
+  const row = await db.getFirstAsync<{ version: number }>(
+    "SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1;",
+  );
+  const current = row?.version ?? 0;
+  if (current >= SCHEMA_VERSION) {
+    return;
+  }
+
+  await db.withTransactionAsync(async () => {
+    for (const statement of MIGRATION_V1_STATEMENTS) {
+      await db.execAsync(statement);
+    }
+    await db.runAsync("INSERT OR REPLACE INTO schema_migrations (version) VALUES (?);", [
+      SCHEMA_VERSION,
+    ]);
+  });
+};
+
+export const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
+  if (!dbPromise) {
+    dbPromise = (async () => {
+      const db = await SQLite.openDatabaseAsync(DB_NAME);
+      await runMigrations(db);
+      return db;
+    })();
+  }
+  return dbPromise;
+};
+
+export const isoNow = (): string => new Date().toISOString();
+
+export const todayIsoDate = (): string => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+export const offsetIsoDate = (base: string, dayDelta: number): string => {
+  const [y, m, d] = base.split("-").map(Number);
+  const date = new Date(y ?? 0, (m ?? 1) - 1, d ?? 1);
+  date.setDate(date.getDate() + dayDelta);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+export const randomId = (): string =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;

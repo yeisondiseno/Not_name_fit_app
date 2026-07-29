@@ -1,0 +1,12 @@
+{
+  "title": "Nutrition",
+  "checkinTitle": "Today's adherence",
+  "adherenceLabel": "How well did you eat today?",
+  "adherence1": "Off plan",
+  "adherence2": "Moderate",
+  "adherence3": "On plan",
+  "hydrationLabel": "Did you drink enough water?",
+  "photoVoiceNotice": "Photo and voice meal logging — coming in Phase 2",
+  "trendTitle": "Adherence (7 days)",
+  "emptyTrend": "Log adherence to see trend"
+}

@@ -1,0 +1,14 @@
+{
+  "title": "Ejercicio",
+  "logToday": "Registrar entrenamiento",
+  "typeLabel": "Tipo",
+  "typeStrength": "Fuerza",
+  "typeCardio": "Cardio",
+  "typeMixed": "Mixto",
+  "typeOther": "Otro",
+  "durationLabel": "Duración (min)",
+  "rpeLabel": "Esfuerzo RPE (1–10)",
+  "historyTitle": "Historial reciente",
+  "emptyHistory": "Sin entrenamientos registrados",
+  "loadHint": "La carga aguda vs crónica alimenta tu índice de recuperación."
+}

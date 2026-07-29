@@ -1,0 +1,18 @@
+{
+  "name": "no_inputs_neutral",
+  "description": "No signals → neutral 50, low confidence",
+  "ruleset_version": "1.0.0",
+  "inputs": {
+    "date": "2026-07-28",
+    "locale": "es",
+    "baseline": {
+      "target_sleep_hours": 8.0
+    }
+  },
+  "expected": {
+    "value": 50,
+    "band": "yellow",
+    "confidence": "low",
+    "factors": {}
+  }
+}

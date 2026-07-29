@@ -1,0 +1,17 @@
+{
+  "appName": "Not_name_fit_app",
+  "continue": "Continuar",
+  "skip": "Omitir",
+  "save": "Guardar",
+  "cancel": "Cancelar",
+  "close": "Cerrar",
+  "back": "Atrás",
+  "offline": "Sin conexión — tus datos se guardan en el dispositivo",
+  "syncing": "Sincronizando…",
+  "errorGeneric": "Algo salió mal. Intenta de nuevo.",
+  "today": "Hoy",
+  "yesterday": "Ayer",
+  "sameAsYesterday": "Igual que ayer",
+  "didntTrain": "No entrené hoy",
+  "comingSoon": "Próximamente"
+}
