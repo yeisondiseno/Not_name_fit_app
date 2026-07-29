@@ -7,6 +7,8 @@
   "coachCta": "Coach IA",
   "coachOffline": "Coach no disponible sin conexión. Tu índice sigue aquí.",
   "coachComingSoon": "Coach disponible en la siguiente fase",
+  "coachHint": "Pregunta con contexto de tu índice y registros",
+  "coachMessagesLeft": "{{count}} mensajes con el coach hoy",
   "pillarsTitle": "Pilares",
   "sleepShortcut": "Sueño",
   "exerciseShortcut": "Ejercicio",

@@ -19,7 +19,9 @@ planing/    Product / architecture docs
 
 - Node.js 22+ and [pnpm](https://pnpm.io/) 9+
 - Python 3.12+ and [uv](https://github.com/astral-sh/uv)
-- Docker (optional, for local Postgres)
+- Docker o Podman (opcional, para Postgres local)
+  - Fedora: `sudo dnf install podman-compose` y luego `make up`
+  - Docker: `docker compose` o plugin `docker-compose`
 
 ## Quick start
 

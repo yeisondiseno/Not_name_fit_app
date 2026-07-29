@@ -11,6 +11,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Index,
+    Integer,
     Numeric,
     SmallInteger,
     String,
@@ -92,6 +93,12 @@ class RulesetStatus(str, enum.Enum):
 class PushPlatform(str, enum.Enum):
     android = "android"
     ios = "ios"
+
+
+class CoachRole(str, enum.Enum):
+    user = "user"
+    assistant = "assistant"
+    system = "system"
 
 
 class User(Base):
@@ -351,3 +358,27 @@ class ScheduledNotification(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
+
+
+class CoachMessage(Base):
+    __tablename__ = "coach_messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    role: Mapped[CoachRole] = mapped_column(Enum(CoachRole, name="coach_role"), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
+
+    __table_args__ = (Index("ix_coach_messages_user", "user_id", "created_at"),)
+
+
+class CoachUsageDaily(Base):
+    __tablename__ = "coach_usage_daily"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    date: Mapped[date] = mapped_column(Date, nullable=False)
+    message_count: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
+
+    __table_args__ = (Index("uq_coach_usage_day", "user_id", "date", unique=True),)

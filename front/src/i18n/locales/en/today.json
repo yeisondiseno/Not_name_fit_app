@@ -7,6 +7,8 @@
   "coachCta": "AI Coach",
   "coachOffline": "Coach unavailable offline. Your index is still here.",
   "coachComingSoon": "Coach available in the next phase",
+  "coachHint": "Ask using your index and recent logs as context",
+  "coachMessagesLeft": "{{count}} coach messages left today",
   "pillarsTitle": "Pillars",
   "sleepShortcut": "Sleep",
   "exerciseShortcut": "Exercise",

@@ -22,6 +22,8 @@ from app.db.models import (
     VerificationPurpose,
 )
 from app.modules.auth.service import AuthService
+from app.modules.coach.rate_limit import check_auth_rate, check_coach_rate
+from app.modules.coach.service import CoachCapError, coach_service
 from app.modules.logs.sync_service import apply_push, pull_changes
 from app.modules.recovery.recompute import ensure_active_ruleset, load_ruleset_json
 from app.shared.errors import AppError
@@ -109,6 +111,8 @@ async def register(
     session: AsyncSession = Depends(db_session),
     auth: AuthService = Depends(auth_service),
 ) -> dict[str, str]:
+    if not check_auth_rate(body.identifier):
+        raise HTTPException(status_code=429, detail="Too many auth attempts")
     try:
         user, code = await auth.register(session, body.identifier)
     except AppError as exc:
@@ -150,6 +154,8 @@ async def login(
     session: AsyncSession = Depends(db_session),
     auth: AuthService = Depends(auth_service),
 ) -> dict[str, str]:
+    if not check_auth_rate(body.identifier):
+        raise HTTPException(status_code=429, detail="Too many auth attempts")
     try:
         user, code = await auth.login(session, body.identifier)
     except AppError as exc:
@@ -361,3 +367,31 @@ async def run_reminders(session: AsyncSession = Depends(db_session)) -> dict[str
         row.sent_at = now
     await session.commit()
     return {"processed": len(due)}
+
+
+class CoachSendRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=2000)
+    locale: str = "es"
+
+
+@router.get("/coach/messages")
+async def get_coach_messages(
+    user_id: UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(db_session),
+    locale: str = "es",
+) -> dict[str, Any]:
+    return await coach_service.list_messages(session, user_id, locale)
+
+
+@router.post("/coach/messages")
+async def post_coach_message(
+    body: CoachSendRequest,
+    user_id: UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(db_session),
+) -> dict[str, Any]:
+    if not check_coach_rate(user_id):
+        raise HTTPException(status_code=429, detail="Too many coach requests")
+    try:
+        return await coach_service.send_message(session, user_id, body.content, body.locale)
+    except CoachCapError as exc:
+        raise map_app_error(exc) from exc

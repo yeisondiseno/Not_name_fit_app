@@ -1,25 +1,60 @@
 .PHONY: help up down dev-back dev-front test test-parity lint install
 
+# docker compose (Docker Desktop / docker-ce) or podman-compose (Fedora)
+COMPOSE := $(shell \
+	if command -v docker >/dev/null 2>&1; then echo "docker compose"; \
+	elif command -v podman-compose >/dev/null 2>&1; then echo "podman-compose"; \
+	elif command -v podman >/dev/null 2>&1 && podman compose version >/dev/null 2>&1; then echo "podman compose"; \
+	fi)
+
 help:
 	@echo "Targets:"
 	@echo "  make install      - install back + front deps"
-	@echo "  make up           - start Postgres (Docker)"
-	@echo "  make down         - stop Docker services"
+	@echo "  make up           - start Postgres (Docker/Podman)"
+	@echo "  make down         - stop container services"
 	@echo "  make dev-back     - run FastAPI with reload"
 	@echo "  make dev-front    - start Expo"
 	@echo "  make test         - run backend + frontend tests"
 	@echo "  make test-parity  - run ruleset parity on both sides"
 	@echo "  make lint         - ruff + eslint + typechecks"
+	@if [ -z "$(COMPOSE)" ]; then \
+		echo ""; \
+		echo "Postgres: instala un runtime de contenedores, p. ej.:"; \
+		echo "  sudo dnf install podman-compose   # Fedora (recomendado)"; \
+		echo "  sudo dnf install docker-ce docker-compose-plugin"; \
+	fi
 
 install:
 	cd back && uv sync --group dev
 	cd front && pnpm install
 
 up:
-	docker compose up -d db
+	@if [ -z "$(COMPOSE)" ]; then \
+		echo "Error: no hay docker/podman compose. Instala podman-compose:"; \
+		echo "  sudo dnf install podman-compose"; \
+		exit 1; \
+	fi
+	$(COMPOSE) up -d db
+	@echo "Esperando Postgres..."
+	@for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do \
+		if command -v pg_isready >/dev/null 2>&1 && pg_isready -h localhost -p 5432 -U fit -d fit >/dev/null 2>&1; then \
+			echo "Postgres listo."; \
+			exit 0; \
+		fi; \
+		if $(COMPOSE) ps db 2>/dev/null | grep -qi healthy; then \
+			echo "Postgres listo."; \
+			exit 0; \
+		fi; \
+		sleep 1; \
+	done; \
+	echo "Postgres aún no responde; revisa: $(COMPOSE) logs db"
 
 down:
-	docker compose down
+	@if [ -z "$(COMPOSE)" ]; then \
+		echo "Error: no hay docker/podman compose."; \
+		exit 1; \
+	fi
+	$(COMPOSE) down
 
 dev-back:
 	cd back && uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000

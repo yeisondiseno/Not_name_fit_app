@@ -37,4 +37,6 @@ def map_app_error(exc: AppError) -> HTTPException:
         status = 404
     elif isinstance(exc, UnauthorizedError):
         status = 401
+    elif exc.code == "coach_cap_reached":
+        status = 429
     return HTTPException(status_code=status, detail={"code": exc.code, "message": exc.message})

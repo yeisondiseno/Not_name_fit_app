@@ -1,5 +1,12 @@
 {
   "title": "Coach",
-  "placeholder": "The AI coach arrives in Phase 3. Your index works offline.",
-  "offline": "Offline — the coach isn't available right now."
+  "placeholder": "Ask about your recovery. We use your index and recent logs.",
+  "offline": "Offline — the coach isn't available right now.",
+  "inputPlaceholder": "Type your question…",
+  "send": "Send",
+  "thinking": "Thinking…",
+  "messagesLeft": "{{count}} messages left today",
+  "capReached": "Daily limit reached. Your index still works offline.",
+  "errorGeneric": "Couldn't send the message. Please try again.",
+  "emptyTitle": "How can I help you today?"
 }

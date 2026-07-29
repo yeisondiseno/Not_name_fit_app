@@ -1,0 +1,117 @@
+from datetime import date, timedelta
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import (
+    DailyCheckin,
+    RecoveryScore,
+    SleepLog,
+    UserProfile,
+    WorkoutLog,
+)
+
+
+async def build_grounding_context(session: AsyncSession, user_id: UUID, locale: str) -> str:
+    today = date.today()
+    window_start = today - timedelta(days=6)
+
+    profile = await session.get(UserProfile, user_id)
+    score = await session.scalar(
+        select(RecoveryScore).where(RecoveryScore.user_id == user_id, RecoveryScore.date == today)
+    )
+    sleep = await session.scalar(
+        select(SleepLog).where(
+            SleepLog.user_id == user_id,
+            SleepLog.date == today,
+            SleepLog.deleted_at.is_(None),
+        )
+    )
+    checkin = await session.scalar(
+        select(DailyCheckin).where(
+            DailyCheckin.user_id == user_id,
+            DailyCheckin.date == today,
+            DailyCheckin.deleted_at.is_(None),
+        )
+    )
+    workouts = (
+        await session.scalars(
+            select(WorkoutLog).where(
+                WorkoutLog.user_id == user_id,
+                WorkoutLog.date >= window_start,
+                WorkoutLog.date <= today,
+                WorkoutLog.deleted_at.is_(None),
+            )
+        )
+    ).all()
+    sleep_week = (
+        await session.scalars(
+            select(SleepLog).where(
+                SleepLog.user_id == user_id,
+                SleepLog.date >= window_start,
+                SleepLog.date <= today,
+                SleepLog.deleted_at.is_(None),
+            )
+        )
+    ).all()
+
+    lang = "en" if locale.startswith("en") else "es"
+    lines: list[str] = []
+
+    if lang == "es":
+        lines.append("Contexto del usuario (solo para orientar, no repetir literalmente):")
+        if profile:
+            lines.append(
+                f"- Objetivo: {profile.goal.value}; entrena {profile.training_days_per_week} d/sem; "
+                f"sueño objetivo {profile.target_sleep_hours}h"
+            )
+        if score:
+            lines.append(
+                f"- Índice hoy: {score.value}/100, banda {score.band.value}, "
+                f"confianza {score.confidence.value}"
+            )
+        else:
+            lines.append("- Índice hoy: sin datos suficientes")
+        if sleep:
+            lines.append(f"- Sueño anoche: {float(sleep.hours)}h, calidad {sleep.quality}/5")
+        if checkin:
+            lines.append(
+                f"- Check-in: energía {checkin.energy}/5, ánimo {checkin.mood}/5, "
+                f"agujetas {checkin.soreness}/5"
+            )
+        if workouts:
+            recent = ", ".join(f"{w.date} {w.type.value} {w.duration_min}m RPE{w.rpe}" for w in workouts[:5])
+            lines.append(f"- Entrenamientos recientes: {recent}")
+        if sleep_week:
+            avg = sum(float(s.hours) for s in sleep_week) / len(sleep_week)
+            lines.append(f"- Promedio sueño 7d: {avg:.1f}h")
+    else:
+        lines.append("User context (for guidance only, do not repeat verbatim):")
+        if profile:
+            lines.append(
+                f"- Goal: {profile.goal.value}; trains {profile.training_days_per_week} d/wk; "
+                f"sleep target {profile.target_sleep_hours}h"
+            )
+        if score:
+            lines.append(
+                f"- Today's index: {score.value}/100, band {score.band.value}, "
+                f"confidence {score.confidence.value}"
+            )
+        else:
+            lines.append("- Today's index: insufficient data")
+        if sleep:
+            lines.append(f"- Last night sleep: {float(sleep.hours)}h, quality {sleep.quality}/5")
+        if checkin:
+            lines.append(
+                f"- Check-in: energy {checkin.energy}/5, mood {checkin.mood}/5, "
+                f"soreness {checkin.soreness}/5"
+            )
+        if workouts:
+            recent = ", ".join(f"{w.date} {w.type.value} {w.duration_min}m RPE{w.rpe}" for w in workouts[:5])
+            lines.append(f"- Recent workouts: {recent}")
+        if sleep_week:
+            avg = sum(float(s.hours) for s in sleep_week) / len(sleep_week)
+            lines.append(f"- 7d sleep average: {avg:.1f}h")
+
+    return "\n".join(lines)

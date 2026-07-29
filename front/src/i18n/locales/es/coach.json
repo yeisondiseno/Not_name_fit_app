@@ -1,5 +1,12 @@
 {
   "title": "Coach",
-  "placeholder": "El coach con IA llegará en la Fase 3. Tu índice funciona sin conexión.",
-  "offline": "Sin conexión — el coach no está disponible ahora."
+  "placeholder": "Pregunta sobre tu recuperación. Usamos tu índice y tus registros recientes.",
+  "offline": "Sin conexión — el coach no está disponible ahora.",
+  "inputPlaceholder": "Escribe tu pregunta…",
+  "send": "Enviar",
+  "thinking": "Pensando…",
+  "messagesLeft": "{{count}} mensajes restantes hoy",
+  "capReached": "Límite diario alcanzado. Tu índice sigue disponible sin conexión.",
+  "errorGeneric": "No pudimos enviar el mensaje. Intenta de nuevo.",
+  "emptyTitle": "¿En qué puedo ayudarte hoy?"
 }

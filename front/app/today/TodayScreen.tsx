@@ -24,6 +24,7 @@ import { Text } from "@/ui/Text";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 
 // Utils
+import { fetchCoachMessages } from "@/api/coachApi";
 import { offsetIsoDate, todayIsoDate } from "@/db/database";
 import { getDailyCheckin } from "@/repositories/checkinRepository";
 import { getRecoveryScoresRange } from "@/repositories/recoveryScoreRepository";
@@ -40,7 +41,7 @@ type TodayNav = CompositeNavigationProp<
 >;
 
 export const TodayScreen = () => {
-  const { t, i18n } = useTranslation(["today", "common"]);
+  const { t, i18n } = useTranslation(["today", "coach", "common"]);
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const navigation = useNavigation<TodayNav>();
@@ -53,6 +54,7 @@ export const TodayScreen = () => {
   const { data: score, loading, refresh } = useRecoveryIndex(userId, date, locale, refreshKey);
   const [hasCheckin, setHasCheckin] = useState(false);
   const [historyPoints, setHistoryPoints] = useState<{ date: string; value: number }[]>([]);
+  const [coachRemaining, setCoachRemaining] = useState<number | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -70,7 +72,12 @@ export const TodayScreen = () => {
     void getRecoveryScoresRange(userId, from, date).then((rows) =>
       setHistoryPoints(rows.map((row) => ({ date: row.date, value: row.value }))),
     );
-  }, [userId, date, refreshKey]);
+    if (!isOffline) {
+      void fetchCoachMessages(locale)
+        .then((data) => setCoachRemaining(data.messages_remaining))
+        .catch(() => setCoachRemaining(null));
+    }
+  }, [userId, date, refreshKey, isOffline, locale]);
 
   return (
     <ScreenScroll>
@@ -116,10 +123,15 @@ export const TodayScreen = () => {
         label={t("coachCta")}
         variant="secondary"
         onPress={() => navigation.navigate("Coach")}
+        disabled={isOffline}
         fullWidth
       />
       <Text variant="meta" muted>
-        {isOffline ? t("coachOffline") : t("coachComingSoon")}
+        {isOffline
+          ? t("coachOffline")
+          : coachRemaining !== null
+            ? t("coach:messagesLeft", { count: coachRemaining })
+            : t("coachHint")}
       </Text>
 
       <Card>

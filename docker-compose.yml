@@ -1,6 +1,7 @@
 services:
   db:
-    image: postgres:16-alpine
+    # Podman en Fedora resuelve "postgres:..." al registry local; usar Docker Hub explícito.
+    image: docker.io/library/postgres:16-alpine
     container_name: not_name_fit_db
     restart: unless-stopped
     environment:
