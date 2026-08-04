@@ -177,6 +177,10 @@ async def recompute_score_for_date(
         select(RecoveryScore).where(RecoveryScore.user_id == user_id, RecoveryScore.date == target)
     )
     assert score is not None
+
+    from app.modules.notifications.scheduler import maybe_schedule_band_alert_after_score
+
+    await maybe_schedule_band_alert_after_score(session, user_id, target, score.band)
     return score
 
 

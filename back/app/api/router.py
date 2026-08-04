@@ -15,7 +15,6 @@ from app.db.models import (
     PushPlatform,
     PushToken,
     RecoveryScore,
-    ScheduledNotification,
     User,
     UserGoal,
     UserProfile,
@@ -25,6 +24,7 @@ from app.modules.auth.service import AuthService
 from app.modules.coach.rate_limit import check_auth_rate, check_coach_rate
 from app.modules.coach.service import CoachCapError, coach_service
 from app.modules.logs.sync_service import apply_push, pull_changes
+from app.modules.notifications.scheduler import process_due_notifications, schedule_checkin_reminder
 from app.modules.recovery.recompute import ensure_active_ruleset, load_ruleset_json
 from app.shared.errors import AppError
 
@@ -332,15 +332,8 @@ async def update_notification_prefs(
         session.add(
             PushToken(user_id=user_id, expo_token=body.expo_token, platform=PushPlatform.android)
         )
-        if body.checkin_reminder_enabled is not False:
-            session.add(
-                ScheduledNotification(
-                    user_id=user_id,
-                    kind="checkin_reminder",
-                    scheduled_for=datetime.now(UTC),
-                    payload={"message": "Daily check-in reminder scheduled"},
-                )
-            )
+    if prefs.checkin_reminder_enabled:
+        await schedule_checkin_reminder(session, user_id, prefs)
     await session.commit()
     await session.refresh(prefs)
     return NotificationPrefsResponse(
@@ -353,20 +346,8 @@ async def update_notification_prefs(
 
 @router.post("/internal/run-reminders")
 async def run_reminders(session: AsyncSession = Depends(db_session)) -> dict[str, Any]:
-    """Dev endpoint to process due reminder jobs (Slice 2 scheduler stub)."""
-    now = datetime.now(UTC)
-    due = (
-        await session.scalars(
-            select(ScheduledNotification).where(
-                ScheduledNotification.scheduled_for <= now,
-                ScheduledNotification.sent_at.is_(None),
-            )
-        )
-    ).all()
-    for row in due:
-        row.sent_at = now
-    await session.commit()
-    return {"processed": len(due)}
+    """Process due reminder/band-alert jobs (Steps 63–64). Returns Expo push payloads."""
+    return await process_due_notifications(session)
 
 
 class CoachSendRequest(BaseModel):
