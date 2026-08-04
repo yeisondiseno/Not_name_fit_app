@@ -9,12 +9,25 @@ from app.api.router import router as api_router
 from app.config import get_settings
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
+from app.logging_config import RequestContextMiddleware, configure_logging, get_logger
 from app.modules.recovery.recompute import ensure_active_ruleset
+
+logger = get_logger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    configure_logging(settings.environment)
+
+    if settings.sentry_dsn:
+        try:
+            import sentry_sdk
+
+            sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.environment, traces_sample_rate=0.2)
+        except ImportError:
+            logger.warning("sentry_sdk_not_installed")
+
     if settings.environment == "development":
         async with engine.begin() as conn:
             await conn.execute(text('CREATE EXTENSION IF NOT EXISTS "pgcrypto"'))
@@ -23,6 +36,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     async with SessionLocal() as session:
         await ensure_active_ruleset(session)
         await session.commit()
+    logger.info("app_started", environment=settings.environment)
     yield
 
 
@@ -42,6 +56,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(RequestContextMiddleware)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

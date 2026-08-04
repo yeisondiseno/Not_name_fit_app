@@ -24,6 +24,7 @@ import { Text } from "@/ui/Text";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 
 // Utils
+import { trackEvent } from "@/analytics/index";
 import { fetchCoachMessages } from "@/api/coachApi";
 import { offsetIsoDate, todayIsoDate } from "@/db/database";
 import { getDailyCheckin } from "@/repositories/checkinRepository";
@@ -58,6 +59,7 @@ export const TodayScreen = () => {
 
   useFocusEffect(
     useCallback(() => {
+      trackEvent("index_viewed", { screen: "today" });
       setRefreshKey((value) => value + 1);
       refresh();
     }, [refresh]),

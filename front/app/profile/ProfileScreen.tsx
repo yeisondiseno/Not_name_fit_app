@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 // Components
+import { BetaFeedbackCard } from "@/components/BetaFeedbackCard";
+import { ProgressiveProfilingPrompt } from "@/components/ProgressiveProfilingPrompt";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { SegmentedControl } from "@/ui/SegmentedControl";
@@ -51,6 +53,7 @@ export const ProfileScreen = () => {
   const [reminderTime, setReminderTime] = useState("20:00");
   const [bandAlerts, setBandAlerts] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [createdAt, setCreatedAt] = useState<string | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -63,6 +66,7 @@ export const ProfileScreen = () => {
       setSleepHours(user.targetSleepHours);
       setLocale(user.locale);
       setTheme(user.themeOverride);
+      setCreatedAt(user.createdAt);
       try {
         const prefs = await fetchNotificationPrefs();
         setReminderEnabled(prefs.checkin_reminder_enabled);
@@ -200,6 +204,8 @@ export const ProfileScreen = () => {
             />
           </Stack>
         </Card>
+        {createdAt ? <ProgressiveProfilingPrompt accountCreatedAt={createdAt} /> : null}
+        <BetaFeedbackCard />
         <Button label={t("save", { ns: "common" })} onPress={() => void saveProfile()} loading={loading} fullWidth />
         <Button label={t("logout")} variant="secondary" onPress={() => void handleLogout()} fullWidth />
       </Stack>

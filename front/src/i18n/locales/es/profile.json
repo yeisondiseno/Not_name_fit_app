@@ -14,5 +14,16 @@
   "notificationsSection": "Notificaciones",
   "reminderEnabled": "Recordatorio de check-in",
   "reminderTime": "Hora del recordatorio (HH:MM)",
-  "bandAlerts": "Alertas de banda"
+  "bandAlerts": "Alertas de banda",
+  "profilingTitle": "Completa tu perfil (opcional)",
+  "profilingBody": "Un nombre nos ayuda a personalizar tu experiencia. Puedes omitirlo.",
+  "displayName": "Nombre",
+  "profilingSkip": "Omitir por ahora",
+  "feedbackTitle": "¿Qué tan útil es el índice?",
+  "feedbackBody": "Tu opinión nos ayuda a calibrar la beta.",
+  "feedbackLow": "Poco",
+  "feedbackMid": "Regular",
+  "feedbackHigh": "Mucho",
+  "feedbackSubmit": "Enviar",
+  "feedbackThanks": "Gracias por tu feedback."
 }

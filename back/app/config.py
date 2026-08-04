@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     environment: str = "development"
     cors_origins: list[str] = ["*"]
     dev_verification_code: str = "123456"
+    sentry_dsn: str | None = None
+    cron_secret: str | None = None
 
 
 @lru_cache

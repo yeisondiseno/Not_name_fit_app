@@ -1,3 +1,7 @@
+import { initSentry } from "@/observability/sentry";
+
+initSentry();
+
 import { registerRootComponent } from 'expo';
 
 import App from './App';

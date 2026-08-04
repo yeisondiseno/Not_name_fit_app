@@ -7,6 +7,7 @@ import * as Network from "expo-network";
 
 // Utils
 import { getAccessToken } from "@/api/tokenStore";
+import { registerPushTokenIfPossible } from "@/notifications/push";
 import { runFullSync } from "@/sync/engine";
 import { refreshRulesetIfNeeded } from "@/sync/rulesetSync";
 import { useSyncStore } from "@/stores/syncStore";
@@ -30,6 +31,7 @@ export const useSyncLifecycle = (): { syncNow: () => Promise<void> } => {
     try {
       await refreshRulesetIfNeeded();
       await runFullSync();
+      await registerPushTokenIfPossible();
       setSynced(new Date().toISOString());
     } catch (error) {
       setError(error instanceof Error ? error.message : "Sync failed");

@@ -14,5 +14,16 @@
   "notificationsSection": "Notifications",
   "reminderEnabled": "Check-in reminder",
   "reminderTime": "Reminder time (HH:MM)",
-  "bandAlerts": "Band alerts"
+  "bandAlerts": "Band alerts",
+  "profilingTitle": "Complete your profile (optional)",
+  "profilingBody": "A name helps us personalize your experience. You can skip this.",
+  "displayName": "Name",
+  "profilingSkip": "Skip for now",
+  "feedbackTitle": "How useful is the index?",
+  "feedbackBody": "Your feedback helps us calibrate the beta.",
+  "feedbackLow": "Low",
+  "feedbackMid": "Fair",
+  "feedbackHigh": "High",
+  "feedbackSubmit": "Submit",
+  "feedbackThanks": "Thanks for your feedback."
 }

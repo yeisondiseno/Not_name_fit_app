@@ -53,12 +53,7 @@ const FontGate = ({ children }: Readonly<{ children: ReactNode }>) => {
       themeOverride={themeOverride}
       onThemeOverrideChange={setThemeOverride}
     >
-      {children ?? (
-        <>
-          <SyncLifecycle />
-          <RootNavigator />
-        </>
-      )}
+      {children}
     </ThemeProvider>
   );
 };
@@ -67,7 +62,14 @@ export const AppProviders = ({ children }: AppProvidersProps) => (
   <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <FontGate>{children ?? <RootNavigator />}</FontGate>
+        <FontGate>
+          {children ?? (
+            <>
+              <SyncLifecycle />
+              <RootNavigator />
+            </>
+          )}
+        </FontGate>
       </QueryClientProvider>
     </SafeAreaProvider>
   </GestureHandlerRootView>

@@ -1,4 +1,4 @@
-.PHONY: help up down dev-back dev-front test test-parity lint install
+.PHONY: help up down dev-back dev-front test test-parity lint install migrate
 
 # docker compose (Docker Desktop / docker-ce) or podman-compose (Fedora)
 COMPOSE := $(shell \
@@ -17,6 +17,7 @@ help:
 	@echo "  make test         - run backend + frontend tests"
 	@echo "  make test-parity  - run ruleset parity on both sides"
 	@echo "  make lint         - ruff + eslint + typechecks"
+	@echo "  make migrate      - alembic upgrade head (Postgres required)"
 	@if [ -z "$(COMPOSE)" ]; then \
 		echo ""; \
 		echo "Postgres: instala un runtime de contenedores, p. ej.:"; \
@@ -73,3 +74,6 @@ test-parity:
 lint:
 	cd back && uv run ruff check app tests && uv run mypy app
 	cd front && pnpm lint && pnpm typecheck
+
+migrate:
+	cd back && uv run alembic upgrade head
