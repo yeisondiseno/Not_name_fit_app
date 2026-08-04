@@ -1,0 +1,48 @@
+# Onboarding → Today (Slice 1 happy path)
+# Requires: Expo app running on Android emulator/device (Expo Go or dev build)
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-register
+    timeout: 30000
+- tapOn:
+    id: welcome-register
+- tapOn:
+    id: register-identifier
+- inputText: ${TEST_EMAIL}
+- hideKeyboard
+- tapOn:
+    id: register-continue
+- extendedWaitUntil:
+    visible:
+      id: verify-code
+    timeout: 15000
+- tapOn:
+    id: verify-code
+- inputText: "123456"
+- hideKeyboard
+- tapOn:
+    id: verify-continue
+- extendedWaitUntil:
+    visible:
+      id: consent-accept
+    timeout: 10000
+- tapOn:
+    id: consent-accept
+- extendedWaitUntil:
+    visible:
+      id: onboarding-skip
+    timeout: 10000
+- tapOn:
+    id: onboarding-skip
+- extendedWaitUntil:
+    visible:
+      id: recovery-index-card
+    timeout: 15000
+- assertVisible:
+    id: tab-today
+- assertVisible:
+    id: today-checkin-cta

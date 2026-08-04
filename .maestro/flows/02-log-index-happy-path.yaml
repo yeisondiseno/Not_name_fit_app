@@ -1,0 +1,42 @@
+# Log sleep + check-in → recovery index updates (offline core value)
+appId: ${APP_ID}
+tags:
+  - slice1
+  - critical-path
+---
+- runFlow:
+    file: 01-onboarding-to-today.yaml
+- tapOn:
+    id: tab-sleep
+- extendedWaitUntil:
+    visible:
+      id: sleep-log-today
+    timeout: 10000
+- tapOn:
+    id: sleep-log-today
+- extendedWaitUntil:
+    visible:
+      id: sleep-save
+    timeout: 5000
+- tapOn:
+    id: sleep-save
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-checkin-cta
+    timeout: 10000
+- tapOn:
+    id: today-checkin-cta
+- extendedWaitUntil:
+    visible:
+      id: checkin-submit
+    timeout: 10000
+- tapOn:
+    id: checkin-submit
+- extendedWaitUntil:
+    visible:
+      id: recovery-index-value
+    timeout: 15000
+- assertVisible:
+    id: recovery-index-value

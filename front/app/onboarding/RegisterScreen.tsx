@@ -77,6 +77,7 @@ export const RegisterScreen = () => {
         <TextField
           label={t("identifierLabel")}
           placeholder={t("identifierPlaceholder")}
+          testID="register-identifier"
           value={identifier}
           onChangeText={setIdentifier}
           autoCapitalize="none"
@@ -90,6 +91,7 @@ export const RegisterScreen = () => {
         ) : null}
         <Button
           label={t("common:continue")}
+          testID="register-continue"
           onPress={() => void handleContinue()}
           loading={loading}
           disabled={!canContinue}

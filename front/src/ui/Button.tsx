@@ -23,6 +23,7 @@ type ButtonProps = PressableProps & {
   loading?: boolean;
   fullWidth?: boolean;
   icon?: ReactNode;
+  testID?: string;
 };
 
 export const Button = ({
@@ -33,6 +34,7 @@ export const Button = ({
   disabled,
   icon,
   style,
+  testID,
   ...rest
 }: ButtonProps) => {
   const theme = useTheme();
@@ -50,6 +52,8 @@ export const Button = ({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={testID}
       disabled={isDisabled}
       style={({ pressed }) => [
         ...containerStyle,

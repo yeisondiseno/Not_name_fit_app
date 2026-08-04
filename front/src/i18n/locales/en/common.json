@@ -8,6 +8,7 @@
   "back": "Back",
   "offline": "Offline — your data is saved on this device",
   "syncing": "Syncing…",
+  "syncFailed": "Could not sync. We will retry in the background.",
   "errorGeneric": "Something went wrong. Please try again.",
   "today": "Today",
   "yesterday": "Yesterday",

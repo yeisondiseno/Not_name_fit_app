@@ -22,6 +22,7 @@ class RateLimiter:
 
 coach_rate_limiter = RateLimiter(max_calls=20, window_seconds=60)
 auth_rate_limiter = RateLimiter(max_calls=10, window_seconds=60)
+verify_rate_limiter = RateLimiter(max_calls=10, window_seconds=300)
 
 
 def check_coach_rate(user_id: UUID) -> bool:
@@ -30,3 +31,7 @@ def check_coach_rate(user_id: UUID) -> bool:
 
 def check_auth_rate(identifier: str) -> bool:
     return auth_rate_limiter.allow(identifier.lower())
+
+
+def check_verify_rate(identifier: str) -> bool:
+    return verify_rate_limiter.allow(f"verify:{identifier.lower()}")

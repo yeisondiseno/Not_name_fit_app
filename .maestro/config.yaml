@@ -1,0 +1,8 @@
+# Maestro E2E — Not_name_fit_app
+#
+# Default appId targets Expo Go. Override for dev/production builds:
+#   MAESTRO_APP_ID=com.notnamefit.app maestro test .maestro/flows
+
+env:
+  APP_ID: host.exp.exponent
+  TEST_EMAIL: e2e.test@notnamefit.app

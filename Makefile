@@ -71,6 +71,12 @@ test-parity:
 	cd back && uv run pytest tests/recovery/test_parity.py -q
 	cd front && pnpm test:parity
 
+e2e:
+	bash scripts/run-e2e.sh 02-log-index-happy-path.yaml
+
+e2e-onboarding:
+	bash scripts/run-e2e.sh 01-onboarding-to-today.yaml
+
 lint:
 	cd back && uv run ruff check app tests && uv run mypy app
 	cd front && pnpm lint && pnpm typecheck

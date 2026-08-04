@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "test:parity": "jest src/recovery/__tests__/parity.test.ts"
+    "test:parity": "jest src/recovery/__tests__/parity.test.ts",
+    "e2e": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/02-log-index-happy-path.yaml",
+    "e2e:onboarding": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/01-onboarding-to-today.yaml"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.1",

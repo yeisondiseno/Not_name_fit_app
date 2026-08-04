@@ -8,6 +8,7 @@
   "back": "Atrás",
   "offline": "Sin conexión — tus datos se guardan en el dispositivo",
   "syncing": "Sincronizando…",
+  "syncFailed": "No se pudo sincronizar. Reintentaremos en segundo plano.",
   "errorGeneric": "Algo salió mal. Intenta de nuevo.",
   "today": "Hoy",
   "yesterday": "Ayer",

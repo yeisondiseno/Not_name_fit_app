@@ -7,7 +7,9 @@ export const initSentry = (): void => {
   }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const Sentry = require("@sentry/react-native") as typeof import("@sentry/react-native");
+    const Sentry = require("@sentry/react-native") as {
+      init: (options: Record<string, unknown>) => void;
+    };
     Sentry.init({
       dsn: DSN,
       enableInExpoDevelopment: false,

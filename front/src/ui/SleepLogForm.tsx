@@ -49,7 +49,7 @@ export const SleepLogForm = ({
         value={quality}
         onChange={onQualityChange}
       />
-      <Button label={t("common:save")} onPress={onSubmit} loading={loading} fullWidth />
+      <Button label={t("common:save")} testID="sleep-save" onPress={onSubmit} loading={loading} fullWidth />
     </View>
   );
 };

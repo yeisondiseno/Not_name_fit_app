@@ -35,7 +35,12 @@ export const WelcomeScreen = () => {
         </Text>
       </View>
       <Stack>
-        <Button label={t("register")} onPress={() => navigation.navigate("Register")} fullWidth />
+        <Button
+          label={t("register")}
+          testID="welcome-register"
+          onPress={() => navigation.navigate("Register")}
+          fullWidth
+        />
         <Button
           label={t("login")}
           variant="secondary"

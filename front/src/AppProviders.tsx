@@ -22,6 +22,8 @@ import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 
 const queryClient = new QueryClient();
 
+export { queryClient };
+
 type AppProvidersProps = Readonly<{
   children?: ReactNode;
 }>;

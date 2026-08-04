@@ -22,9 +22,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     if settings.sentry_dsn:
         try:
-            import sentry_sdk
+            import sentry_sdk  # type: ignore[import-not-found]
 
-            sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.environment, traces_sample_rate=0.2)
+            sentry_sdk.init(
+                dsn=settings.sentry_dsn,
+                environment=settings.environment,
+                traces_sample_rate=0.2,
+            )
         except ImportError:
             logger.warning("sentry_sdk_not_installed")
 

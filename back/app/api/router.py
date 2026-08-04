@@ -3,12 +3,13 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import auth_service, current_user_id, db_session, map_app_error
+from app.config import get_settings
 from app.db.models import (
     LocaleCode,
     NotificationPreferences,
@@ -21,7 +22,7 @@ from app.db.models import (
     VerificationPurpose,
 )
 from app.modules.auth.service import AuthService
-from app.modules.coach.rate_limit import check_auth_rate, check_coach_rate
+from app.modules.coach.rate_limit import check_auth_rate, check_coach_rate, check_verify_rate
 from app.modules.coach.service import CoachCapError, coach_service
 from app.modules.logs.sync_service import apply_push, pull_changes
 from app.modules.notifications.scheduler import process_due_notifications, schedule_checkin_reminder
@@ -117,7 +118,10 @@ async def register(
         user, code = await auth.register(session, body.identifier)
     except AppError as exc:
         raise map_app_error(exc) from exc
-    return {"user_id": str(user.id), "dev_code": code}
+    response: dict[str, str] = {"user_id": str(user.id)}
+    if get_settings().environment == "development":
+        response["dev_code"] = code
+    return response
 
 
 @router.post("/auth/verify")
@@ -126,6 +130,8 @@ async def verify(
     session: AsyncSession = Depends(db_session),
     auth: AuthService = Depends(auth_service),
 ) -> TokenResponse:
+    if not check_verify_rate(body.identifier):
+        raise HTTPException(status_code=429, detail="Too many verification attempts")
     try:
         purpose = (
             VerificationPurpose.login
@@ -160,7 +166,10 @@ async def login(
         user, code = await auth.login(session, body.identifier)
     except AppError as exc:
         raise map_app_error(exc) from exc
-    return {"user_id": str(user.id), "dev_code": code}
+    response: dict[str, str] = {"user_id": str(user.id)}
+    if get_settings().environment == "development":
+        response["dev_code"] = code
+    return response
 
 
 class RefreshRequest(BaseModel):
@@ -345,9 +354,17 @@ async def update_notification_prefs(
 
 
 @router.post("/internal/run-reminders")
-async def run_reminders(session: AsyncSession = Depends(db_session)) -> dict[str, Any]:
-    """Process due reminder/band-alert jobs (Steps 63–64). Returns Expo push payloads."""
-    return await process_due_notifications(session)
+async def run_reminders(
+    session: AsyncSession = Depends(db_session),
+    x_cron_secret: str | None = Header(default=None, alias="X-Cron-Secret"),
+) -> dict[str, Any]:
+    """Process due reminder/band-alert jobs (Steps 63–64). Requires cron secret outside dev."""
+    settings = get_settings()
+    if settings.environment != "development":
+        if not settings.cron_secret or x_cron_secret != settings.cron_secret:
+            raise HTTPException(status_code=401, detail="Unauthorized")
+    result = await process_due_notifications(session)
+    return {"processed": result["processed"], "delivery_count": len(result.get("deliveries", []))}
 
 
 class CoachSendRequest(BaseModel):

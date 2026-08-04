@@ -64,6 +64,7 @@ export const VerifyScreen = () => {
         </Text>
         <TextField
           label={t("codeLabel")}
+          testID="verify-code"
           value={code}
           onChangeText={setCode}
           keyboardType="number-pad"
@@ -75,6 +76,7 @@ export const VerifyScreen = () => {
         </Text>
         <Button
           label={t("common:continue")}
+          testID="verify-continue"
           onPress={() => void handleVerify()}
           loading={loading}
           fullWidth

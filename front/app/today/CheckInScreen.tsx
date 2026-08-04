@@ -12,6 +12,7 @@ import { Stack } from "@/ui/layout/Stack";
 import { Text } from "@/ui/Text";
 
 // Utils
+import { trackEvent } from "@/analytics/index";
 import { todayIsoDate } from "@/db/database";
 import { upsertDailyCheckin } from "@/repositories/checkinRepository";
 import { computeAndPersistRecoveryIndex } from "@/recovery/useRecoveryIndex";
@@ -38,6 +39,7 @@ export const CheckInScreen = () => {
     const date = todayIsoDate();
     await upsertDailyCheckin(userId, date, values.energy, values.mood, values.soreness);
     await computeAndPersistRecoveryIndex(userId, date, locale);
+    trackEvent("checkin_completed");
     setLoading(false);
     navigation.goBack();
   };

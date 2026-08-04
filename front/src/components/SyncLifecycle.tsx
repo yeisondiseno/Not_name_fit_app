@@ -29,7 +29,7 @@ export const SyncLifecycle = () => {
     return <Banner message={t("syncing")} variant="info" />;
   }
   if (status === "error" && lastError) {
-    return <Banner message={lastError} variant="warning" />;
+    return <Banner message={t(lastError === "sync_failed" ? "syncFailed" : "errorGeneric")} variant="warning" />;
   }
   return null;
 };

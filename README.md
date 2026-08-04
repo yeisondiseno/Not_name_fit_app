@@ -57,7 +57,16 @@ pnpm start
 ```bash
 make test          # backend + frontend unit/parity
 make test-parity   # ruleset parity (Python + TS)
+make e2e           # Maestro E2E (Android emulator + Expo running)
 ```
+
+### E2E (Maestro)
+
+1. Install [Maestro CLI](https://maestro.mobile.dev/getting-started/installing-maestro)
+2. Start Android emulator and run `cd front && pnpm start` (open app in Expo Go)
+3. From repo root: `make e2e` or `bash scripts/run-e2e.sh`
+
+For a dev build use `MAESTRO_APP_ID=com.notnamefit.app make e2e`.
 
 ## Documentation
 

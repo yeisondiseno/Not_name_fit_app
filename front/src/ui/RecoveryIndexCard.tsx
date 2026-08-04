@@ -50,13 +50,14 @@ export const RecoveryIndexCard = ({ score, loading }: RecoveryIndexCardProps) =>
   return (
     <Card
       style={styles.card}
+      testID="recovery-index-card"
       accessible
       accessibilityLabel={`${t("indexTitle")} ${score.value}. ${score.bandCopy.label}. ${score.bandCopy.recommendation}`}
     >
       <Text variant="label" muted>
         {t("indexTitle")}
       </Text>
-      <Num variant="index" style={styles.value}>
+      <Num variant="index" style={styles.value} testID="recovery-index-value">
         {score.value}
       </Num>
       <BandPill band={score.band} label={score.bandCopy.label} />

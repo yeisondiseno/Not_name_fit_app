@@ -22,6 +22,7 @@ import {
   updateNotificationPrefs,
   updateRemoteProfile,
 } from "@/api/profileApi";
+import { queryClient } from "@/AppProviders";
 import { clearTokens } from "@/api/tokenStore";
 import { deleteAllUsers, getActiveUser, updateUserProfile } from "@/repositories/userRepository";
 import { runFullSync } from "@/sync/engine";
@@ -115,6 +116,7 @@ export const ProfileScreen = () => {
   const handleLogout = async (): Promise<void> => {
     await deleteAllUsers();
     await clearTokens();
+    queryClient.clear();
     clearSession();
   };
 

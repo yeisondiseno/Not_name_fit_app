@@ -34,7 +34,7 @@ export const useSyncLifecycle = (): { syncNow: () => Promise<void> } => {
       await registerPushTokenIfPossible();
       setSynced(new Date().toISOString());
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Sync failed");
+      setError("sync_failed");
     }
   }, [setError, setStatus, setSynced]);
 

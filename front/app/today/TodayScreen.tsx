@@ -91,6 +91,7 @@ export const TodayScreen = () => {
           {!hasCheckin ? <Text muted>{t("checkinPrompt")}</Text> : null}
           <Button
             label={hasCheckin ? t("checkinDone") : t("checkinCta")}
+            testID="today-checkin-cta"
             variant={hasCheckin ? "secondary" : "primary"}
             onPress={() => navigation.navigate("CheckIn")}
             fullWidth

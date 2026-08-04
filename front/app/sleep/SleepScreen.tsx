@@ -90,7 +90,7 @@ export const SleepScreen = () => {
       <ScreenScroll>
         <Stack>
           <Text muted>{baselineHint}</Text>
-          <Button label={t("logToday")} onPress={() => setSheetOpen(true)} fullWidth />
+          <Button label={t("logToday")} testID="sleep-log-today" onPress={() => setSheetOpen(true)} fullWidth />
           <Button
             label={t("sameAsYesterday", { ns: "common" })}
             variant="secondary"

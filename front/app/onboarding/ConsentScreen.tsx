@@ -46,7 +46,13 @@ export const ConsentScreen = () => {
         <Card>
           <Text>{t("consentBody")}</Text>
         </Card>
-        <Button label={t("consentAccept")} onPress={() => void handleAccept()} loading={loading} fullWidth />
+        <Button
+          label={t("consentAccept")}
+          testID="consent-accept"
+          onPress={() => void handleAccept()}
+          loading={loading}
+          fullWidth
+        />
       </Stack>
     </ScreenScroll>
   );

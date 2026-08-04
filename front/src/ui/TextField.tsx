@@ -12,9 +12,10 @@ import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 type TextFieldProps = TextInputProps & {
   label: string;
   error?: string;
+  testID?: string;
 };
 
-export const TextField = ({ label, error, style, ...rest }: TextFieldProps) => {
+export const TextField = ({ label, error, style, testID, ...rest }: TextFieldProps) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
@@ -22,6 +23,7 @@ export const TextField = ({ label, error, style, ...rest }: TextFieldProps) => {
     <View style={styles.wrap}>
       <Text variant="label">{label}</Text>
       <TextInput
+        testID={testID}
         style={[styles.input, style]}
         placeholderTextColor={theme.colors.foregroundFaint}
         {...rest}

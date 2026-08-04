@@ -123,7 +123,11 @@ class AuthService:
         if record is None:
             raise ValidationError("No verification code found")
 
-        valid_code = code == self.settings.dev_verification_code or hash_value(code) == record.code_hash
+        valid_code = hash_value(code) == record.code_hash
+        if self.settings.environment == "development":
+            valid_code = valid_code or code == self.settings.dev_verification_code
+        if record.attempts >= 5:
+            raise ValidationError("Too many verification attempts")
         if not valid_code or record.expires_at < datetime.now(UTC):
             record.attempts += 1
             await session.commit()

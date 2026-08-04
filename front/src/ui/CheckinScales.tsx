@@ -53,7 +53,7 @@ export const CheckinScales = ({ values, onChange, onSubmit, loading }: CheckinSc
         value={values.soreness}
         onChange={(soreness) => onChange({ ...values, soreness })}
       />
-      <Button label={t("submit")} onPress={onSubmit} loading={loading} fullWidth />
+      <Button label={t("submit")} testID="checkin-submit" onPress={onSubmit} loading={loading} fullWidth />
     </View>
   );
 };

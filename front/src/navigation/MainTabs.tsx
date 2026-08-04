@@ -38,11 +38,45 @@ export const MainTabs = () => {
       <Tab.Screen
         name="Today"
         component={TodayStack}
-        options={{ title: t("today:title"), tabBarLabel: t("today:title") }}
+        options={{
+          title: t("today:title"),
+          tabBarLabel: t("today:title"),
+          tabBarButtonTestID: "tab-today",
+        }}
       />
-      <Tab.Screen name="Sleep" component={SleepScreen} options={{ title: t("sleep:title"), headerShown: true, headerStyle: { backgroundColor: theme.colors.background }, headerTintColor: theme.colors.foreground }} />
-      <Tab.Screen name="Exercise" component={ExerciseScreen} options={{ title: t("exercise:title"), headerShown: true, headerStyle: { backgroundColor: theme.colors.background }, headerTintColor: theme.colors.foreground }} />
-      <Tab.Screen name="Nutrition" component={NutritionScreen} options={{ title: t("nutrition:title"), headerShown: true, headerStyle: { backgroundColor: theme.colors.background }, headerTintColor: theme.colors.foreground }} />
+      <Tab.Screen
+        name="Sleep"
+        component={SleepScreen}
+        options={{
+          title: t("sleep:title"),
+          tabBarButtonTestID: "tab-sleep",
+          headerShown: true,
+          headerStyle: { backgroundColor: theme.colors.background },
+          headerTintColor: theme.colors.foreground,
+        }}
+      />
+      <Tab.Screen
+        name="Exercise"
+        component={ExerciseScreen}
+        options={{
+          title: t("exercise:title"),
+          tabBarButtonTestID: "tab-exercise",
+          headerShown: true,
+          headerStyle: { backgroundColor: theme.colors.background },
+          headerTintColor: theme.colors.foreground,
+        }}
+      />
+      <Tab.Screen
+        name="Nutrition"
+        component={NutritionScreen}
+        options={{
+          title: t("nutrition:title"),
+          tabBarButtonTestID: "tab-nutrition",
+          headerShown: true,
+          headerStyle: { backgroundColor: theme.colors.background },
+          headerTintColor: theme.colors.foreground,
+        }}
+      />
     </Tab.Navigator>
   );
 };

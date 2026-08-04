@@ -116,7 +116,7 @@ export const OnboardingStepsScreen = () => {
           loading={loading}
           fullWidth
         />
-        <Button label={t("skip", { ns: "common" })} variant="ghost" onPress={handleSkip} fullWidth />
+        <Button label={t("skip", { ns: "common" })} testID="onboarding-skip" variant="ghost" onPress={handleSkip} fullWidth />
       </Stack>
     </ScreenScroll>
   );
