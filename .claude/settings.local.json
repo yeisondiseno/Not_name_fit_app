@@ -109,7 +109,22 @@
       "Bash(sudo -n dmesg)",
       "Bash(journalctl --user -n 0)",
       "Bash(journalctl -k --since \"-15 min\")",
-      "Bash(lsof -ti:8081)"
+      "Bash(lsof -ti:8081)",
+      "Bash(pnpm add *)",
+      "Bash(pnpm approve-builds *)",
+      "Bash(node design-system/build.mjs)",
+      "Bash(node .ds-sync/package-build.mjs --config .design-sync/config.json --node-modules ./node_modules --entry ./dist/index.es.js --out ./ds-bundle)",
+      "Bash(npm i *)",
+      "Bash(node .ds-sync/package-validate.mjs ./ds-bundle)",
+      "Bash(grep -rn \"PKG\\\\]\\\\|alias.*PKG\\\\|\\\\[PKG\\\\]\\\\|externalModule\\\\|window\\\\.\\\\${GLOBAL}\\\\|globalName\\\\|resolvePkgImport\" /home/yeisonmontoya/Documentos/Proyects/Not_name_fit_app/front/.ds-sync/lib/previews.mjs /home/yeisonmontoya/Documentos/Proyects/Not_name_fit_app/front/.ds-sync/lib/emit.mjs)",
+      "Bash(node -e ' *)",
+      "Bash(pkill -f \"python3 -m http.server 4501\")",
+      "Bash(python3 -m http.server 4501)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://127.0.0.1:4501/components/general/BandPill/BandPill.html)",
+      "Bash(nohup python3 -m http.server 4502)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://127.0.0.1:4502/components/general/BandPill/BandPill.html)",
+      "Bash(cd *)",
+      "Bash(node .ds-sync/package-capture.mjs --out ./ds-bundle)"
     ]
   }
 }

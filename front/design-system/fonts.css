@@ -1,0 +1,16 @@
+@font-face {
+  font-family: "Inter_400Regular";
+  src: url("../node_modules/@expo-google-fonts/.ignored_inter/400Regular/Inter_400Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Inter_600SemiBold";
+  src: url("../node_modules/@expo-google-fonts/.ignored_inter/600SemiBold/Inter_600SemiBold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "PlusJakartaSans_600SemiBold";
+  src: url("../node_modules/@expo-google-fonts/.ignored_plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "PlusJakartaSans_700Bold";
+  src: url("../node_modules/@expo-google-fonts/.ignored_plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf") format("truetype");
+}
