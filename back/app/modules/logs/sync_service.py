@@ -26,12 +26,16 @@ def parse_dt(value: str) -> datetime:
 
 async def upsert_sleep(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> date:
     now = datetime.now(UTC)
+    saw_sunlight = record.get("saw_sunlight")
+    if saw_sunlight is not None and not isinstance(saw_sunlight, bool):
+        raise ValueError("saw_sunlight must be a boolean or null")
     stmt = insert(SleepLog).values(
         user_id=user_id,
         client_id=UUID(record["client_id"]),
         date=date.fromisoformat(record["date"]),
         hours=record["hours"],
         quality=record["quality"],
+        saw_sunlight=saw_sunlight,
         updated_at=parse_dt(record["updated_at"]),
         deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
         server_updated_at=now,
@@ -42,6 +46,7 @@ async def upsert_sleep(session: AsyncSession, user_id: UUID, record: dict[str, A
             "date": stmt.excluded.date,
             "hours": stmt.excluded.hours,
             "quality": stmt.excluded.quality,
+            "saw_sunlight": stmt.excluded.saw_sunlight,
             "updated_at": stmt.excluded.updated_at,
             "deleted_at": stmt.excluded.deleted_at,
             "server_updated_at": stmt.excluded.server_updated_at,
@@ -231,6 +236,7 @@ async def pull_changes(
             "date": row.date.isoformat(),
             "hours": float(row.hours),
             "quality": row.quality,
+            "saw_sunlight": row.saw_sunlight,
             "updated_at": row.updated_at.isoformat(),
             "deleted_at": row.deleted_at.isoformat() if row.deleted_at else None,
             "server_updated_at": row.server_updated_at.isoformat(),

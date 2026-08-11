@@ -57,6 +57,52 @@ async def schedule_checkin_reminder(
     return row
 
 
+async def schedule_bedtime_reminder(
+    session: AsyncSession,
+    user_id: UUID,
+    prefs: NotificationPreferences,
+) -> ScheduledNotification | None:
+    if not prefs.bedtime_reminder_enabled or prefs.bedtime_reminder_time is None:
+        return None
+    scheduled_for = _next_local_reminder(prefs.bedtime_reminder_time, prefs.timezone)
+    row = ScheduledNotification(
+        user_id=user_id,
+        kind="bedtime_reminder",
+        scheduled_for=scheduled_for,
+        payload={
+            "title_es": "Hora de dormir",
+            "title_en": "Bedtime",
+            "body_es": "Es hora de empezar tu rutina de sueño.",
+            "body_en": "Time to start your wind-down routine.",
+        },
+    )
+    session.add(row)
+    return row
+
+
+async def schedule_wake_reminder(
+    session: AsyncSession,
+    user_id: UUID,
+    prefs: NotificationPreferences,
+) -> ScheduledNotification | None:
+    if not prefs.wake_reminder_enabled or prefs.wake_reminder_time is None:
+        return None
+    scheduled_for = _next_local_reminder(prefs.wake_reminder_time, prefs.timezone)
+    row = ScheduledNotification(
+        user_id=user_id,
+        kind="wake_reminder",
+        scheduled_for=scheduled_for,
+        payload={
+            "title_es": "Hora de despertar",
+            "title_en": "Wake up",
+            "body_es": "Buenos días — revisa tu índice de recuperación.",
+            "body_en": "Good morning — check your recovery index.",
+        },
+    )
+    session.add(row)
+    return row
+
+
 async def schedule_band_alert_if_needed(
     session: AsyncSession,
     user_id: UUID,
@@ -153,6 +199,14 @@ async def process_due_notifications(session: AsyncSession) -> dict[str, Any]:
             prefs = await session.get(NotificationPreferences, job.user_id)
             if prefs and prefs.checkin_reminder_enabled:
                 await schedule_checkin_reminder(session, job.user_id, prefs)
+        elif job.kind == "bedtime_reminder":
+            prefs = await session.get(NotificationPreferences, job.user_id)
+            if prefs and prefs.bedtime_reminder_enabled and prefs.bedtime_reminder_time is not None:
+                await schedule_bedtime_reminder(session, job.user_id, prefs)
+        elif job.kind == "wake_reminder":
+            prefs = await session.get(NotificationPreferences, job.user_id)
+            if prefs and prefs.wake_reminder_enabled and prefs.wake_reminder_time is not None:
+                await schedule_wake_reminder(session, job.user_id, prefs)
 
     await session.commit()
     return {"processed": len(due), "deliveries": deliveries}

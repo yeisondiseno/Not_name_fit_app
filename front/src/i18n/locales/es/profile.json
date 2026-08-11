@@ -3,6 +3,8 @@
   "goalSection": "Objetivo",
   "trainingDaysSection": "Días de entrenamiento",
   "sleepSection": "Sueño objetivo",
+  "wakeTimeSection": "Hora de despertar (HH:MM)",
+  "nightModeAuto": "Modo noche automático",
   "languageSection": "Idioma",
   "languageEs": "Español",
   "languageEn": "English",

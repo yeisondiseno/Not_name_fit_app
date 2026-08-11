@@ -5,9 +5,15 @@ import * as SQLite from "expo-sqlite";
 import {
   DB_NAME,
   MIGRATION_V1_STATEMENTS,
+  MIGRATION_V2_STATEMENTS,
   SCHEMA_MIGRATIONS_TABLE_STATEMENT,
   SCHEMA_VERSION,
 } from "./schema";
+
+const MIGRATIONS: Record<number, readonly string[]> = {
+  1: MIGRATION_V1_STATEMENTS,
+  2: MIGRATION_V2_STATEMENTS,
+};
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -23,12 +29,16 @@ const runMigrations = async (db: SQLite.SQLiteDatabase): Promise<void> => {
   }
 
   await db.withTransactionAsync(async () => {
-    for (const statement of MIGRATION_V1_STATEMENTS) {
-      await db.execAsync(statement);
+    for (let version = current + 1; version <= SCHEMA_VERSION; version += 1) {
+      const statements = MIGRATIONS[version];
+      if (!statements) {
+        throw new Error(`Missing migration for schema version ${version}`);
+      }
+      for (const statement of statements) {
+        await db.execAsync(statement);
+      }
+      await db.runAsync("INSERT OR REPLACE INTO schema_migrations (version) VALUES (?);", [version]);
     }
-    await db.runAsync("INSERT OR REPLACE INTO schema_migrations (version) VALUES (?);", [
-      SCHEMA_VERSION,
-    ]);
   });
 };
 

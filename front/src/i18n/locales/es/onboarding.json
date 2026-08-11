@@ -21,5 +21,7 @@
   "goalFatLoss": "Composición corporal",
   "trainingDaysLabel": "¿Cuántos días entrenas por semana?",
   "sleepTargetLabel": "¿Cuántas horas quieres dormir?",
+  "wakeTimeLabel": "¿A qué hora quieres despertar?",
+  "wakeTimeHint": "Formato HH:MM (ej. 07:00)",
   "finish": "Ir a Hoy"
 }

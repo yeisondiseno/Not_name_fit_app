@@ -5,9 +5,10 @@ import { View } from "react-native";
 // Libraries
 import { SafeAreaProvider } from "react-native-safe-area-context";
 // Utils
-import { ThemeProvider, useTheme } from "@/ui/theme/ThemeProvider";
+import { ThemeProvider, useTheme, type ThemeOverride } from "@/ui/theme/ThemeProvider";
 import type { FontFamilies } from "@/ui/theme/typography";
-import type { ColorScheme } from "@/ui/theme/colors";
+
+type PreviewScheme = "light" | "dark";
 
 // The design-sync bundle has no font-loading step of its own — the same
 // families useAppFonts() resolves at runtime, shipped instead as static
@@ -21,7 +22,7 @@ const FONT_FAMILIES: FontFamilies = {
 
 type DesignSystemProviderProps = Readonly<{
   children: ReactNode;
-  scheme?: ColorScheme;
+  scheme?: PreviewScheme;
 }>;
 
 // The app always renders on a themed screen background; a bare card preview
@@ -36,7 +37,7 @@ const ThemedBackground = ({ children }: Readonly<{ children: ReactNode }>) => {
 };
 
 export const DesignSystemProvider = ({ children, scheme = "dark" }: DesignSystemProviderProps) => {
-  const [themeOverride, setThemeOverride] = useState<ColorScheme | "system">(scheme);
+  const [themeOverride, setThemeOverride] = useState<ThemeOverride>(scheme);
 
   // react-native-web injects <style id="react-native-stylesheet">. The
   // design-sync render checker matches its preview mount root by

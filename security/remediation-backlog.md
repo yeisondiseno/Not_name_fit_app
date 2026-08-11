@@ -1,7 +1,7 @@
 # Remediation Backlog — Frontend Security
 
 **Date:** 2026-08-11  
-**Update:** Lineicons review findings appended; SEC-FE-001 marked remediated based on current `config.ts`.
+**Update:** Sleep module review (SEC-FE-015–018) appended; Lineicons findings retained; SEC-FE-001 marked remediated based on current `config.ts`.
 
 | ID | Severity | OWASP | Owner | Action | Status |
 | -- | -------- | ----- | ----- | ------ | ------ |
@@ -19,9 +19,14 @@
 | SEC-FE-012 | Low | A06 | 12 | Deduplicate free-icons 0.0.1 vs 1.0.6 | **open** |
 | SEC-FE-013 | Medium | a11y | 12 / 15 | `accessibilityState.checked` (or switch role) on profile toggles | **open** |
 | SEC-FE-014 | Low | a11y | 12 | Remove duplicate profile Icon `accessibilityLabel` | **open** |
+| SEC-FE-015 | Medium | A04/A02 | 12 | Generic local notification copy; avoid schedule on lock screen | **open** |
+| SEC-FE-016 | Medium | A08 | 12 | Client pull LWW on `updated_at` for sleep logs incl. `saw_sunlight` | **open** |
+| SEC-FE-017 | Low | A03 | 12 | Validate/clamp alarm intent hour, minute, label length | **open** |
+| SEC-FE-018 | Low | A08 | 12 | Strict boolean parse for pulled `saw_sunlight` | **open** |
 
 ## Release Gate
 
+- **Critical/High open from sleep module review:** none → **do not block** on sleep-module frontend
 - **Critical/High open from Lineicons review:** none → **do not block** on this change
 - **SEC-FE-001:** remediated in tree — re-verify in production EAS env
 - Medium items (011, 013): fix before production preferred; not Critical/High blockers

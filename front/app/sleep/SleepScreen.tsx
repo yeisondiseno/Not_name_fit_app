@@ -15,6 +15,10 @@ import { Stack } from "@/ui/layout/Stack";
 
 // Utils
 import { offsetIsoDate, todayIsoDate } from "@/db/database";
+import { computeRecommendedBedtime, parseTimeParts } from "@/domain/sleepSchedule";
+import { DEFAULT_WAKE_TIME } from "@/domain/types";
+import { isAlarmIntentAvailable, openDndSettingsIntent, openSetAlarmIntent } from "@/notifications/alarms";
+import { syncSleepReminderFallback } from "@/notifications/sleepReminders";
 import { computeAndPersistRecoveryIndex } from "@/recovery/useRecoveryIndex";
 import { getActiveUser } from "@/repositories/userRepository";
 import {
@@ -23,6 +27,7 @@ import {
   getSleepLogsRange,
   upsertSleepLog,
 } from "@/repositories/sleepRepository";
+import { updateNotificationPrefs } from "@/api/profileApi";
 import { useLocaleStore, useSessionStore } from "@/stores/appStores";
 
 export const SleepScreen = () => {
@@ -32,11 +37,14 @@ export const SleepScreen = () => {
   const locale = localeOverride ?? (i18n.language.startsWith("en") ? "en" : "es");
   const date = todayIsoDate();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [dndSheetOpen, setDndSheetOpen] = useState(false);
   const [hours, setHours] = useState("7.5");
   const [quality, setQuality] = useState(3);
+  const [sawSunlight, setSawSunlight] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
   const [trendPoints, setTrendPoints] = useState<{ date: string; value: number }[]>([]);
-  const [baseline, setBaseline] = useState(8);
+  const [targetSleepHours, setTargetSleepHours] = useState(8);
+  const [desiredWakeTime, setDesiredWakeTime] = useState(DEFAULT_WAKE_TIME);
 
   useEffect(() => {
     if (!userId) {
@@ -44,11 +52,13 @@ export const SleepScreen = () => {
     }
     void (async () => {
       const user = await getActiveUser();
-      setBaseline(user?.targetSleepHours ?? 8);
+      setTargetSleepHours(user?.targetSleepHours ?? 8);
+      setDesiredWakeTime(user?.desiredWakeTime ?? DEFAULT_WAKE_TIME);
       const existing = await getSleepLog(userId, date);
       if (existing) {
         setHours(String(existing.hours));
         setQuality(existing.quality);
+        setSawSunlight(existing.sawSunlight);
       }
       const from = offsetIsoDate(date, -6);
       const logs = await getSleepLogsRange(userId, from, date);
@@ -56,7 +66,19 @@ export const SleepScreen = () => {
     })();
   }, [userId, date]);
 
-  const baselineHint = useMemo(() => t("baselineHint", { hours: baseline }), [t, baseline]);
+  const recommendedBedtime = useMemo(
+    () => computeRecommendedBedtime(desiredWakeTime, targetSleepHours),
+    [desiredWakeTime, targetSleepHours],
+  );
+
+  const baselineHint = useMemo(
+    () => t("baselineHint", { hours: targetSleepHours }),
+    [t, targetSleepHours],
+  );
+  const bedtimeHint = useMemo(
+    () => t("recommendedBedtimeHint", { time: recommendedBedtime }),
+    [t, recommendedBedtime],
+  );
 
   const saveSleep = async (): Promise<void> => {
     if (!userId) {
@@ -64,7 +86,7 @@ export const SleepScreen = () => {
     }
     setLoading(true);
     const parsedHours = Number(hours);
-    await upsertSleepLog(userId, date, parsedHours, quality);
+    await upsertSleepLog(userId, date, parsedHours, quality, sawSunlight);
     await computeAndPersistRecoveryIndex(userId, date, locale);
     const from = offsetIsoDate(date, -6);
     const logs = await getSleepLogsRange(userId, from, date);
@@ -82,14 +104,43 @@ export const SleepScreen = () => {
       await computeAndPersistRecoveryIndex(userId, date, locale);
       setHours(String(copied.hours));
       setQuality(copied.quality);
+      setSawSunlight(copied.sawSunlight);
     }
   };
+
+  const handleSetAlarm = async (kind: "bedtime" | "wake"): Promise<void> => {
+    const time = kind === "bedtime" ? recommendedBedtime : desiredWakeTime;
+    const { hour, minute } = parseTimeParts(time);
+    const label = kind === "bedtime" ? t("setBedtimeAlarm") : t("setWakeAlarm");
+    const opened = await openSetAlarmIntent(hour, minute, label);
+    if (opened) {
+      return;
+    }
+
+    const title = label;
+    const body =
+      kind === "bedtime"
+        ? t("alarmFallbackBedtimeBody")
+        : t("alarmFallbackWakeBody");
+    await syncSleepReminderFallback(kind, time, title, body);
+    try {
+      await updateNotificationPrefs({
+        [`${kind}_reminder_enabled`]: true,
+        [`${kind}_reminder_time`]: time,
+      } as Parameters<typeof updateNotificationPrefs>[0]);
+    } catch {
+      // Offline — local notification still scheduled when available
+    }
+  };
+
+  const showDndButton = isAlarmIntentAvailable();
 
   return (
     <>
       <ScreenScroll>
         <Stack>
           <Text muted>{baselineHint}</Text>
+          <Text muted>{bedtimeHint}</Text>
           <Button label={t("logToday")} testID="sleep-log-today" onPress={() => setSheetOpen(true)} fullWidth />
           <Button
             label={t("sameAsYesterday", { ns: "common" })}
@@ -97,6 +148,26 @@ export const SleepScreen = () => {
             onPress={() => void handleSameAsYesterday()}
             fullWidth
           />
+          <Button
+            label={t("setBedtimeAlarm")}
+            variant="secondary"
+            onPress={() => void handleSetAlarm("bedtime")}
+            fullWidth
+          />
+          <Button
+            label={t("setWakeAlarm")}
+            variant="secondary"
+            onPress={() => void handleSetAlarm("wake")}
+            fullWidth
+          />
+          {showDndButton ? (
+            <Button
+              label={t("openDndSettings")}
+              variant="ghost"
+              onPress={() => setDndSheetOpen(true)}
+              fullWidth
+            />
+          ) : null}
           <Card>
             <TrendMini
               title={t("trendTitle")}
@@ -111,11 +182,23 @@ export const SleepScreen = () => {
         <SleepLogForm
           hours={hours}
           quality={quality}
+          sawSunlight={sawSunlight}
           onHoursChange={setHours}
           onQualityChange={setQuality}
+          onSawSunlightChange={setSawSunlight}
           onSubmit={() => void saveSleep()}
           loading={loading}
         />
+      </Sheet>
+      <Sheet title={t("dndSheetTitle")} visible={dndSheetOpen} onClose={() => setDndSheetOpen(false)}>
+        <Stack>
+          <Text muted>{t("dndSheetBody")}</Text>
+          <Button
+            label={t("openDndSettings")}
+            onPress={() => void openDndSettingsIntent()}
+            fullWidth
+          />
+        </Stack>
       </Sheet>
     </>
   );

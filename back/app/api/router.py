@@ -1,10 +1,11 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
+import re
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,11 +26,24 @@ from app.modules.auth.service import AuthService
 from app.modules.coach.rate_limit import check_auth_rate, check_coach_rate, check_verify_rate
 from app.modules.coach.service import CoachCapError, coach_service
 from app.modules.logs.sync_service import apply_push, pull_changes
-from app.modules.notifications.scheduler import process_due_notifications, schedule_checkin_reminder
+from app.modules.notifications.scheduler import (
+    process_due_notifications,
+    schedule_bedtime_reminder,
+    schedule_checkin_reminder,
+    schedule_wake_reminder,
+)
 from app.modules.recovery.recompute import ensure_active_ruleset, load_ruleset_json
 from app.shared.errors import AppError
 
 router = APIRouter(prefix="/api/v1")
+
+TIME_PATTERN = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
+def _validate_hhmm(value: str) -> str:
+    if not re.match(TIME_PATTERN, value):
+        raise ValueError("Time must be HH:MM in 24h format")
+    return value
 
 
 class RegisterRequest(BaseModel):
@@ -54,6 +68,7 @@ class ProfileResponse(BaseModel):
     goal: str
     training_days_per_week: int
     target_sleep_hours: float
+    desired_wake_time: str | None = None
     locale: str
     country: str
 
@@ -62,8 +77,16 @@ class ProfileUpdateRequest(BaseModel):
     goal: str | None = None
     training_days_per_week: int | None = Field(default=None, ge=0, le=7)
     target_sleep_hours: float | None = Field(default=None, ge=3, le=14)
+    desired_wake_time: str | None = None
     locale: str | None = None
     country: str | None = None
+
+    @field_validator("desired_wake_time")
+    @classmethod
+    def validate_desired_wake_time(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        return _validate_hhmm(value)
 
 
 class SyncPushRequest(BaseModel):
@@ -77,6 +100,11 @@ class NotificationPrefsResponse(BaseModel):
     checkin_reminder_enabled: bool
     checkin_reminder_time: str
     band_alerts_enabled: bool
+    bedtime_reminder_enabled: bool
+    bedtime_reminder_time: str | None = None
+    wake_reminder_enabled: bool
+    wake_reminder_time: str | None = None
+    night_mode_auto_enabled: bool
     timezone: str
 
 
@@ -84,8 +112,20 @@ class NotificationPrefsUpdate(BaseModel):
     checkin_reminder_enabled: bool | None = None
     checkin_reminder_time: str | None = None
     band_alerts_enabled: bool | None = None
+    bedtime_reminder_enabled: bool | None = None
+    bedtime_reminder_time: str | None = None
+    wake_reminder_enabled: bool | None = None
+    wake_reminder_time: str | None = None
+    night_mode_auto_enabled: bool | None = None
     timezone: str | None = None
     expo_token: str | None = None
+
+    @field_validator("checkin_reminder_time", "bedtime_reminder_time", "wake_reminder_time")
+    @classmethod
+    def validate_reminder_times(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        return _validate_hhmm(value)
 
 
 GOAL_TO_API = {
@@ -101,8 +141,32 @@ def profile_response(row: UserProfile) -> ProfileResponse:
         goal=GOAL_TO_API.get(row.goal, "performance"),
         training_days_per_week=row.training_days_per_week,
         target_sleep_hours=float(row.target_sleep_hours),
+        desired_wake_time=row.desired_wake_time.strftime("%H:%M") if row.desired_wake_time else None,
         locale=row.locale.value,
         country=row.country,
+    )
+
+
+def _time_to_str(value: time | None) -> str | None:
+    return value.strftime("%H:%M") if value else None
+
+
+def _parse_time(value: str) -> time:
+    hour, minute = value.split(":")
+    return datetime.strptime(f"{hour}:{minute}", "%H:%M").time()
+
+
+def notification_prefs_response(prefs: NotificationPreferences) -> NotificationPrefsResponse:
+    return NotificationPrefsResponse(
+        checkin_reminder_enabled=prefs.checkin_reminder_enabled,
+        checkin_reminder_time=prefs.checkin_reminder_time.strftime("%H:%M"),
+        band_alerts_enabled=prefs.band_alerts_enabled,
+        bedtime_reminder_enabled=prefs.bedtime_reminder_enabled,
+        bedtime_reminder_time=_time_to_str(prefs.bedtime_reminder_time),
+        wake_reminder_enabled=prefs.wake_reminder_enabled,
+        wake_reminder_time=_time_to_str(prefs.wake_reminder_time),
+        night_mode_auto_enabled=prefs.night_mode_auto_enabled,
+        timezone=prefs.timezone,
     )
 
 
@@ -219,6 +283,8 @@ async def update_profile(
         profile.training_days_per_week = body.training_days_per_week
     if body.target_sleep_hours is not None:
         profile.target_sleep_hours = Decimal(str(body.target_sleep_hours))
+    if body.desired_wake_time is not None:
+        profile.desired_wake_time = _parse_time(body.desired_wake_time)
     if body.locale is not None:
         profile.locale = LocaleCode(body.locale)
     if body.country is not None:
@@ -310,12 +376,7 @@ async def get_notification_prefs(
     prefs = await session.get(NotificationPreferences, user_id)
     if prefs is None:
         raise HTTPException(status_code=404, detail="Preferences not found")
-    return NotificationPrefsResponse(
-        checkin_reminder_enabled=prefs.checkin_reminder_enabled,
-        checkin_reminder_time=prefs.checkin_reminder_time.strftime("%H:%M"),
-        band_alerts_enabled=prefs.band_alerts_enabled,
-        timezone=prefs.timezone,
-    )
+    return notification_prefs_response(prefs)
 
 
 @router.put("/notifications/preferences")
@@ -330,10 +391,19 @@ async def update_notification_prefs(
     if body.checkin_reminder_enabled is not None:
         prefs.checkin_reminder_enabled = body.checkin_reminder_enabled
     if body.checkin_reminder_time is not None:
-        hour, minute = body.checkin_reminder_time.split(":")
-        prefs.checkin_reminder_time = datetime.strptime(f"{hour}:{minute}", "%H:%M").time()
+        prefs.checkin_reminder_time = _parse_time(body.checkin_reminder_time)
     if body.band_alerts_enabled is not None:
         prefs.band_alerts_enabled = body.band_alerts_enabled
+    if body.bedtime_reminder_enabled is not None:
+        prefs.bedtime_reminder_enabled = body.bedtime_reminder_enabled
+    if body.bedtime_reminder_time is not None:
+        prefs.bedtime_reminder_time = _parse_time(body.bedtime_reminder_time)
+    if body.wake_reminder_enabled is not None:
+        prefs.wake_reminder_enabled = body.wake_reminder_enabled
+    if body.wake_reminder_time is not None:
+        prefs.wake_reminder_time = _parse_time(body.wake_reminder_time)
+    if body.night_mode_auto_enabled is not None:
+        prefs.night_mode_auto_enabled = body.night_mode_auto_enabled
     if body.timezone is not None:
         prefs.timezone = body.timezone
     prefs.updated_at = datetime.now(UTC)
@@ -343,14 +413,13 @@ async def update_notification_prefs(
         )
     if prefs.checkin_reminder_enabled:
         await schedule_checkin_reminder(session, user_id, prefs)
+    if prefs.bedtime_reminder_enabled and prefs.bedtime_reminder_time is not None:
+        await schedule_bedtime_reminder(session, user_id, prefs)
+    if prefs.wake_reminder_enabled and prefs.wake_reminder_time is not None:
+        await schedule_wake_reminder(session, user_id, prefs)
     await session.commit()
     await session.refresh(prefs)
-    return NotificationPrefsResponse(
-        checkin_reminder_enabled=prefs.checkin_reminder_enabled,
-        checkin_reminder_time=prefs.checkin_reminder_time.strftime("%H:%M"),
-        band_alerts_enabled=prefs.band_alerts_enabled,
-        timezone=prefs.timezone,
-    )
+    return notification_prefs_response(prefs)
 
 
 @router.post("/internal/run-reminders")

@@ -1,45 +1,58 @@
 # Backend Security Audit Report
 
-**Date:** 2026-08-04  
-**Scope:** Uncommitted / Slice 2 backend delivery (Alembic, notifications scheduler, router wiring, logging, config)  
-**Method:** Static code review + attack-surface mapping  
-**Gate:** **BLOCK RELEASE** — 2 Critical, 2 High findings open
+**Date:** 2026-08-11 (sleep module extension addendum)  
+**Scope:** Sleep module backend delta — `0002_sleep_module` migration, profile wake time, `saw_sunlight` sync, notification prefs API, bedtime/wake scheduler  
+**Method:** Static code review (OWASP API Top 10 focus: input validation, sync payload, notification abuse)  
+**Gate:** **BLOCK RELEASE** — 0 Critical, 1 High open (BSEC-001 residual); sleep delta adds 4 Medium findings
 
 ---
 
 ## Executive summary
 
-The notification scheduler and Alembic migration are structurally sound (parameterized SQL, user-scoped authenticated routes). **Release is blocked** due to authentication failures on the OTP flow and an unprotected internal endpoint that exfiltrates push tokens for all users.
+Sleep module schema and sync changes are **structurally sound** (parameterized SQL, JWT-scoped routes, no new IDOR surfaces). Prior Critical auth findings (BSEC-002, BSEC-003) are **remediated** in current code. **Release remains blocked** on BSEC-001 (High): internal cron still returns raw Expo push tokens in the HTTP response body.
+
+Sleep module adds **four Medium** findings: weak time/timezone validation (500 on bad input), untyped `saw_sunlight` in sync, and notification queue flooding via repeated pref updates without deduplication.
+
+## Regression status (prior findings)
+
+| ID | Prior severity | Status | Notes |
+| --- | --- | --- | --- |
+| BSEC-001 | High | **Open (partial fix)** | `X-Cron-Secret` enforced outside `development`; response still includes `deliveries[].to` expo tokens |
+| BSEC-002 | Critical | **Remediated** | `dev_code` gated to `environment == "development"` |
+| BSEC-003 | Critical | **Remediated** | `dev_verification_code` accepted only in `development` |
+| BSEC-004 | High | **Remediated** | `check_verify_rate` + max 5 attempts per code record |
 
 ---
 
 ## Findings
 
-### BSEC-001 — Unauthenticated internal cron endpoint (High)
+### BSEC-001 — Internal cron returns push tokens in HTTP body (High)
 
 **OWASP API:** API5:2023 Broken Function Level Authorization  
 **ASVS:** V4.1.3, V13.1.1  
-**Location:** `back/app/api/router.py:347-350`
+**Location:** `back/app/api/router.py:402-413`, `back/app/modules/notifications/scheduler.py:156-212`
 
-**Evidence:** `POST /api/v1/internal/run-reminders` has no `Depends(current_user_id)`, no `cron_secret` header check, and no IP allowlist. `cron_secret` exists in `config.py` but is never referenced.
+**Evidence:** `POST /api/v1/internal/run-reminders` now requires `X-Cron-Secret` outside `development` (partial fix). Response still returns `{ "deliveries": [{ "to": "<expo_push_token>", ... }] }` built in `process_due_notifications`.
 
-**Impact:** Any anonymous caller can:
-1. Process all due notifications and mark them sent (notification DoS / missed reminders for users)
-2. Receive `{ "deliveries": [{ "to": "<expo_push_token>", "data": { "user_id": "..." } }] }` — **mass harvest of push tokens and user UUIDs**
+**Impact:** Any holder of `CRON_SECRET` (or any caller in `development`) receives **all due users' Expo push tokens and UUIDs** in one response. Secret leak, log capture, or SSRF on cron caller → mass device targeting.
 
 **PoC:**
 ```bash
 curl -s -X POST http://localhost:8000/api/v1/internal/run-reminders \
-  -H "Content-Type: application/json"
-# 200 + deliveries array with expo tokens for all users with due jobs
+  -H "X-Cron-Secret: $CRON_SECRET"
+# 200 + deliveries[] with expo tokens for every due job
 ```
 
-**Fix (Agent 14):** Require `X-Cron-Secret: <CRON_SECRET>` (constant-time compare); return 404 when secret unset in production; do not return raw push tokens to HTTP caller — send to Expo server-side.  
-**Retest:** Unauthenticated request → 401/403; wrong secret → 403.
+**Fix (Agent 14):** POST push to Expo server-side inside `process_due_notifications`; HTTP response returns counts only (`processed`, `delivery_count`). Use `hmac.compare_digest` for secret.  
+**Retest:** Response body contains no `to` token fields; wrong/missing secret → 401.
 
 ---
 
-### BSEC-002 — OTP codes returned in register/login API response (Critical)
+### BSEC-002 — OTP codes returned in register/login API response (Critical) — REMEDIATED
+
+**Status:** Fixed in current `router.py` — `dev_code` only when `environment == "development"`.
+
+### BSEC-002 (original) — OTP codes returned in register/login API response (Critical)
 
 **OWASP API:** API2:2023 Broken Authentication  
 **ASVS:** V2.8.1, V2.2.1  
@@ -62,7 +75,11 @@ curl -s -X POST http://localhost:8000/api/v1/auth/login \
 
 ---
 
-### BSEC-003 — Static backdoor OTP accepted in all environments (Critical)
+### BSEC-003 — Static backdoor OTP accepted in all environments (Critical) — REMEDIATED
+
+**Status:** Fixed in `auth/service.py` — dev code branch gated to `environment == "development"`.
+
+### BSEC-003 (original) — Static backdoor OTP accepted in all environments (Critical)
 
 **OWASP Top 10:** A07:2021 Identification and Authentication Failures  
 **OWASP API:** API2:2023 Broken Authentication  
@@ -86,7 +103,11 @@ The `dev_verification_code` default (`123456`) is honored in **production** veri
 
 ---
 
-### BSEC-004 — No rate limit on OTP verify endpoint (High)
+### BSEC-004 — No rate limit on OTP verify endpoint (High) — REMEDIATED
+
+**Status:** Fixed — `check_verify_rate` on `/auth/verify` plus `record.attempts >= 5` lockout in `auth/service.py`.
+
+### BSEC-004 (original) — No rate limit on OTP verify endpoint (High)
 
 **OWASP API:** API4:2023 Unrestricted Resource Consumption / API6:2023 Unrestricted Access to Sensitive Business Flows  
 **ASVS:** V2.2.1  
@@ -211,9 +232,117 @@ The `dev_verification_code` default (`123456`) is honored in **production** veri
 
 ---
 
+---
+
+## Sleep module findings (2026-08-11)
+
+### BSEC-013 — Unvalidated time strings on profile and notification prefs (Medium)
+
+**OWASP API:** API8:2023 Security Misconfiguration  
+**ASVS:** V5.1.1  
+**Location:** `back/app/api/router.py:131-133`, `248-272`, `359-399`
+
+**Evidence:** `_parse_time` uses naive `value.split(":")` + `strptime` with no try/except or Pydantic constraint. Invalid values (`"25:00"`, `"abc"`, `""`, `"12:30:45"`) raise `ValueError` → unhandled 500.
+
+**Impact:** Input fuzzing yields 500 errors; in `development` FastAPI may expose stack traces. Affects `desired_wake_time`, `checkin_reminder_time`, `bedtime_reminder_time`, `wake_reminder_time`.
+
+**PoC:**
+```bash
+curl -s -X PUT http://localhost:8000/api/v1/profile \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"desired_wake_time":"99:99"}'
+# 500 Internal Server Error (expected: 422)
+```
+
+**Fix (Agent 14):** Pydantic `field_validator` with regex `^([01]\d|2[0-3]):[0-5]\d$`; centralize parsing; map parse errors to 422.  
+**Retest:** Malformed time → 422 with structured error; valid `"07:30"` → 200.
+
+---
+
+### BSEC-014 — Unvalidated IANA timezone in notification preferences (Medium)
+
+**OWASP API:** API8:2023 Security Misconfiguration  
+**ASVS:** V5.1.1  
+**Location:** `back/app/api/router.py:384-385`, `back/app/modules/notifications/scheduler.py:22-33`
+
+**Evidence:** `timezone` accepted as arbitrary string and passed to `ZoneInfo(timezone)` when scheduling. Invalid values (`"Not/A_Timezone"`, `"../../etc"`) raise `ZoneInfoNotFoundError` during pref update scheduling path.
+
+**Impact:** 500 on pref update when reminders enabled; invalid timezone persisted if scheduling skipped; reminder logic fails for affected user.
+
+**PoC:**
+```bash
+curl -s -X PUT http://localhost:8000/api/v1/notifications/preferences \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"timezone":"Invalid/Zone","bedtime_reminder_enabled":true,"bedtime_reminder_time":"22:00"}'
+# 500 when schedule_bedtime_reminder calls ZoneInfo
+```
+
+**Fix (Agent 14):** Validate against `zoneinfo.available_timezones()` (or allowlist); reject unknown zones with 422 before DB write.  
+**Retest:** Invalid timezone → 422; `"America/Bogota"` → 200.
+
+---
+
+### BSEC-015 — Untyped `saw_sunlight` in sync push payload (Medium)
+
+**OWASP API:** API8:2023 Security Misconfiguration  
+**ASVS:** V5.1.2, V13.2.1  
+**Location:** `back/app/api/router.py:76-80`, `back/app/modules/logs/sync_service.py:27-54`
+
+**Evidence:** `SyncPushRequest.sleep_logs` is `list[dict[str, Any]]`. `upsert_sleep` passes `record.get("saw_sunlight")` directly to SQLAlchemy Boolean column with no `bool | None` coercion or rejection.
+
+**Impact:** Non-boolean values (`"yes"`, `1`, `{}`, large strings) cause DB/driver errors → 500 on sync; potential inconsistent storage if driver coerces unexpectedly. No SQLi (parameterized insert).
+
+**PoC:**
+```bash
+curl -s -X POST http://localhost:8000/api/v1/sync/push \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"sleep_logs":[{"client_id":"550e8400-e29b-41d4-a716-446655440000","date":"2026-08-10","hours":7.5,"quality":4,"saw_sunlight":"not-a-bool","updated_at":"2026-08-10T08:00:00Z"}]}'
+# 500 (expected: 422)
+```
+
+**Fix (Agent 14):** Replace loose dict with typed `SleepLogPushItem` Pydantic model: `saw_sunlight: bool | None = None`; validate before upsert.  
+**Retest:** Invalid type → 422; `true`/`false`/`null` → 200.
+
+---
+
+### BSEC-016 — Notification queue flooding on repeated pref updates (Medium)
+
+**OWASP API:** API4:2023 Unrestricted Resource Consumption  
+**ASVS:** V11.1.4  
+**Location:** `back/app/api/router.py:391-396`, `back/app/modules/notifications/scheduler.py:36-103`
+
+**Evidence:** Each `PUT /notifications/preferences` inserts new `ScheduledNotification` rows for enabled reminder kinds **without** canceling or deduplicating existing pending rows of the same `kind`. Contrast: `schedule_band_alert_if_needed` checks for existing unsent jobs (lines 135-144).
+
+**Impact:** Authenticated user can rapidly PUT prefs to accumulate thousands of pending jobs. When cron runs (`process_due_notifications`), all due rows are processed globally — duplicate pushes to the attacker, inflated DB/cron work, delayed processing for other users.
+
+**PoC:**
+```bash
+for i in $(seq 1 500); do
+  curl -s -X PUT http://localhost:8000/api/v1/notifications/preferences \
+    -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -d '{"bedtime_reminder_enabled":true,"bedtime_reminder_time":"22:00"}' >/dev/null
+done
+# 500+ pending bedtime_reminder rows for one user
+```
+
+**Fix (Agent 14):** Before `schedule_*`, delete or upsert pending rows per `(user_id, kind)` where `sent_at IS NULL`; add rate limit on pref updates (e.g. 10/min per user).  
+**Retest:** Repeated PUTs maintain ≤1 pending row per kind; cron `processed` count stable.
+
+---
+
+### BSEC-017 — Migration `0002_sleep_module` (Informational — Pass)
+
+**Location:** `back/alembic/versions/0002_sleep_module.py`
+
+**Evidence:** Additive nullable/boolean columns with safe server defaults; reversible downgrade. No secrets, no dynamic SQL.
+
+**Impact:** None identified.
+
+---
+
 ## SQL injection assessment
 
-**Pass (static).** All reviewed queries use SQLAlchemy Core/ORM with bound parameters. Alembic migration uses static DDL. No f-string SQL or user input concatenation found.
+**Pass (static).** All reviewed queries use SQLAlchemy Core/ORM with bound parameters. Alembic migrations use static DDL. No f-string SQL or user input concatenation found.
 
 ## IDOR assessment (authenticated routes)
 

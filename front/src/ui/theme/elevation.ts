@@ -25,4 +25,4 @@ const darkElevation: Record<ElevationLevel, ElevationStyle> = {
 };
 
 export const getElevation = (scheme: ColorScheme, level: ElevationLevel): ElevationStyle =>
-  scheme === "dark" ? darkElevation[level] : lightElevation[level];
+  scheme === "light" ? lightElevation[level] : darkElevation[level];

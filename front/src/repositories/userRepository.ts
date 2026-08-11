@@ -10,6 +10,7 @@ import {
   DEFAULT_SLEEP_HOURS,
   DEFAULT_THEME,
   DEFAULT_TRAINING_DAYS,
+  DEFAULT_WAKE_TIME,
   type LocalUser,
   type UserGoal,
 } from "@/domain/types";
@@ -21,6 +22,8 @@ type UserRow = {
   goal: UserGoal;
   training_days_per_week: number;
   target_sleep_hours: number;
+  desired_wake_time: string | null;
+  night_mode_auto_enabled: number;
   locale: "es" | "en";
   theme_override: "system" | "light" | "dark";
   onboarding_complete: number;
@@ -36,6 +39,8 @@ const mapUser = (row: UserRow): LocalUser => ({
   goal: row.goal,
   trainingDaysPerWeek: row.training_days_per_week,
   targetSleepHours: row.target_sleep_hours,
+  desiredWakeTime: row.desired_wake_time,
+  nightModeAutoEnabled: (row.night_mode_auto_enabled ?? 1) !== 0,
   locale: row.locale,
   themeOverride: row.theme_override,
   onboardingComplete: row.onboarding_complete === 1,
@@ -53,9 +58,21 @@ export const createLocalUser = async (identifier: string): Promise<LocalUser> =>
   await db.runAsync(
     `INSERT INTO users (
       id, client_id, identifier, goal, training_days_per_week, target_sleep_hours,
+      desired_wake_time, night_mode_auto_enabled,
       locale, theme_override, onboarding_complete, consent_granted_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 'es', ?, 0, NULL, ?, ?);`,
-    [id, clientId, identifier, DEFAULT_GOAL, DEFAULT_TRAINING_DAYS, DEFAULT_SLEEP_HOURS, DEFAULT_THEME, now, now],
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'es', ?, 0, NULL, ?, ?);`,
+    [
+      id,
+      clientId,
+      identifier,
+      DEFAULT_GOAL,
+      DEFAULT_TRAINING_DAYS,
+      DEFAULT_SLEEP_HOURS,
+      DEFAULT_WAKE_TIME,
+      DEFAULT_THEME,
+      now,
+      now,
+    ],
   );
 
   const row = await db.getFirstAsync<UserRow>("SELECT * FROM users WHERE id = ?;", [id]);
@@ -81,6 +98,8 @@ export const updateUserProfile = async (
       | "goal"
       | "trainingDaysPerWeek"
       | "targetSleepHours"
+      | "desiredWakeTime"
+      | "nightModeAutoEnabled"
       | "locale"
       | "themeOverride"
       | "onboardingComplete"
@@ -98,6 +117,16 @@ export const updateUserProfile = async (
     goal: patch.goal ?? current.goal,
     training_days_per_week: patch.trainingDaysPerWeek ?? current.training_days_per_week,
     target_sleep_hours: patch.targetSleepHours ?? current.target_sleep_hours,
+    desired_wake_time:
+      patch.desiredWakeTime === undefined
+        ? current.desired_wake_time
+        : patch.desiredWakeTime,
+    night_mode_auto_enabled:
+      patch.nightModeAutoEnabled === undefined
+        ? current.night_mode_auto_enabled
+        : patch.nightModeAutoEnabled
+          ? 1
+          : 0,
     locale: patch.locale ?? current.locale,
     theme_override: patch.themeOverride ?? current.theme_override,
     onboarding_complete:
@@ -113,6 +142,7 @@ export const updateUserProfile = async (
   await db.runAsync(
     `UPDATE users SET
       goal = ?, training_days_per_week = ?, target_sleep_hours = ?,
+      desired_wake_time = ?, night_mode_auto_enabled = ?,
       locale = ?, theme_override = ?, onboarding_complete = ?,
       consent_granted_at = ?, updated_at = ?
     WHERE id = ?;`,
@@ -120,6 +150,8 @@ export const updateUserProfile = async (
       next.goal,
       next.training_days_per_week,
       next.target_sleep_hours,
+      next.desired_wake_time,
+      next.night_mode_auto_enabled,
       next.locale,
       next.theme_override,
       next.onboarding_complete,

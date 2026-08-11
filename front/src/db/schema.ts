@@ -3,7 +3,7 @@
  * Structured for future WatermelonDB migration — table/column names mirror back-schema.md.
  */
 export const DB_NAME = "not_name_fit.db";
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const MIGRATION_V1_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -87,6 +87,12 @@ export const MIGRATION_V1_STATEMENTS = [
     key TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL
   );`,
+] as const;
+
+export const MIGRATION_V2_STATEMENTS = [
+  `ALTER TABLE users ADD COLUMN desired_wake_time TEXT;`,
+  `ALTER TABLE users ADD COLUMN night_mode_auto_enabled INTEGER NOT NULL DEFAULT 1;`,
+  `ALTER TABLE sleep_logs ADD COLUMN saw_sunlight INTEGER;`,
 ] as const;
 
 // Must exist before any migration-version check runs, so it is created

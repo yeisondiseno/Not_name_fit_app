@@ -3,7 +3,17 @@
   "logToday": "Registrar sueño de hoy",
   "hoursLabel": "Horas dormidas",
   "qualityLabel": "Calidad (1–5)",
+  "sunlightQuestion": "¿Recibiste luz solar hoy?",
   "trendTitle": "Tendencia (7 días)",
   "emptyTrend": "Registra sueño para ver tu tendencia",
-  "baselineHint": "Objetivo: {{hours}} h"
+  "baselineHint": "Objetivo: {{hours}} h",
+  "recommendedBedtimeHint": "Hora de acostarte sugerida: {{time}}",
+  "setBedtimeAlarm": "Configurar alarma de dormir",
+  "setWakeAlarm": "Configurar alarma de despertar",
+  "alarmFallbackScheduled": "Recordatorio programado — confirma la alarma en el reloj si está disponible",
+  "alarmFallbackBedtimeBody": "Es hora de empezar tu rutina de sueño.",
+  "alarmFallbackWakeBody": "Buenos días — abre la app para revisar tu recuperación.",
+  "dndSheetTitle": "Silenciar notificaciones",
+  "dndSheetBody": "Concede acceso para silenciar notificaciones durante tu rutina de sueño. Tú controlas cuándo activarlo.",
+  "openDndSettings": "Abrir ajustes de No molestar"
 }

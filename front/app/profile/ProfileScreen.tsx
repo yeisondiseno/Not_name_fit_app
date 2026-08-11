@@ -52,11 +52,13 @@ export const ProfileScreen = () => {
   const [goal, setGoal] = useState<UserGoal>("performance");
   const [trainingDays, setTrainingDays] = useState(4);
   const [sleepHours, setSleepHours] = useState(8);
+  const [wakeTime, setWakeTime] = useState("07:00");
   const [locale, setLocale] = useState<AppLocale>("es");
   const [theme, setTheme] = useState<"system" | "light" | "dark">("dark");
   const [reminderEnabled, setReminderEnabled] = useState(true);
   const [reminderTime, setReminderTime] = useState("20:00");
   const [bandAlerts, setBandAlerts] = useState(true);
+  const [nightModeAuto, setNightModeAuto] = useState(true);
   const [loading, setLoading] = useState(false);
   const [createdAt, setCreatedAt] = useState<string | null>(null);
 
@@ -69,14 +71,17 @@ export const ProfileScreen = () => {
       setGoal(user.goal);
       setTrainingDays(user.trainingDaysPerWeek);
       setSleepHours(user.targetSleepHours);
+      setWakeTime(user.desiredWakeTime ?? "07:00");
       setLocale(user.locale);
       setTheme(user.themeOverride);
+      setNightModeAuto(user.nightModeAutoEnabled);
       setCreatedAt(user.createdAt);
       try {
         const prefs = await fetchNotificationPrefs();
         setReminderEnabled(prefs.checkin_reminder_enabled);
         setReminderTime(prefs.checkin_reminder_time);
         setBandAlerts(prefs.band_alerts_enabled);
+        setNightModeAuto(prefs.night_mode_auto_enabled);
       } catch {
         // Offline — keep defaults
       }
@@ -92,6 +97,8 @@ export const ProfileScreen = () => {
       goal,
       trainingDaysPerWeek: trainingDays,
       targetSleepHours: sleepHours,
+      desiredWakeTime: wakeTime,
+      nightModeAutoEnabled: nightModeAuto,
       locale,
       themeOverride: theme,
     });
@@ -103,12 +110,14 @@ export const ProfileScreen = () => {
         goal: GOAL_TO_REMOTE[goal],
         training_days_per_week: trainingDays,
         target_sleep_hours: sleepHours,
+        desired_wake_time: wakeTime,
         locale,
       });
       await updateNotificationPrefs({
         checkin_reminder_enabled: reminderEnabled,
         checkin_reminder_time: reminderTime,
         band_alerts_enabled: bandAlerts,
+        night_mode_auto_enabled: nightModeAuto,
       });
       await runFullSync();
     } catch {
@@ -162,6 +171,11 @@ export const ProfileScreen = () => {
               max={10}
               value={sleepHours}
               onChange={setSleepHours}
+            />
+            <TextField
+              label={t("wakeTimeSection")}
+              value={wakeTime}
+              onChangeText={setWakeTime}
             />
           </Stack>
         </Card>
@@ -228,6 +242,23 @@ export const ProfileScreen = () => {
                 ) : undefined
               }
               onPress={() => setBandAlerts((value) => !value)}
+              fullWidth
+            />
+            <Button
+              label={t("nightModeAuto")}
+              variant={nightModeAuto ? "primary" : "secondary"}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: nightModeAuto }}
+              icon={
+                nightModeAuto ? (
+                  <Icon
+                    icon={AppIcons.check}
+                    size={16}
+                    color={uiTheme.colors.onPrimary}
+                  />
+                ) : undefined
+              }
+              onPress={() => setNightModeAuto((value) => !value)}
               fullWidth
             />
           </Stack>

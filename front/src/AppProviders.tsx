@@ -12,6 +12,7 @@ import "@/i18n";
 import { setAppLocale } from "@/i18n";
 import { useAppFonts } from "@/ui/theme/fonts";
 import { ThemeProvider } from "@/ui/theme/ThemeProvider";
+import { useNightModeActive } from "@/hooks/useNightModeActive";
 import { useLocaleStore, useThemeStore } from "@/stores/appStores";
 import { queryClient } from "@/queryClient";
 
@@ -30,6 +31,7 @@ const FontGate = ({ children }: Readonly<{ children: ReactNode }>) => {
   const themeOverride = useThemeStore((state) => state.themeOverride);
   const setThemeOverride = useThemeStore((state) => state.setThemeOverride);
   const localeOverride = useLocaleStore((state) => state.localeOverride);
+  const nightModeActive = useNightModeActive();
 
   useEffect(() => {
     if (localeOverride) {
@@ -50,6 +52,7 @@ const FontGate = ({ children }: Readonly<{ children: ReactNode }>) => {
     <ThemeProvider
       fonts={families}
       themeOverride={themeOverride}
+      nightModeActive={nightModeActive}
       onThemeOverrideChange={setThemeOverride}
     >
       {children}

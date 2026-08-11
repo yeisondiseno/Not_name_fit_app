@@ -124,7 +124,8 @@
       "Bash(nohup python3 -m http.server 4502)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://127.0.0.1:4502/components/general/BandPill/BandPill.html)",
       "Bash(cd *)",
-      "Bash(node .ds-sync/package-capture.mjs --out ./ds-bundle)"
+      "Bash(node .ds-sync/package-capture.mjs --out ./ds-bundle)",
+      "WebSearch"
     ]
   }
 }

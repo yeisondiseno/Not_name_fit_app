@@ -9,6 +9,8 @@ export type LocalUser = {
   goal: UserGoal;
   trainingDaysPerWeek: number;
   targetSleepHours: number;
+  desiredWakeTime: string | null;
+  nightModeAutoEnabled: boolean;
   locale: "es" | "en";
   themeOverride: "system" | "light" | "dark";
   onboardingComplete: boolean;
@@ -24,6 +26,7 @@ export type SleepLog = {
   date: string;
   hours: number;
   quality: number;
+  sawSunlight: boolean | null;
   updatedAt: string;
   deletedAt: string | null;
 };
@@ -77,5 +80,6 @@ export type LocalRecoveryScore = {
 
 export const DEFAULT_TRAINING_DAYS = 4;
 export const DEFAULT_SLEEP_HOURS = 8;
+export const DEFAULT_WAKE_TIME = "07:00";
 export const DEFAULT_GOAL: UserGoal = "performance";
 export const DEFAULT_THEME: LocalUser["themeOverride"] = "dark";

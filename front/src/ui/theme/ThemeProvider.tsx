@@ -4,10 +4,12 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useColorScheme } from "react-native";
 
 // Utils
-import { darkColors, lightColors, type ColorScheme, type SemanticColors } from "./colors";
+import { darkColors, lightColors, nightColors, type ColorScheme, type SemanticColors } from "./colors";
 import { getElevation, type ElevationLevel } from "./elevation";
 import { buildTypography, type FontFamilies, type TypographyScale } from "./typography";
 import { layout, radius, spacing, zIndex } from "./spacing";
+
+export type ThemeOverride = "system" | "light" | "dark";
 
 // Types (module-local)
 export type Theme = {
@@ -23,8 +25,8 @@ export type Theme = {
 
 type ThemeContextValue = {
   theme: Theme;
-  themeOverride: ColorScheme | "system";
-  setThemeOverride: (value: ColorScheme | "system") => void;
+  themeOverride: ThemeOverride;
+  setThemeOverride: (value: ThemeOverride) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -32,22 +34,26 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 type ThemeProviderProps = Readonly<{
   children: ReactNode;
   fonts: FontFamilies;
-  themeOverride: ColorScheme | "system";
-  onThemeOverrideChange: (value: ColorScheme | "system") => void;
+  themeOverride: ThemeOverride;
+  nightModeActive?: boolean;
+  onThemeOverrideChange: (value: ThemeOverride) => void;
 }>;
 
 export const ThemeProvider = ({
   children,
   fonts,
   themeOverride,
+  nightModeActive = false,
   onThemeOverrideChange,
 }: ThemeProviderProps) => {
   const systemScheme = useColorScheme();
-  const scheme: ColorScheme =
+  const baseScheme: ColorScheme =
     themeOverride === "system" ? (systemScheme === "dark" ? "dark" : "light") : themeOverride;
+  const scheme: ColorScheme = nightModeActive ? "night" : baseScheme;
 
   const theme = useMemo((): Theme => {
-    const colors = scheme === "dark" ? darkColors : lightColors;
+    const colors =
+      scheme === "night" ? nightColors : scheme === "dark" ? darkColors : lightColors;
     return {
       scheme,
       colors,

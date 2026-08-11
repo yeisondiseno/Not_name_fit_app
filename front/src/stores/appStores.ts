@@ -3,7 +3,8 @@ import { create } from "zustand";
 
 // Types
 import type { AppLocale } from "@/i18n";
-import type { ColorScheme } from "@/ui/theme/colors";
+
+export type ThemeOverride = "system" | "light" | "dark";
 
 type LocaleState = {
   localeOverride: AppLocale | null;
@@ -16,8 +17,8 @@ export const useLocaleStore = create<LocaleState>((set) => ({
 }));
 
 type ThemeState = {
-  themeOverride: ColorScheme | "system";
-  setThemeOverride: (value: ColorScheme | "system") => void;
+  themeOverride: ThemeOverride;
+  setThemeOverride: (value: ThemeOverride) => void;
 };
 
 export const useThemeStore = create<ThemeState>((set) => ({

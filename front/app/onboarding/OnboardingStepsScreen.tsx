@@ -10,12 +10,14 @@ import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Slider } from "@/ui/Slider";
 import { Stack } from "@/ui/layout/Stack";
 import { Text } from "@/ui/Text";
+import { TextField } from "@/ui/TextField";
 
 // Utils
 import {
   DEFAULT_GOAL,
   DEFAULT_SLEEP_HOURS,
   DEFAULT_TRAINING_DAYS,
+  DEFAULT_WAKE_TIME,
   type UserGoal,
 } from "@/domain/types";
 import { updateRemoteProfile } from "@/api/profileApi";
@@ -37,6 +39,7 @@ export const OnboardingStepsScreen = () => {
   const [goal, setGoal] = useState<UserGoal>(DEFAULT_GOAL);
   const [trainingDays, setTrainingDays] = useState(DEFAULT_TRAINING_DAYS);
   const [sleepHours, setSleepHours] = useState(DEFAULT_SLEEP_HOURS);
+  const [wakeTime, setWakeTime] = useState(DEFAULT_WAKE_TIME);
   const [loading, setLoading] = useState(false);
 
   const goalOptions = [
@@ -54,6 +57,7 @@ export const OnboardingStepsScreen = () => {
       goal: skipped ? DEFAULT_GOAL : goal,
       trainingDaysPerWeek: skipped ? DEFAULT_TRAINING_DAYS : trainingDays,
       targetSleepHours: skipped ? DEFAULT_SLEEP_HOURS : sleepHours,
+      desiredWakeTime: skipped ? DEFAULT_WAKE_TIME : wakeTime,
       onboardingComplete: true,
     });
     try {
@@ -61,6 +65,7 @@ export const OnboardingStepsScreen = () => {
         goal: GOAL_MAP[skipped ? DEFAULT_GOAL : goal],
         training_days_per_week: skipped ? DEFAULT_TRAINING_DAYS : trainingDays,
         target_sleep_hours: skipped ? DEFAULT_SLEEP_HOURS : sleepHours,
+        desired_wake_time: skipped ? DEFAULT_WAKE_TIME : wakeTime,
       });
       await runFullSync();
     } catch {
@@ -75,7 +80,7 @@ export const OnboardingStepsScreen = () => {
   };
 
   const handleNext = (): void => {
-    if (step < 2) {
+    if (step < 3) {
       setStep((value) => value + 1);
       return;
     }
@@ -110,8 +115,18 @@ export const OnboardingStepsScreen = () => {
             onChange={setSleepHours}
           />
         ) : null}
+        {step === 3 ? (
+          <>
+            <TextField
+              label={t("wakeTimeLabel")}
+              value={wakeTime}
+              onChangeText={setWakeTime}
+              placeholder={t("wakeTimeHint")}
+            />
+          </>
+        ) : null}
         <Button
-          label={step === 2 ? t("finish") : t("continue", { ns: "common" })}
+          label={step === 3 ? t("finish") : t("continue", { ns: "common" })}
           onPress={handleNext}
           loading={loading}
           fullWidth

@@ -173,6 +173,7 @@ class UserProfile(Base):
     )
     training_days_per_week: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=3)
     target_sleep_hours: Mapped[Decimal] = mapped_column(Numeric(3, 1), nullable=False, default=Decimal("7.0"))
+    desired_wake_time: Mapped[time | None] = mapped_column(Time, nullable=True)
     country: Mapped[str] = mapped_column(Text, nullable=False, default="CO")
     locale: Mapped[LocaleCode] = mapped_column(
         Enum(LocaleCode, name="locale_code"), nullable=False, default=LocaleCode.es
@@ -191,6 +192,7 @@ class SleepLog(Base):
     date: Mapped[date] = mapped_column(Date, nullable=False)
     hours: Mapped[Decimal] = mapped_column(Numeric(3, 1), nullable=False)
     quality: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    saw_sunlight: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     server_updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
@@ -329,6 +331,11 @@ class NotificationPreferences(Base):
     checkin_reminder_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     checkin_reminder_time: Mapped[time] = mapped_column(Time, nullable=False, default=time(20, 0))
     band_alerts_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    bedtime_reminder_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    bedtime_reminder_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+    wake_reminder_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    wake_reminder_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+    night_mode_auto_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     timezone: Mapped[str] = mapped_column(Text, nullable=False, default="America/Bogota")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
 

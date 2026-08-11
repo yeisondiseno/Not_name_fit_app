@@ -14,11 +14,23 @@
 | FK cascades on delete | **Pass** | User delete cascades to child tables |
 | pgcrypto extension | **Pass** | `gen_random_uuid()` for PKs |
 
-## Schema — notification tables (new in scope)
+## Migration review — `0002_sleep_module` (sleep extension)
+
+| Check | Status | Detail |
+| ----- | ------ | ------ |
+| Secrets in migration | **Pass** | Static DDL only |
+| Destructive ops | **Pass** | Additive columns only; downgrade drops columns |
+| Data integrity | **Pass** | Booleans use `server_default`; nullable time columns safe for existing rows |
+| New columns | **Pass** | `user_profiles.desired_wake_time`, `sleep_logs.saw_sunlight`, notification pref fields |
+| RLS | **N/A (unchanged fail)** | Still no RLS on affected tables |
+
+## Schema — notification tables (updated)
 
 | Table | Sensitivity | App access pattern |
 | ----- | ----------- | ------------------ |
-| `notification_preferences` | Medium | User-scoped GET/PUT |
+| `notification_preferences` | Medium | User-scoped GET/PUT; new bedtime/wake/night_mode columns |
+| `sleep_logs` | Medium | User-scoped sync; new `saw_sunlight` boolean (nullable) |
+| `user_profiles` | Medium | User-scoped profile; new `desired_wake_time` |
 | `push_tokens` | **High** | User registers token; **bulk read via internal job** |
 | `scheduled_notifications` | Medium | Written by scheduler; read by internal job globally |
 

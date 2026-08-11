@@ -5,6 +5,7 @@ export type RemoteProfile = {
   goal: string;
   training_days_per_week: number;
   target_sleep_hours: number;
+  desired_wake_time: string | null;
   locale: string;
   country: string;
 };
@@ -23,6 +24,11 @@ export type NotificationPrefs = {
   checkin_reminder_enabled: boolean;
   checkin_reminder_time: string;
   band_alerts_enabled: boolean;
+  bedtime_reminder_enabled: boolean;
+  bedtime_reminder_time: string | null;
+  wake_reminder_enabled: boolean;
+  wake_reminder_time: string | null;
+  night_mode_auto_enabled: boolean;
   timezone: string;
 };
 

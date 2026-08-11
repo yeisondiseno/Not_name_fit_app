@@ -99,3 +99,10 @@ Lineicons integration is **safe to ship from a security standpoint**. SVG render
 | Low | 2 | Track |
 
 **Verdict: RELEASE NOT BLOCKED** for Lineicons integration.
+
+---
+
+## Related audit (2026-08-11)
+
+Sleep module frontend extension reviewed separately: [`sleep-module-audit-report.md`](sleep-module-audit-report.md).  
+Findings SEC-FE-015–018. **Verdict: RELEASE NOT BLOCKED** (no Critical/High).

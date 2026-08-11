@@ -58,6 +58,7 @@ export const collectPushPayload = async (userId: string) => {
       date: row.date,
       hours: row.hours,
       quality: row.quality,
+      saw_sunlight: row.sawSunlight,
       updated_at: row.updatedAt,
       deleted_at: row.deletedAt,
     })),
@@ -92,6 +93,16 @@ export const collectPushPayload = async (userId: string) => {
 
 type PullRecord = Record<string, unknown>;
 
+const parseSawSunlight = (value: unknown): number | null => {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (typeof value === "boolean") {
+    return value ? 1 : 0;
+  }
+  return null;
+};
+
 export const applyPullPayload = async (userId: string, payload: Record<string, unknown>): Promise<void> => {
   const db = await getDatabase();
 
@@ -104,11 +115,23 @@ export const applyPullPayload = async (userId: string, payload: Record<string, u
       );
       continue;
     }
+    const incomingUpdatedAt = str(record.updated_at);
+    const existing = await db.getFirstAsync<{ updated_at: string }>(
+      "SELECT updated_at FROM sleep_logs WHERE user_id = ? AND date = ? AND deleted_at IS NULL;",
+      [userId, str(record.date)],
+    );
+    if (existing && existing.updated_at > incomingUpdatedAt) {
+      continue;
+    }
     await db.runAsync(
-      `INSERT INTO sleep_logs (id, user_id, client_id, date, hours, quality, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+      `INSERT INTO sleep_logs (id, user_id, client_id, date, hours, quality, saw_sunlight, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
        ON CONFLICT(user_id, date) DO UPDATE SET
-         hours = excluded.hours, quality = excluded.quality, updated_at = excluded.updated_at, client_id = excluded.client_id;`,
+         hours = excluded.hours,
+         quality = excluded.quality,
+         saw_sunlight = excluded.saw_sunlight,
+         updated_at = excluded.updated_at,
+         client_id = excluded.client_id;`,
       [
         `${str(record.client_id)}-sleep`,
         userId,
@@ -116,7 +139,8 @@ export const applyPullPayload = async (userId: string, payload: Record<string, u
         str(record.date),
         num(record.hours),
         num(record.quality),
-        str(record.updated_at),
+        parseSawSunlight(record.saw_sunlight),
+        incomingUpdatedAt,
       ],
     );
   }

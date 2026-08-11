@@ -3,7 +3,17 @@
   "logToday": "Log today's sleep",
   "hoursLabel": "Hours slept",
   "qualityLabel": "Quality (1–5)",
+  "sunlightQuestion": "Did you get sunlight today?",
   "trendTitle": "Trend (7 days)",
   "emptyTrend": "Log sleep to see your trend",
-  "baselineHint": "Target: {{hours}} h"
+  "baselineHint": "Target: {{hours}} h",
+  "recommendedBedtimeHint": "Suggested bedtime: {{time}}",
+  "setBedtimeAlarm": "Set bedtime alarm",
+  "setWakeAlarm": "Set wake alarm",
+  "alarmFallbackScheduled": "Reminder scheduled — confirm the alarm in Clock when available",
+  "alarmFallbackBedtimeBody": "Time to start your wind-down routine.",
+  "alarmFallbackWakeBody": "Good morning — open the app to check your recovery.",
+  "dndSheetTitle": "Silence notifications",
+  "dndSheetBody": "Grant access to silence notifications during your wind-down. You stay in control of when it turns on.",
+  "openDndSettings": "Open Do Not Disturb settings"
 }

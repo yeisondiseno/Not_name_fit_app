@@ -1,5 +1,5 @@
 // Types (module-local)
-export type ColorScheme = "light" | "dark";
+export type ColorScheme = "light" | "dark" | "night";
 
 export type SemanticColors = {
   background: string;
@@ -101,6 +101,41 @@ export const darkColors: SemanticColors = {
   border: "#243038",
   borderStrong: "#2E3A42",
   focusRing: "#4CE0ED",
+};
+
+/** Warm, reduced-blue palette for the bedtime wind-down window. */
+export const nightColors: SemanticColors = {
+  background: "#14100E",
+  backgroundMuted: "#1A1512",
+  card: "#211A16",
+  foreground: "#F0E6DC",
+  foregroundMuted: "#C4B5A5",
+  foregroundFaint: "#8A7A6C",
+  primary: "#E8A87C",
+  primaryPressed: "#D4956A",
+  onPrimary: "#1A1008",
+  primaryOnSurface: "#E8A87C",
+  secondary: "#C9956B",
+  secondaryPressed: "#B8845C",
+  onSecondary: "#1A1008",
+  secondaryOnSurface: "#C9956B",
+  tertiary: "#A8846A",
+  tertiaryPressed: "#96755E",
+  onTertiary: "#1A1008",
+  tertiaryOnSurface: "#A8846A",
+  bandGreen: "#6BA888",
+  onBandGreen: "#0A1812",
+  bandRed: "#D4886E",
+  onBandRed: "#1A0A06",
+  bandYellow: "#D4A855",
+  onBandYellow: "#1A1400",
+  success: "#6BA888",
+  warning: "#D4A855",
+  danger: "#E08070",
+  info: "#8AAED4",
+  border: "#2E241E",
+  borderStrong: "#3A2E26",
+  focusRing: "#E8A87C",
 };
 
 export const bandColorKey = {
