@@ -62,13 +62,27 @@ export const Button = ({
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator color={variant === "primary" ? theme.colors.onPrimary : theme.colors.primary} />
+        <ActivityIndicator
+          color={
+            variant === "primary"
+              ? theme.colors.onPrimary
+              : variant === "secondary"
+                ? theme.colors.secondaryOnSurface
+                : theme.colors.primaryOnSurface
+          }
+        />
       ) : (
         <>
           {icon}
           <Text
             variant="label"
-            style={variant === "primary" ? styles.onPrimaryText : styles.primaryText}
+            style={
+              variant === "primary"
+                ? styles.onPrimaryText
+                : variant === "secondary"
+                  ? styles.secondaryText
+                  : styles.primaryText
+            }
           >
             {label}
           </Text>
@@ -94,11 +108,12 @@ const makeStyles = (theme: Theme) =>
     secondary: {
       backgroundColor: theme.colors.backgroundMuted,
       borderWidth: 1,
-      borderColor: theme.colors.border,
+      borderColor: theme.colors.secondaryOnSurface,
     },
     ghost: { backgroundColor: "transparent" },
     pressed: { opacity: 0.88 },
     disabled: { opacity: 0.5 },
     onPrimaryText: { color: theme.colors.onPrimary },
-    primaryText: { color: theme.colors.primary },
+    secondaryText: { color: theme.colors.secondaryOnSurface },
+    primaryText: { color: theme.colors.primaryOnSurface },
   });

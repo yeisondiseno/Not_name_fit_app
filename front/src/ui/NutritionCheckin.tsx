@@ -87,7 +87,7 @@ const makeStyles = (theme: Theme) =>
       justifyContent: "center",
     },
     chipActive: {
-      borderColor: theme.colors.primary,
+      borderColor: theme.colors.secondaryOnSurface,
       backgroundColor: theme.colors.backgroundMuted,
     },
   });

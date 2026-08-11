@@ -83,6 +83,8 @@ Anchored to the research (§4, §6), PRD §5, and `app-flow.md` §1.
 
 Colors live as **semantic tokens** in `front/src/ui/theme/colors.ts` (typed TS, consumed via `useTheme()`), with **key-identical light and dark maps**. Dark mode is **first-class** (users log at night). Components never hardcode hex.
 
+**Brand palette:** triadic harmony — **cyan** `#4CE0ED` (primary) · **magenta** `#ED4CE0` (secondary) · **lime** `#E0ED4C` (tertiary). Energetic yet wellbeing-safe; distinct from the recovery-index bands (§4.1).
+
 ### 4.1 The recovery-index band system (product-critical)
 
 The single most important color decision. The index maps to three bands, each carrying a decision:
@@ -95,38 +97,60 @@ The single most important color decision. The index maps to three bands, each ca
 
 - **Never rely on hue alone.** Every band pairs **color + icon + text label** (≈8% of men have red/green deficiency; the whole product hinges on these three states).
 - Keep `bandGreen` ≠ `success` and `bandRed` ≠ `danger`, both visually and semantically. "Rest" must never look like "error".
+- **Brand colors ≠ band colors.** Never tint the logo or chrome with a band color. `tertiary` (lime) ≠ `bandYellow` — different semantic roles.
 - Band fills behind text must meet AA contrast against their `onBand*` foreground.
 
-### 4.2 Semantic token proposal (starting values — reconcile against WCAG before locking)
+### 4.1.1 Brand palette & 60-30-10 rule
 
-**Brand primary is a calm teal — it is NOT the same as the green band.**
+Apply the **60-30-10** proportion across brand-colored UI (neutrals carry a subtle primary cyan tint for cohesion):
 
-| Token             | Light     | Dark      | Purpose                                               |
-| ----------------- | --------- | --------- | ----------------------------------------------------- |
-| `background`      | `#FFFFFF` | `#0F1417` | Screen canvas (dark ≠ pure black → avoid OLED smear)  |
-| `backgroundMuted` | `#F4F6F8` | `#161C21` | Secondary surface                                     |
-| `card`            | `#FFFFFF` | `#1A2127` | Cards (dark card **lighter** than canvas → elevation) |
-| `foreground`      | `#111827` | `#ECEFF2` | Primary text                                          |
-| `foregroundMuted` | `#5B6472` | `#A7B0B8` | Secondary text                                        |
-| `foregroundFaint` | `#9AA3AF` | `#6C767E` | Hints, meta                                           |
-| `primary`         | `#0E7C86` | `#3AB5BF` | Brand — calm teal (trust + recovery)                  |
-| `primaryPressed`  | `#0A616A` | `#2C9AA3` | Pressed state                                         |
-| `onPrimary`       | `#FFFFFF` | `#04211F` | Text/icon on primary                                  |
-| `bandGreen`       | `#2E9E6B` | `#4CB98A` | "Push hard today"                                     |
-| `onBandGreen`     | `#FFFFFF` | `#04211A` | Text on green band                                    |
-| `bandYellow`      | `#D9A400` | `#E7BE3A` | "Moderate / listen to your body"                      |
-| `onBandYellow`    | `#3A2E00` | `#241C00` | Text on yellow band                                   |
-| `bandRed`         | `#C4553B` | `#E07A62` | "Rest today" — warm terracotta (reassuring)           |
-| `onBandRed`       | `#FFFFFF` | `#2A0F08` | Text on red band                                      |
-| `success`         | `#2E9E6B` | `#4CB98A` | Real success feedback (distinct role from bands)      |
-| `warning`         | `#D9A400` | `#E7BE3A` | Real warning feedback                                 |
-| `danger`          | `#DC2626` | `#F87171` | **Destructive/errors ONLY** — never the rest band     |
-| `info`            | `#2563EB` | `#60A5FA` | Informational                                         |
-| `border`          | `#E5E8EC` | `#2A333B` | Hairlines                                             |
-| `borderStrong`    | `#CBD2DA` | `#3A454E` | Stronger separators                                   |
-| `focusRing`       | `#0E7C86` | `#3AB5BF` | Focus indicator (≥ 3:1)                               |
+| Share | Token | Role in UI |
+| ----- | ----- | ---------- |
+| **60%** | `primary` | Main CTAs, active tabs, slider thumb, trend bars, user chat bubbles, focus ring, pillar shortcut icons, **subtle cyan tint in neutrals** (`backgroundMuted`, `border`) |
+| **30%** | `secondary` | Secondary buttons (border + text), Coach CTA, segmented-control selection, assistant chat bubble border, nutrition chip active state |
+| **10%** | `tertiary` | One accent per screen max — latest trend bar, coach messages-remaining meta, sparing highlights |
 
-> These are a **starting proposal, not locked.** Agent 03 must produce a full WCAG report (§4.3) in both themes with **no FAIL** before values ship.
+Use `*OnSurface` tokens for text/icons on light `background`/`card` (darker derivatives of the same hue, WCAG ≥ 4.5:1). Use base `primary`/`secondary`/`tertiary` for fills; use `onPrimary`/`onSecondary`/`onTertiary` for text on those fills.
+
+### 4.2 Semantic token map (locked — WCAG validation in §4.3)
+
+**Brand primary is vibrant cyan — it is NOT the same as the green band.**
+
+| Token                  | Light     | Dark      | Purpose                                               |
+| ---------------------- | --------- | --------- | ----------------------------------------------------- |
+| `background`           | `#FFFFFF` | `#0F1417` | Screen canvas (dark ≠ pure black → avoid OLED smear)  |
+| `backgroundMuted`      | `#F0FCFD` | `#141A1E` | Secondary surface (primary cyan tint)                 |
+| `card`                 | `#FFFFFF` | `#1A2127` | Cards (dark card **lighter** than canvas → elevation) |
+| `foreground`           | `#111827` | `#ECEFF2` | Primary text                                          |
+| `foregroundMuted`      | `#5B6472` | `#A7B0B8` | Secondary text                                        |
+| `foregroundFaint`      | `#9AA3AF` | `#6C767E` | Hints, meta                                           |
+| `primary`              | `#4CE0ED` | `#4CE0ED` | Brand cyan — CTAs, active chrome                      |
+| `primaryPressed`       | `#3BC4D0` | `#3BC4D0` | Pressed state                                         |
+| `onPrimary`            | `#04211F` | `#04211F` | Text/icon on primary fill                             |
+| `primaryOnSurface`     | `#087880` | `#4CE0ED` | Primary hue on light/dark surfaces                    |
+| `secondary`            | `#ED4CE0` | `#D945D4` | Brand magenta — supporting accents                    |
+| `secondaryPressed`     | `#D43BC8` | `#C038BE` | Pressed state                                         |
+| `onSecondary`          | `#2A0428` | `#2A0428` | Text/icon on secondary fill                           |
+| `secondaryOnSurface`   | `#B832A8` | `#ED4CE0` | Secondary hue on surfaces                             |
+| `tertiary`             | `#E0ED4C` | `#CAD643` | Brand lime — sparing highlights                       |
+| `tertiaryPressed`      | `#C8D43B` | `#B5C03A` | Pressed state                                         |
+| `onTertiary`           | `#2A2E04` | `#2A2E04` | Text/icon on tertiary fill                            |
+| `tertiaryOnSurface`    | `#6B7514` | `#E0ED4C` | Tertiary hue on surfaces                              |
+| `bandGreen`            | `#2E9E6B` | `#4CB98A` | "Push hard today"                                     |
+| `onBandGreen`          | `#FFFFFF` | `#04211A` | Text on green band                                    |
+| `bandYellow`           | `#D9A400` | `#E7BE3A` | "Moderate / listen to your body"                      |
+| `onBandYellow`         | `#3A2E00` | `#241C00` | Text on yellow band                                   |
+| `bandRed`              | `#C4553B` | `#E07A62` | "Rest today" — warm terracotta (reassuring)           |
+| `onBandRed`            | `#FFFFFF` | `#2A0F08` | Text on red band                                      |
+| `success`              | `#2E9E6B` | `#4CB98A` | Real success feedback (distinct role from bands)      |
+| `warning`              | `#D9A400` | `#E7BE3A` | Real warning feedback                                 |
+| `danger`               | `#DC2626` | `#F87171` | **Destructive/errors ONLY** — never the rest band     |
+| `info`                 | `#2563EB` | `#60A5FA` | Informational                                         |
+| `border`               | `#E0F7FA` | `#243038` | Hairlines (primary cyan tint in light)                |
+| `borderStrong`         | `#C8EFF4` | `#2E3A42` | Stronger separators                                   |
+| `focusRing`            | `#4CE0ED` | `#4CE0ED` | Focus indicator (≥ 3:1)                               |
+
+> Palette hex values are **locked**. Agent 03 must still produce a full WCAG report (§4.3) in both themes with **no FAIL** before release.
 
 ### 4.3 Accessibility validation (non-negotiable)
 
@@ -137,8 +161,8 @@ The single most important color decision. The index maps to three bands, each ca
 | UI elements / icons / focus ring | 3:1       | WCAG AA (SC 1.4.11) |
 | Aspirational body text           | 7:1       | WCAG AAA            |
 
-- Validate **every real pair** in light AND dark: `foreground/background`, `foregroundMuted/card`, `onPrimary/primary`, each `onBand*/band*`, `danger/background`, `focusRing/surface`, `border/adjacent`.
-- Simulate **protanopia, deuteranopia, tritanopia**: confirm the three bands stay distinguishable **with their icons/labels** even with hue removed. In trend charts, distinguish series by **shape/label, not hue**.
+- Validate **every real pair** in light AND dark: `foreground/background`, `foregroundMuted/card`, `onPrimary/primary`, `onSecondary/secondary`, `onTertiary/tertiary`, each `*OnSurface/background|card`, each `onBand*/band*`, `danger/background`, `focusRing/surface`, `border/adjacent`.
+- Simulate **protanopia, deuteranopia, tritanopia**: confirm the three bands stay distinguishable **with their icons/labels** even with hue removed; confirm `tertiary` ≠ `bandGreen` when both appear (trend + band pill). In trend charts, distinguish series by **shape/label, not hue**.
 
 ### 4.4 Dark mode (designed, not auto-inverted)
 
@@ -417,7 +441,7 @@ front/src/ui/
 ## 16. Open decisions (resolve in implementation / beta)
 
 1. **Final product name & wordmark** (Agent 01, Phase 0 — top priority; unlocks Agent 02 and the wordmark slot).
-2. **Final color hex values** — pending the Agent 03 WCAG report (light + dark, no FAIL) and colorblind simulation.
+2. ~~**Final color hex values**~~ — **Resolved:** triadic palette `#4CE0ED` / `#ED4CE0` / `#E0ED4C` with 60-30-10 usage (§4.1.1). Pending: formal Agent 03 WCAG report (light + dark, no FAIL) and colorblind simulation before release.
 3. **Font family lock** — Plus Jakarta Sans + Inter vs. a single family; confirm cold-start bundle impact on mid-range Android.
 4. **"Today" as a tab vs. a landing screen without a tab** — validate in usability testing which better reinforces the check-in habit.
 5. **Passwordless vs. password** at registration — confirm with the verification provider.

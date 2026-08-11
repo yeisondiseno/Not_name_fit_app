@@ -33,7 +33,8 @@ export const MainTabs = () => {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.colors.primary,
+        tabBarActiveTintColor:
+          theme.scheme === "light" ? theme.colors.primaryOnSurface : theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.foregroundMuted,
         tabBarStyle: {
           backgroundColor: theme.colors.card,

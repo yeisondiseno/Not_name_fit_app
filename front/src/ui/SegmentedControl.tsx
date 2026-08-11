@@ -64,7 +64,11 @@ const makeStyles = (theme: Theme) =>
       borderRadius: theme.radius.sm,
       paddingHorizontal: theme.spacing.sm,
     },
-    selected: { backgroundColor: theme.colors.card },
+    selected: {
+      backgroundColor: theme.colors.card,
+      borderWidth: 1,
+      borderColor: theme.colors.secondary,
+    },
     text: { color: theme.colors.foregroundMuted },
-    selectedText: { color: theme.colors.foreground },
+    selectedText: { color: theme.colors.secondaryOnSurface },
   });

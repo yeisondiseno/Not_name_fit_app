@@ -212,7 +212,7 @@ const makeStyles = (theme: Theme) =>
       alignSelf: "flex-start",
       backgroundColor: theme.colors.backgroundMuted,
       borderWidth: 1,
-      borderColor: theme.colors.border,
+      borderColor: theme.colors.secondary,
     },
     userText: { color: theme.colors.onPrimary },
     assistantText: { color: theme.colors.foreground },

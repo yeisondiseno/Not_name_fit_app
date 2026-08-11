@@ -35,11 +35,18 @@ export const TrendMini = ({ title, points, emptyMessage, maxValue = 100 }: Trend
     <View style={styles.wrap}>
       <Text variant="h3">{title}</Text>
       <View style={styles.chart}>
-        {points.map((point) => {
+        {points.map((point, index) => {
           const heightPct = Math.max(8, (point.value / maxValue) * 100);
+          const isLatest = index === points.length - 1;
           return (
             <View key={point.date} style={styles.barWrap} accessibilityLabel={`${point.date}: ${point.value}`}>
-              <View style={[styles.bar, { height: `${heightPct}%` }]} />
+              <View
+                style={[
+                  styles.bar,
+                  isLatest ? styles.barAccent : styles.barDefault,
+                  { height: `${heightPct}%` },
+                ]}
+              />
               <Text variant="micro" muted>
                 {point.label ?? point.date.slice(-2)}
               </Text>
@@ -71,6 +78,7 @@ const makeStyles = (theme: Theme) =>
       width: "100%",
       minHeight: 4,
       borderRadius: theme.radius.sm,
-      backgroundColor: theme.colors.primary,
     },
+    barDefault: { backgroundColor: theme.colors.primary },
+    barAccent: { backgroundColor: theme.colors.tertiary },
   });

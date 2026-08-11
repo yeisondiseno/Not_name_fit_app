@@ -130,7 +130,13 @@ export const TodayScreen = () => {
         disabled={isOffline}
         fullWidth
       />
-      <Text variant="meta" muted>
+      <Text
+        variant="meta"
+        muted={isOffline || coachRemaining === null}
+        style={
+          !isOffline && coachRemaining !== null ? styles.coachMetaHighlight : undefined
+        }
+      >
         {isOffline
           ? t("coachOffline")
           : coachRemaining !== null
@@ -152,4 +158,5 @@ export const TodayScreen = () => {
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     sectionTitle: { marginBottom: theme.spacing.md },
+    coachMetaHighlight: { color: theme.colors.tertiaryOnSurface },
   });

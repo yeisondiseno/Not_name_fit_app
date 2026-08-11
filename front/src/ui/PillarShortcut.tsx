@@ -28,7 +28,7 @@ export const PillarShortcut = ({ icon, label, onPress }: PillarShortcutProps) =>
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
     >
-      <Icon icon={icon} size={28} color={theme.colors.primary} />
+      <Icon icon={icon} size={28} color={theme.colors.primaryOnSurface} />
       <Text variant="label">{label}</Text>
     </Pressable>
   );

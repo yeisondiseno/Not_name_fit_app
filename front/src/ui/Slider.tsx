@@ -28,13 +28,18 @@ export const Slider = ({ label, value, min, max, onChange }: SliderProps) => {
       <View style={styles.row}>
         {steps.map((step) => {
           const active = step <= value;
+          const isCurrent = step === value;
           return (
             <Pressable
               key={step}
               accessibilityRole="adjustable"
               accessibilityLabel={`${label} ${step}`}
               onPress={() => onChange(step)}
-              style={[styles.dot, active ? styles.dotActive : null]}
+              style={[
+                styles.dot,
+                active && !isCurrent ? styles.dotFilled : null,
+                isCurrent ? styles.dotCurrent : null,
+              ]}
             />
           );
         })}
@@ -58,7 +63,11 @@ const makeStyles = (theme: Theme) =>
       borderColor: theme.colors.borderStrong,
       backgroundColor: theme.colors.backgroundMuted,
     },
-    dotActive: {
+    dotFilled: {
+      backgroundColor: theme.colors.secondary,
+      borderColor: theme.colors.secondary,
+    },
+    dotCurrent: {
       backgroundColor: theme.colors.primary,
       borderColor: theme.colors.primary,
     },
