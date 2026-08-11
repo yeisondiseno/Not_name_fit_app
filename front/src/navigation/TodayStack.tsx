@@ -17,6 +17,7 @@ import { ProfileScreen } from "@/app/profile/ProfileScreen";
 import { TodayScreen } from "@/app/today/TodayScreen";
 
 // Utils
+import { getCompactHeaderOptions } from "@/navigation/headerOptions";
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
 // Types
@@ -30,18 +31,17 @@ export const TodayStack = () => {
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={getCompactHeaderOptions(theme)}>
       <Stack.Screen
         name="TodayHome"
         component={TodayScreen}
         options={({ navigation }) => ({
           title: t("title"),
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerTintColor: theme.colors.foreground,
           headerRight: () => (
             <Pressable
               accessibilityLabel={t("profileA11y")}
               onPress={() => navigation.navigate("Profile")}
+              hitSlop={8}
               style={styles.avatar}
             >
               <Icon icon={AppIcons.profile} size={22} color={theme.colors.foreground} />
@@ -63,8 +63,8 @@ export const TodayStack = () => {
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     avatar: {
-      minWidth: theme.layout.touchTarget,
-      minHeight: theme.layout.touchTarget,
+      width: 36,
+      height: 36,
       alignItems: "center",
       justifyContent: "center",
     },

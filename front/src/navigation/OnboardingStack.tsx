@@ -9,6 +9,7 @@ import { VerifyScreen } from "@/app/onboarding/VerifyScreen";
 import { WelcomeScreen } from "@/app/onboarding/WelcomeScreen";
 
 // Utils
+import { getCompactHeaderOptions } from "@/navigation/headerOptions";
 import { useTheme } from "@/ui/theme/ThemeProvider";
 
 // Types
@@ -22,8 +23,7 @@ export const OnboardingStack = () => {
   return (
     <Stack.Navigator
       screenOptions={{
-        headerStyle: { backgroundColor: theme.colors.background },
-        headerTintColor: theme.colors.foreground,
+        ...getCompactHeaderOptions(theme),
         contentStyle: { backgroundColor: theme.colors.background },
       }}
     >

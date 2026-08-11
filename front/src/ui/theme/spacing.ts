@@ -20,6 +20,7 @@ export const radius = {
 export const layout = {
   screenPaddingH: 16,
   tabBarHeight: 56,
+  headerContentHeight: 44,
   touchTarget: 44,
   contentMaxWidth: 640,
 } as const;

@@ -25,7 +25,7 @@ import type { RootStackParamList } from "@/navigation/types";
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const BootSplash = () => (
-  <ScreenScroll>
+  <ScreenScroll safeAreaEdges={["top", "left", "right"]}>
     <Skeleton height={32} width="60%" />
     <Skeleton height={120} />
   </ScreenScroll>

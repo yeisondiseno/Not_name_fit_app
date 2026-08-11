@@ -3,7 +3,7 @@ import { useMemo, type ReactNode } from "react";
 // React Native
 import { ScrollView, StyleSheet, View, type ScrollViewProps } from "react-native";
 // Libraries
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 
 // Utils
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
@@ -12,12 +12,15 @@ type ScreenScrollProps = ScrollViewProps & {
   children: ReactNode;
   header?: ReactNode;
   footerInset?: number;
+  /** Screens with a nav header should omit top — default excludes top safe area. */
+  safeAreaEdges?: Edge[];
 };
 
 export const ScreenScroll = ({
   children,
   header,
   footerInset = 0,
+  safeAreaEdges = ["left", "right"],
   contentContainerStyle,
   ...rest
 }: ScreenScrollProps) => {
@@ -29,7 +32,7 @@ export const ScreenScroll = ({
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={safeAreaEdges}>
       {header}
       <ScrollView
         contentContainerStyle={[styles.content, contentContainerStyle]}
@@ -53,7 +56,7 @@ const makeStyles = (theme: Theme, bottomPad: number) =>
     },
     inner: {
       paddingHorizontal: theme.layout.screenPaddingH,
-      paddingTop: theme.spacing.lg,
+      paddingTop: theme.spacing.md,
       gap: theme.spacing.lg,
       maxWidth: theme.layout.contentMaxWidth,
       alignSelf: "center",

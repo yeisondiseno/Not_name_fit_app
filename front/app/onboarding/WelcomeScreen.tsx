@@ -27,7 +27,7 @@ export const WelcomeScreen = () => {
     useNavigation<NativeStackNavigationProp<OnboardingStackParamList, "Welcome">>();
 
   return (
-    <ScreenScroll>
+    <ScreenScroll safeAreaEdges={["top", "left", "right"]}>
       <View style={styles.hero}>
         <Text variant="display">{t("welcomeTitle")}</Text>
         <Text muted style={styles.subtitle}>

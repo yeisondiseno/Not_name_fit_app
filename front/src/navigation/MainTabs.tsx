@@ -16,6 +16,7 @@ import { AppIcons } from "@/ui/icons";
 import { TodayStack } from "@/navigation/TodayStack";
 
 // Utils
+import { getCompactHeaderOptions } from "@/navigation/headerOptions";
 import { useTheme } from "@/ui/theme/ThemeProvider";
 
 // Types
@@ -29,10 +30,13 @@ export const MainTabs = () => {
   const insets = useSafeAreaInsets();
   const tabBarBottomInset = Math.max(insets.bottom, 0);
 
+  const compactHeader = getCompactHeaderOptions(theme);
+
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
+        ...compactHeader,
         tabBarActiveTintColor:
           theme.scheme === "light" ? theme.colors.primaryOnSurface : theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.foregroundMuted,
@@ -64,8 +68,6 @@ export const MainTabs = () => {
           title: t("sleep:title"),
           tabBarButtonTestID: "tab-sleep",
           headerShown: true,
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerTintColor: theme.colors.foreground,
           tabBarIcon: ({ color, size }) => (
             <Icon icon={AppIcons.sleep} color={color} size={size} />
           ),
@@ -78,8 +80,6 @@ export const MainTabs = () => {
           title: t("exercise:title"),
           tabBarButtonTestID: "tab-exercise",
           headerShown: true,
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerTintColor: theme.colors.foreground,
           tabBarIcon: ({ color, size }) => (
             <Icon icon={AppIcons.exercise} color={color} size={size} />
           ),
@@ -92,8 +92,6 @@ export const MainTabs = () => {
           title: t("nutrition:title"),
           tabBarButtonTestID: "tab-nutrition",
           headerShown: true,
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerTintColor: theme.colors.foreground,
           tabBarIcon: ({ color, size }) => (
             <Icon icon={AppIcons.nutrition} color={color} size={size} />
           ),
