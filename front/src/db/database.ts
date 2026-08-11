@@ -2,11 +2,18 @@
 import * as SQLite from "expo-sqlite";
 
 // Constants
-import { DB_NAME, MIGRATION_V1_STATEMENTS, SCHEMA_VERSION } from "./schema";
+import {
+  DB_NAME,
+  MIGRATION_V1_STATEMENTS,
+  SCHEMA_MIGRATIONS_TABLE_STATEMENT,
+  SCHEMA_VERSION,
+} from "./schema";
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 const runMigrations = async (db: SQLite.SQLiteDatabase): Promise<void> => {
+  await db.execAsync(SCHEMA_MIGRATIONS_TABLE_STATEMENT);
+
   const row = await db.getFirstAsync<{ version: number }>(
     "SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1;",
   );

@@ -87,7 +87,10 @@ export const MIGRATION_V1_STATEMENTS = [
     key TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL
   );`,
-  `CREATE TABLE IF NOT EXISTS schema_migrations (
-    version INTEGER PRIMARY KEY NOT NULL
-  );`,
 ] as const;
+
+// Must exist before any migration-version check runs, so it is created
+// outside MIGRATION_V1_STATEMENTS rather than as part of the versioned batch.
+export const SCHEMA_MIGRATIONS_TABLE_STATEMENT = `CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY NOT NULL
+  );`;
