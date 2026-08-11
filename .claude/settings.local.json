@@ -91,7 +91,25 @@
       "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://localhost:8000/docs)",
       "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://192.168.1.5:8000/docs)",
       "Bash(time curl -s 'http://localhost:8081/index.bundle?platform=android&dev=true' -o __TRACKED_VAR__/final_bundle.js -w 'HTTP %{http_code}, size %{size_download}\\\\n')",
-      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code} in %{time_total}s\\\\n\" \"http://localhost:8081/index.bundle?platform=android&dev=true\")"
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code} in %{time_total}s\\\\n\" \"http://localhost:8081/index.bundle?platform=android&dev=true\")",
+      "Read(//dev/**)",
+      "Bash(lsmod)",
+      "Bash(java -version)",
+      "Read(//proc/**)",
+      "Bash(mkdir -p ~/Android/Sdk/cmdline-tools)",
+      "Bash(curl -fSL -o cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(unzip -q cmdline-tools.zip -d /tmp/claude-1000/-home-yeisonmontoya-Documentos-Proyects-Not-name-fit-app/49072510-c6eb-46db-9daf-1bf721be2021/scratchpad/cmdline-tools-extract)",
+      "Bash(mkdir -p ~/Android/Sdk/cmdline-tools/latest)",
+      "Bash(mv /tmp/claude-1000/-home-yeisonmontoya-Documentos-Proyects-Not-name-fit-app/49072510-c6eb-46db-9daf-1bf721be2021/scratchpad/cmdline-tools-extract/cmdline-tools/* ~/Android/Sdk/cmdline-tools/latest/)",
+      "Read(//home/yeisonmontoya/Android/Sdk/cmdline-tools/latest/**)",
+      "Bash(export ANDROID_HOME=\"$HOME/Android/Sdk\")",
+      "Read(//home/yeisonmontoya/Android/Sdk/emulator/**)",
+      "Bash(ps -p 56987 -o pid,cmd)",
+      "Bash(sudo -n dmesg)",
+      "Bash(journalctl --user -n 0)",
+      "Bash(journalctl -k --since \"-15 min\")",
+      "Bash(lsof -ti:8081)"
     ]
   }
 }
