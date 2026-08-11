@@ -1,19 +1,37 @@
-import * as Device from "expo-device";
-import * as Notifications from "expo-notifications";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 
 import { updateNotificationPrefs } from "@/api/profileApi";
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
+// Expo Go dropped remote push notification support in SDK 53. Merely importing
+// expo-notifications throws on Android in Expo Go (module-scope side effect in
+// DevicePushTokenAutoRegistration.fx.ts), so the module must never be required
+// there — a runtime guard around usage sites is not enough.
+const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
+if (!isExpoGo) {
+  void import("expo-notifications").then((Notifications) => {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+        shouldShowBanner: true,
+        shouldShowList: true,
+      }),
+    });
+  });
+}
 
 export const registerPushTokenIfPossible = async (): Promise<string | null> => {
+  if (isExpoGo) {
+    return null;
+  }
+
+  const [Device, Notifications] = await Promise.all([
+    import("expo-device"),
+    import("expo-notifications"),
+  ]);
+
   if (!Device.isDevice) {
     return null;
   }

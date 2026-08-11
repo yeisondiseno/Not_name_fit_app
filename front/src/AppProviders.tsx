@@ -1,7 +1,9 @@
 // React
 import { useEffect, type ReactNode } from "react";
+// React Native
+import { ActivityIndicator, View } from "react-native";
 // Libraries
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -11,18 +13,13 @@ import { setAppLocale } from "@/i18n";
 import { useAppFonts } from "@/ui/theme/fonts";
 import { ThemeProvider } from "@/ui/theme/ThemeProvider";
 import { useLocaleStore, useThemeStore } from "@/stores/appStores";
+import { queryClient } from "@/queryClient";
 
 // Navigation
 import { RootNavigator } from "@/navigation/RootNavigator";
 
 // Components
 import { SyncLifecycle } from "@/components/SyncLifecycle";
-import { Skeleton } from "@/ui/Skeleton";
-import { ScreenScroll } from "@/ui/layout/ScreenScroll";
-
-const queryClient = new QueryClient();
-
-export { queryClient };
 
 type AppProvidersProps = Readonly<{
   children?: ReactNode;
@@ -41,11 +38,11 @@ const FontGate = ({ children }: Readonly<{ children: ReactNode }>) => {
   }, [localeOverride]);
 
   if (!loaded) {
+    // No ThemeProvider yet at this point, so this fallback must not use themed components.
     return (
-      <ScreenScroll>
-        <Skeleton height={32} width="50%" />
-        <Skeleton height={100} />
-      </ScreenScroll>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator />
+      </View>
     );
   }
 
