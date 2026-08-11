@@ -1,6 +1,7 @@
 // Libraries
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { useTranslation } from "react-i18next";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Screens
 import { ExerciseScreen } from "@/app/exercise/ExerciseScreen";
@@ -25,6 +26,8 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 export const MainTabs = () => {
   const { t } = useTranslation(["today", "sleep", "exercise", "nutrition"]);
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const tabBarBottomInset = Math.max(insets.bottom, 0);
 
   return (
     <Tab.Navigator
@@ -35,7 +38,9 @@ export const MainTabs = () => {
         tabBarStyle: {
           backgroundColor: theme.colors.card,
           borderTopColor: theme.colors.border,
-          height: theme.layout.tabBarHeight,
+          height: theme.layout.tabBarHeight + tabBarBottomInset,
+          paddingBottom: tabBarBottomInset,
+          paddingTop: theme.spacing.xs,
         },
       }}
     >

@@ -58,7 +58,7 @@ export const darkColors: SemanticColors = {
   foreground: "#ECEFF2",
   foregroundMuted: "#A7B0B8",
   foregroundFaint: "#6C767E",
-  primary: "#3AB5BF",
+  primary: "#4CE0ED",
   primaryPressed: "#2C9AA3",
   onPrimary: "#04211F",
   bandGreen: "#4CB98A",
@@ -73,7 +73,7 @@ export const darkColors: SemanticColors = {
   info: "#60A5FA",
   border: "#2A333B",
   borderStrong: "#3A454E",
-  focusRing: "#3AB5BF",
+  focusRing: "#4CE0ED",
 };
 
 export const bandColorKey = {
