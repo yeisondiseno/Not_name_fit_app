@@ -29,6 +29,7 @@
       "supportsTablet": true
     },
     "android": {
+      "permissions": ["com.android.alarm.permission.SET_ALARM"],
       "adaptiveIcon": {
         "backgroundColor": "#E8FAFC",
         "foregroundImage": "./assets/android-icon-foreground.png",

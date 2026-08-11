@@ -1,9 +1,9 @@
 // React
 import { useEffect, useMemo, useState } from "react";
+// React Native
+import { Alert } from "react-native";
 // Libraries
 import { useTranslation } from "react-i18next";
-
-// Components
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Sheet } from "@/ui/Sheet";
@@ -17,8 +17,8 @@ import { Stack } from "@/ui/layout/Stack";
 import { offsetIsoDate, todayIsoDate } from "@/db/database";
 import { computeRecommendedBedtime, parseTimeParts } from "@/domain/sleepSchedule";
 import { DEFAULT_WAKE_TIME } from "@/domain/types";
-import { isAlarmIntentAvailable, openDndSettingsIntent, openSetAlarmIntent } from "@/notifications/alarms";
-import { syncSleepReminderFallback } from "@/notifications/sleepReminders";
+import { isAlarmIntentAvailable, openDndSettingsIntent } from "@/notifications/alarms";
+import { setSleepAlarm } from "@/notifications/setSleepAlarm";
 import { computeAndPersistRecoveryIndex } from "@/recovery/useRecoveryIndex";
 import { getActiveUser } from "@/repositories/userRepository";
 import {
@@ -42,6 +42,7 @@ export const SleepScreen = () => {
   const [quality, setQuality] = useState(3);
   const [sawSunlight, setSawSunlight] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
+  const [alarmLoading, setAlarmLoading] = useState<"bedtime" | "wake" | null>(null);
   const [trendPoints, setTrendPoints] = useState<{ date: string; value: number }[]>([]);
   const [targetSleepHours, setTargetSleepHours] = useState(8);
   const [desiredWakeTime, setDesiredWakeTime] = useState(DEFAULT_WAKE_TIME);
@@ -108,28 +109,63 @@ export const SleepScreen = () => {
     }
   };
 
+  const showAlarmResult = (kind: "bedtime" | "wake", time: string, result: Awaited<ReturnType<typeof setSleepAlarm>>): void => {
+    switch (result.status) {
+      case "clock_opened":
+        return;
+      case "reminder_scheduled":
+        Alert.alert(t("alarmFallbackTitle"), t("alarmFallbackScheduled", { time }));
+        return;
+      case "expo_go_manual":
+        Alert.alert(t("alarmExpoGoTitle"), t("alarmExpoGoBody", { time }));
+        return;
+      case "permission_denied":
+        Alert.alert(t("alarmPermissionTitle"), t("alarmPermissionBody", { time }));
+        return;
+      case "failed":
+        Alert.alert(
+          kind === "bedtime" ? t("setBedtimeAlarm") : t("setWakeAlarm"),
+          result.message,
+        );
+        return;
+      default:
+        return;
+    }
+  };
+
   const handleSetAlarm = async (kind: "bedtime" | "wake"): Promise<void> => {
     const time = kind === "bedtime" ? recommendedBedtime : desiredWakeTime;
     const { hour, minute } = parseTimeParts(time);
     const label = kind === "bedtime" ? t("setBedtimeAlarm") : t("setWakeAlarm");
-    const opened = await openSetAlarmIntent(hour, minute, label);
-    if (opened) {
-      return;
-    }
+    const fallbackBody =
+      kind === "bedtime" ? t("alarmFallbackBedtimeBody") : t("alarmFallbackWakeBody");
 
-    const title = label;
-    const body =
-      kind === "bedtime"
-        ? t("alarmFallbackBedtimeBody")
-        : t("alarmFallbackWakeBody");
-    await syncSleepReminderFallback(kind, time, title, body);
+    setAlarmLoading(kind);
     try {
-      await updateNotificationPrefs({
-        [`${kind}_reminder_enabled`]: true,
-        [`${kind}_reminder_time`]: time,
-      } as Parameters<typeof updateNotificationPrefs>[0]);
-    } catch {
-      // Offline — local notification still scheduled when available
+      const result = await setSleepAlarm({
+        kind,
+        time,
+        hour,
+        minute,
+        label,
+        fallbackTitle: label,
+        fallbackBody,
+      });
+
+      if (result.status === "reminder_scheduled") {
+        try {
+          await updateNotificationPrefs({
+            [`${kind}_reminder_enabled`]: true,
+            [`${kind}_reminder_time`]: time,
+          } as Parameters<typeof updateNotificationPrefs>[0]);
+        } catch {
+          // Offline — local notification still scheduled when available
+        }
+      }
+
+      showAlarmResult(kind, time, result);
+    } finally {
+      setAlarmLoading(null);
     }
   };
 
@@ -151,12 +187,16 @@ export const SleepScreen = () => {
           <Button
             label={t("setBedtimeAlarm")}
             variant="secondary"
+            loading={alarmLoading === "bedtime"}
+            disabled={alarmLoading !== null}
             onPress={() => void handleSetAlarm("bedtime")}
             fullWidth
           />
           <Button
             label={t("setWakeAlarm")}
             variant="secondary"
+            loading={alarmLoading === "wake"}
+            disabled={alarmLoading !== null}
             onPress={() => void handleSetAlarm("wake")}
             fullWidth
           />

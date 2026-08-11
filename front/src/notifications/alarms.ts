@@ -1,37 +1,51 @@
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { Platform } from "react-native";
+import { ActivityAction, startActivityAsync } from "expo-intent-launcher";
 
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 export const isAlarmIntentAvailable = (): boolean =>
   Platform.OS === "android" && !isExpoGo;
 
+const SET_ALARM_ACTION = "android.intent.action.SET_ALARM";
+
+export type OpenAlarmResult =
+  | { ok: true }
+  | { ok: false; reason: "unavailable" | "invalid_time" | "no_handler" | "error"; message?: string };
+
 export const openSetAlarmIntent = async (
   hour: number,
   minute: number,
   label: string,
-): Promise<boolean> => {
+): Promise<OpenAlarmResult> => {
   if (!isAlarmIntentAvailable()) {
-    return false;
+    return { ok: false, reason: "unavailable" };
   }
   if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
-    return false;
+    return { ok: false, reason: "invalid_time" };
   }
   if (!Number.isInteger(minute) || minute < 0 || minute > 59) {
-    return false;
+    return { ok: false, reason: "invalid_time" };
   }
+
   const safeLabel = label.slice(0, 120);
 
-  const IntentLauncher = await import("expo-intent-launcher");
-  await IntentLauncher.startActivityAsync("android.intent.action.SET_ALARM", {
-    extra: {
-      "android.intent.extra.alarm.HOUR": hour,
-      "android.intent.extra.alarm.MINUTES": minute,
-      "android.intent.extra.alarm.MESSAGE": safeLabel,
-      "android.intent.extra.alarm.SKIP_UI": false,
-    },
-  });
-  return true;
+  try {
+    await startActivityAsync(SET_ALARM_ACTION, {
+      extra: {
+        "android.intent.extra.alarm.HOUR": hour,
+        "android.intent.extra.alarm.MINUTES": minute,
+        "android.intent.extra.alarm.MESSAGE": safeLabel,
+      },
+    });
+    return { ok: true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/No Activity found|resolveActivity/i.test(message)) {
+      return { ok: false, reason: "no_handler", message };
+    }
+    return { ok: false, reason: "error", message };
+  }
 };
 
 export const openDndSettingsIntent = async (): Promise<boolean> => {
@@ -39,7 +53,10 @@ export const openDndSettingsIntent = async (): Promise<boolean> => {
     return false;
   }
 
-  const IntentLauncher = await import("expo-intent-launcher");
-  await IntentLauncher.startActivityAsync("android.settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS");
-  return true;
+  try {
+    await startActivityAsync(ActivityAction.NOTIFICATION_POLICY_ACCESS_SETTINGS);
+    return true;
+  } catch {
+    return false;
+  }
 };
