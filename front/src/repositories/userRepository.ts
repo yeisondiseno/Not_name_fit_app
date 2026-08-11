@@ -8,6 +8,7 @@ import { getDatabase, isoNow, randomId } from "@/db/database";
 import {
   DEFAULT_GOAL,
   DEFAULT_SLEEP_HOURS,
+  DEFAULT_THEME,
   DEFAULT_TRAINING_DAYS,
   type LocalUser,
   type UserGoal,
@@ -53,8 +54,8 @@ export const createLocalUser = async (identifier: string): Promise<LocalUser> =>
     `INSERT INTO users (
       id, client_id, identifier, goal, training_days_per_week, target_sleep_hours,
       locale, theme_override, onboarding_complete, consent_granted_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 'es', 'system', 0, NULL, ?, ?);`,
-    [id, clientId, identifier, DEFAULT_GOAL, DEFAULT_TRAINING_DAYS, DEFAULT_SLEEP_HOURS, now, now],
+    ) VALUES (?, ?, ?, ?, ?, ?, 'es', ?, 0, NULL, ?, ?);`,
+    [id, clientId, identifier, DEFAULT_GOAL, DEFAULT_TRAINING_DAYS, DEFAULT_SLEEP_HOURS, DEFAULT_THEME, now, now],
   );
 
   const row = await db.getFirstAsync<UserRow>("SELECT * FROM users WHERE id = ?;", [id]);

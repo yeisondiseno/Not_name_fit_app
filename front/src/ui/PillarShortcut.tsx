@@ -1,23 +1,25 @@
-// React
-import { useMemo } from "react";
 // React Native
 import { Pressable, StyleSheet } from "react-native";
+// Libraries
+import type { IconData } from "@lineiconshq/free-icons";
 
 // Components
+import { Icon } from "@/ui/Icon";
 import { Text } from "@/ui/Text";
 
 // Utils
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
+// Types (module-local)
 type PillarShortcutProps = {
-  emoji: string;
+  icon: IconData;
   label: string;
   onPress: () => void;
 };
 
-export const PillarShortcut = ({ emoji, label, onPress }: PillarShortcutProps) => {
+export const PillarShortcut = ({ icon, label, onPress }: PillarShortcutProps) => {
   const theme = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const styles = makeStyles(theme);
 
   return (
     <Pressable
@@ -26,7 +28,7 @@ export const PillarShortcut = ({ emoji, label, onPress }: PillarShortcutProps) =
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
     >
-      <Text variant="h2">{emoji}</Text>
+      <Icon icon={icon} size={28} color={theme.colors.primary} />
       <Text variant="label">{label}</Text>
     </Pressable>
   );

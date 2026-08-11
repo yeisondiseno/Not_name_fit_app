@@ -1,203 +1,101 @@
-# Frontend Security Audit Report
+# Frontend Security Audit Report — Lineicons
 
-**Date:** 2026-08-04  
+**Date:** 2026-08-11  
 **Auditor:** Agent 16 (Frontend Security)  
-**Diff reviewed:** Uncommitted changes + referenced feature files  
-**Gate:** **BLOCK production release** — 1 High finding open (SEC-FE-001)
+**Diff reviewed:** Uncommitted changes under `front/` (Lineicons install + emoji/unicode replacement)  
+**Gate:** **RELEASE NOT BLOCKED** by this change (no open Critical/High from Lineicons scope)
 
 ---
 
 ## Executive Summary
 
-The new observability, push notification, and analytics code follows several good practices: JWT storage in `expo-secure-store`, analytics events typed without health values, and React Native text rendering without HTML injection vectors. No Critical XSS or token-in-localStorage issues were found.
-
-**Production is blocked** because the API client defaults to cleartext HTTP when `EXPO_PUBLIC_API_URL` is unset or uses `http://`, transmitting bearer tokens and Expo push tokens without TLS.
+Lineicons integration is **safe to ship from a security standpoint**. SVG rendering goes through `react-native-svg` `Path` props (not HTML injection). Icons used by the app are a static `AppIcons` allowlist with no script/event-handler payloads. No new secrets or `EXPO_PUBLIC_*` exposure. Real issues are **Medium/Low**: unused `meilisearch` transitive dependency (supply-chain hygiene) and toggle accessibility regression after removing checkmarks from button labels.
 
 ---
 
 ## Findings
 
-### SEC-FE-001 — Cleartext HTTP default for API traffic (High)
+### SEC-FE-011 — Unused `meilisearch` dependency pulled by `@lineiconshq/free-icons@1.0.6` (Medium)
 
-**OWASP:** A02:2021 Cryptographic Failures  
-**ASVS:** V9.1.1, V9.1.2  
-**Location:** `front/src/api/config.ts:6-8`, `.env.example:7`  
+**OWASP:** A06:2021 Vulnerable and Outdated Components / A08:2021 Software and Data Integrity Failures  
+**ASVS:** V14.2.1  
+**Location:** `front/package.json` → `@lineiconshq/free-icons@1.0.6`; lockfile installs `meilisearch@0.53.0`  
 **Evidence:**
 
-```typescript
-export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ??
-  (Platform.OS === "android" ? DEV_DEFAULT : "http://localhost:8000");
-```
+- `free-icons/package.json` declares `"dependencies": { "meilisearch": "^0.53.0" }`
+- Published `dist/index.js` / `index.esm.js` contain **zero** references to `meilisearch`, `fetch`, or HTTP clients
+- README falsely claims “Zero Dependencies”
+- Icon packages do not need a search client at runtime
 
-`.env.example` sets `EXPO_PUBLIC_API_URL=http://10.0.2.2:8000`.
-
-**Impact:** On any network where HTTP is used (dev defaults, misconfigured EAS build), JWT access/refresh tokens and `expo_token` push registrations are sent in cleartext. A network attacker can capture credentials and impersonate the user or register rogue push endpoints.
+**Impact:** Expands install-time attack surface and future update risk without providing app value. A compromised or vulnerable `meilisearch` release could land in `node_modules` even though Metro should not bundle it today. Not currently exploitable in-app (no import path).
 
 **PoC:**
-1. Build app without overriding `EXPO_PUBLIC_API_URL` or with `http://` scheme.
-2. Log in on a shared Wi‑Fi network.
-3. Capture traffic with mitmproxy — observe `Authorization: Bearer …` and push token PUT body.
+1. `pnpm why meilisearch` → via `@lineiconshq/free-icons@1.0.6`
+2. Grep free-icons dist for `meilisearch` → no matches
+3. Confirm package present under `node_modules/.pnpm/meilisearch@0.53.0/`
 
-**Fix:** Enforce HTTPS in production builds: validate `API_BASE_URL` starts with `https://` when `!__DEV__`; configure EAS secrets with production HTTPS URL; update `.env.example` with commented HTTPS template. Agent 12.
+**Fix (Agent 12 / deps):** Prefer pinning/overrides to exclude meilisearch (`pnpm.overrides` / `packageExtensions` removing the dep), vendor only needed IconData, or switch to a maintained icon set without phantom deps. Monitor Lineicons for a clean release.
 
-**Retest:** Production build → Network tab / proxy shows TLS only; app throws at startup if URL is HTTP in release.
-
----
-
-### SEC-FE-002 — Raw API/sync errors shown in UI banner (Medium)
-
-**OWASP:** A05:2021 Security Misconfiguration / A09:2021 Logging Failures  
-**ASVS:** V7.4.1, V8.3.4  
-**Location:** `front/src/hooks/useSyncLifecycle.ts:37`, `front/src/components/SyncLifecycle.tsx:31-32`  
-**Evidence:** `setError(error instanceof Error ? error.message : "Sync failed")` → rendered in `<Banner message={lastError} />`.
-
-**Impact:** If the backend returns verbose error bodies (SQL hints, stack fragments, internal paths), they may surface to end users and aid reconnaissance.
-
-**PoC:** Trigger sync failure with backend returning detailed 500 message; observe banner text.
-
-**Fix:** Map errors to generic i18n strings in UI layer; log details only in dev/Sentry with scrubbing. Agent 12.
-
-**Retest:** Force sync error → user sees generic message only.
+**Retest:** `pnpm why meilisearch` returns empty; lockfile has no meilisearch entry.
 
 ---
 
-### SEC-FE-003 — Server-side session not revoked on logout (Medium)
+### SEC-FE-012 — Dual `@lineiconshq/free-icons` versions (0.0.1 + 1.0.6) (Low)
 
-**OWASP:** A07:2021 Identification and Authentication Failures  
-**ASVS:** V3.3.1  
-**Location:** `front/src/api/authApi.ts:35-37`, `front/app/profile/ProfileScreen.tsx:115-118`  
-**Evidence:** `logoutRemote` is an empty stub; logout only clears local SecureStore and SQLite.
-
-**Impact:** A stolen refresh token remains valid until natural expiry. Shared-device scenario: local data cleared but token replay still possible if exfiltrated beforehand.
-
-**Fix:** Implement POST `/auth/logout` with refresh token revocation; call from `handleLogout`. Agent 12 + backend (Agent 14).
-
-**Retest:** After logout, replay old refresh token → 401.
-
----
-
-### SEC-FE-004 — TanStack Query cache not cleared on logout (Medium)
-
-**OWASP:** A01:2021 Broken Access Control / A02:2021 Cryptographic Failures  
-**ASVS:** V3.2.1, V8.2.1  
-**Location:** `front/src/AppProviders.tsx:23`, `front/app/profile/ProfileScreen.tsx:115-118`  
-**Evidence:** Module-level `QueryClient` persists; logout does not call `queryClient.clear()`.
-
-**Impact:** In-memory cached API responses (profile, coach messages) may remain until app process killed, especially if another tab/session reuses the JS context (less common on mobile, still a gap).
-
-**Fix:** Export query client ref; `queryClient.clear()` in logout handler. Agent 12.
-
-**Retest:** Logout → inspect React Query devtools / memory — cache empty.
-
----
-
-### SEC-FE-005 — Sentry PII scrubbing incomplete; init regression in diff (Medium)
-
-**OWASP:** A09:2021 Security Logging and Monitoring Failures  
-**ASVS:** V8.3.4  
-**Location:** `front/src/observability/sentry.ts`  
-**Evidence:**
-- Uncommitted diff introduces syntax error `try:` (was `try {`) — Sentry never initializes.
-- `beforeBreadcrumb` only drops `console` category; no `beforeSend` event scrubbing.
-- `@sentry/react-native` not in `package.json` dependencies.
-
-**Impact:** When SDK is added, default capture may include request URLs, user context, or breadcrumbs with sensitive data unless configured.
-
-**Fix:** Revert `try:` → `try {`; add `beforeSend` to strip health fields, tokens, identifiers; set `sendDefaultPii: false`; add `@sentry/react-native` explicitly. Agent 12.
-
-**Retest:** Trigger test error → Sentry event contains no tokens/health values.
-
----
-
-### SEC-FE-006 — Expo OTA project ID placeholder (Medium)
-
-**OWASP:** A08:2021 Software and Data Integrity Failures  
+**OWASP:** A06:2021  
 **ASVS:** V14.2.1  
-**Location:** `front/app.json:22-24,45-47`  
-**Evidence:** `"url": "https://u.expo.dev/YOUR_EAS_PROJECT_ID"` and `"projectId": "YOUR_EAS_PROJECT_ID"`.
-
-**Impact:** OTA updates disabled or misbound; risk of deploying updates to wrong project if placeholder replaced incorrectly; code-signing chain not validated until real project configured.
-
-**Fix:** Replace with real EAS project ID before any OTA-enabled release; verify code signing in EAS dashboard. User/ops.
-
-**Retest:** `eas update` succeeds; manifest signature validates.
+**Location:** Lockfile; `@lineiconshq/react-native-lineicons@0.0.3` depends on `free-icons@^0.0.1` while app declares `^1.0.6`  
+**Evidence:** Two package instances in `.pnpm`; 0.0.1 is React-component shaped; 1.0.6 is IconData shaped (what `Lineicons` consumes).  
+**Impact:** Confusing dual trees increase review cost and accidental wrong-import risk.  
+**Fix:** Align peer/dependency ranges with Lineicons maintainers or pin a single version that matches the RN renderer.  
+**Retest:** Single free-icons version in lockfile.
 
 ---
 
-### SEC-FE-007 — Dev dependency CVE: brace-expansion DoS (Medium)
+### SEC-FE-013 — Toggle state no longer announced after emoji/checkmark removal (Medium — accessibility)
 
-**OWASP:** A06:2021 Vulnerable and Outdated Components  
-**ASVS:** V14.2.1  
-**Location:** `front/package-lock.json` — `@expo/fingerprint`, `glob`, `@typescript-eslint/*`  
-**Evidence:** `npm audit` reports GHSA-mh99-v99m-4gvg (High severity in audit tool; dev-time only).
-
-**Impact:** DoS in CI/dev tooling during glob expansion; not shipped in mobile runtime bundle.
-
-**Fix:** Run `npm audit fix` in `front/`; monitor Expo SDK updates. Agent 12.
-
-**Retest:** `npm audit --audit-level=high` clean or documented exception.
+**OWASP:** N/A (a11y; WCAG 4.1.2 Name, Role, Value) — tracked here per review scope  
+**ASVS:** N/A  
+**Location:** `front/app/profile/ProfileScreen.tsx` (reminder / band alert buttons); `front/src/ui/Button.tsx`  
+**Evidence:** Previously labels included `✓` when enabled. Now a decorative `Icon` check is shown with no `accessibilityState={{ checked: … }}` (or equivalent) on the `Pressable`. `Button` only sets `accessibilityLabel={label}`.  
+**Impact:** Screen-reader users may not hear on/off state for notification toggles.  
+**Fix:** Treat as switches/toggles: `accessibilityRole="switch"` + `accessibilityState={{ checked }}`, or encode state in the accessible name. Agent 12 / 15.  
+**Retest:** TalkBack/VoiceOver announces checked/unchecked when toggling.
 
 ---
 
-### SEC-FE-008 — PostHog integration stub lacks enforcement guardrails (Low)
+### SEC-FE-014 — Nested duplicate `accessibilityLabel` on profile header control (Low)
 
-**OWASP:** A09:2021  
-**ASVS:** V8.3.4  
-**Location:** `front/src/analytics/index.ts:22-24`  
-**Evidence:** Comment says wire PostHog when ready; no `sendDefaultPii: false` or identify() scrubbing yet.
-
-**Impact:** Future misconfiguration could send PII when SDK is connected.
-
-**Fix:** When wiring PostHog, use typed events only, disable default PII, never pass health metrics. Agent 12.
+**OWASP:** N/A (a11y)  
+**Location:** `front/src/navigation/TodayStack.tsx` — Pressable and inner `Icon` both set `profileA11y`  
+**Impact:** Possible double announcement. Prefer label on Pressable only; keep Icon decorative (`accessible={false}`).  
+**Fix:** Remove `accessibilityLabel` from inner `Icon`.  
 
 ---
 
-### SEC-FE-009 — Progressive profiling name collected without submit path (Low)
+## Explicit non-findings (reviewed, not issues)
 
-**OWASP:** A04:2021 Insecure Design  
-**Location:** `front/src/components/ProgressiveProfilingPrompt.tsx:27,66-67`  
-**Evidence:** `name` state bound to TextField; no save/submit handler; only skip dismisses.
+| Area | Result |
+| ---- | ------ |
+| XSS / SVG injection | `Lineicons` regex-extracts `<path>` attrs into RN `Path` props only; no HTML/WebView. App icons have no `script`/`javascript:`/`on*` payloads. |
+| User-controlled SVG | Not present; `AppIcons` is a static allowlist. Do not pass remote/user SVG strings into `icon`. |
+| Secrets / env | No new env vars or secrets in this diff. |
+| `validateLicense` stub | `C=>!0` noop in free-icons — license bypass stub, not a runtime backdoor. |
+| `react-native-svg@15.15.4` | Established dependency; no Critical/High advisory tied to this integration in audit output beyond pre-existing tooling CVEs. |
 
-**Impact:** No immediate leak (name never sent). Incomplete flow may lead to ad-hoc API wiring without validation later.
+## Prior High (context)
 
-**Fix:** When implementing save, validate length/charset client-side; server must authorize and sanitize. Agent 12.
-
----
-
-### SEC-FE-010 — Push token sync swallows auth errors silently (Low)
-
-**OWASP:** A07:2021  
-**Location:** `front/src/notifications/push.ts:32-36`  
-**Evidence:** Empty `catch` after `updateNotificationPrefs({ expo_token: token })`.
-
-**Impact:** Token may not reach server until next profile save; not a direct security flaw but reduces visibility of auth failures.
-
-**Fix:** Log structured error in dev; retry on authenticated sync only (already gated in `useSyncLifecycle`). Agent 12.
+`SEC-FE-001` (HTTP API default) appears **remediated** in current `front/src/api/config.ts` (`!__DEV__` requires `https://`). Not re-opened by this diff.
 
 ---
 
-## Positive Observations
+## Release Gate
 
-| Control | Location |
-| ------- | -------- |
-| JWT in SecureStore, not localStorage | `tokenStore.ts` |
-| Analytics events exclude health values | `analytics/index.ts:13`, `CheckInScreen.tsx:42` |
-| Coach chat uses generic error strings | `CoachChat.tsx:61,99` |
-| RN Text rendering (no HTML XSS surface) | `CoachChat.tsx:154-156` |
-| Logout clears local SQLite health tables | `userRepository.ts:138-147` |
-| Push registration requires physical device + permission | `push.ts:17-28` |
-| SyncLifecycle mount fix restores lifecycle hooks | `AppProviders.tsx:66-69` |
-
----
-
-## Sign-Off
-
-| Severity | Count | Release |
-| -------- | ----- | ------- |
+| Severity | Count (this review) | Blocks release? |
+| -------- | ------------------- | --------------- |
 | Critical | 0 | — |
-| High | 1 | **BLOCK** |
-| Medium | 5 | Fix before production |
-| Low | 3 | Track |
+| High | 0 | — |
+| Medium | 2 (SEC-FE-011, SEC-FE-013) | No (fix before prod preferred; not gate blockers per Critical/High policy) |
+| Low | 2 | Track |
 
-**Verdict:** Safe for continued **internal/dev** testing. **Do not ship production** until SEC-FE-001 is resolved or formally risk-accepted with owner and expiry date.
+**Verdict: RELEASE NOT BLOCKED** for Lineicons integration.

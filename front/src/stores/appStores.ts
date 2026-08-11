@@ -21,7 +21,7 @@ type ThemeState = {
 };
 
 export const useThemeStore = create<ThemeState>((set) => ({
-  themeOverride: "system",
+  themeOverride: "dark",
   setThemeOverride: (themeOverride) => set({ themeOverride }),
 }));
 

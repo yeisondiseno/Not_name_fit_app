@@ -14,7 +14,7 @@ export const MIGRATION_V1_STATEMENTS = [
     training_days_per_week INTEGER NOT NULL DEFAULT 4,
     target_sleep_hours REAL NOT NULL DEFAULT 8,
     locale TEXT NOT NULL DEFAULT 'es',
-    theme_override TEXT NOT NULL DEFAULT 'system',
+    theme_override TEXT NOT NULL DEFAULT 'dark',
     onboarding_complete INTEGER NOT NULL DEFAULT 0,
     consent_granted_at TEXT,
     created_at TEXT NOT NULL,

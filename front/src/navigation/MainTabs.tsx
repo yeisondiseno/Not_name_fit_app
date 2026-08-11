@@ -7,6 +7,10 @@ import { ExerciseScreen } from "@/app/exercise/ExerciseScreen";
 import { NutritionScreen } from "@/app/nutrition/NutritionScreen";
 import { SleepScreen } from "@/app/sleep/SleepScreen";
 
+// Components
+import { Icon } from "@/ui/Icon";
+import { AppIcons } from "@/ui/icons";
+
 // Navigation
 import { TodayStack } from "@/navigation/TodayStack";
 
@@ -42,6 +46,9 @@ export const MainTabs = () => {
           title: t("today:title"),
           tabBarLabel: t("today:title"),
           tabBarButtonTestID: "tab-today",
+          tabBarIcon: ({ color, size }) => (
+            <Icon icon={AppIcons.today} color={color} size={size} />
+          ),
         }}
       />
       <Tab.Screen
@@ -53,6 +60,9 @@ export const MainTabs = () => {
           headerShown: true,
           headerStyle: { backgroundColor: theme.colors.background },
           headerTintColor: theme.colors.foreground,
+          tabBarIcon: ({ color, size }) => (
+            <Icon icon={AppIcons.sleep} color={color} size={size} />
+          ),
         }}
       />
       <Tab.Screen
@@ -64,6 +74,9 @@ export const MainTabs = () => {
           headerShown: true,
           headerStyle: { backgroundColor: theme.colors.background },
           headerTintColor: theme.colors.foreground,
+          tabBarIcon: ({ color, size }) => (
+            <Icon icon={AppIcons.exercise} color={color} size={size} />
+          ),
         }}
       />
       <Tab.Screen
@@ -75,6 +88,9 @@ export const MainTabs = () => {
           headerShown: true,
           headerStyle: { backgroundColor: theme.colors.background },
           headerTintColor: theme.colors.foreground,
+          tabBarIcon: ({ color, size }) => (
+            <Icon icon={AppIcons.nutrition} color={color} size={size} />
+          ),
         }}
       />
     </Tab.Navigator>

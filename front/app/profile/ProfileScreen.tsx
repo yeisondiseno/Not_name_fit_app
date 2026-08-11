@@ -8,12 +8,14 @@ import { BetaFeedbackCard } from "@/components/BetaFeedbackCard";
 import { ProgressiveProfilingPrompt } from "@/components/ProgressiveProfilingPrompt";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
+import { Icon } from "@/ui/Icon";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Slider } from "@/ui/Slider";
 import { TextField } from "@/ui/TextField";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
 import { Text } from "@/ui/Text";
+import { AppIcons } from "@/ui/icons";
 
 // Utils
 import { setAppLocale, type AppLocale } from "@/i18n";
@@ -27,6 +29,7 @@ import { clearTokens } from "@/api/tokenStore";
 import { deleteAllUsers, getActiveUser, updateUserProfile } from "@/repositories/userRepository";
 import { runFullSync } from "@/sync/engine";
 import { useLocaleStore, useSessionStore, useThemeStore } from "@/stores/appStores";
+import { useTheme } from "@/ui/theme/ThemeProvider";
 
 import type { UserGoal } from "@/domain/types";
 
@@ -38,6 +41,7 @@ const GOAL_TO_REMOTE: Record<UserGoal, string> = {
 
 export const ProfileScreen = () => {
   const { t } = useTranslation("profile");
+  const uiTheme = useTheme();
   const userId = useSessionStore((state) => state.userId);
   const clearSession = useSessionStore((state) => state.clearSession);
   const localeOverride = useLocaleStore((state) => state.localeOverride);
@@ -49,7 +53,7 @@ export const ProfileScreen = () => {
   const [trainingDays, setTrainingDays] = useState(4);
   const [sleepHours, setSleepHours] = useState(8);
   const [locale, setLocale] = useState<AppLocale>("es");
-  const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
+  const [theme, setTheme] = useState<"system" | "light" | "dark">("dark");
   const [reminderEnabled, setReminderEnabled] = useState(true);
   const [reminderTime, setReminderTime] = useState("20:00");
   const [bandAlerts, setBandAlerts] = useState(true);
@@ -188,8 +192,19 @@ export const ProfileScreen = () => {
           <Stack gap="md">
             <Text variant="h3">{t("notificationsSection")}</Text>
             <Button
-              label={reminderEnabled ? `${t("reminderEnabled")} ✓` : t("reminderEnabled")}
+              label={t("reminderEnabled")}
               variant={reminderEnabled ? "primary" : "secondary"}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: reminderEnabled }}
+              icon={
+                reminderEnabled ? (
+                  <Icon
+                    icon={AppIcons.check}
+                    size={16}
+                    color={uiTheme.colors.onPrimary}
+                  />
+                ) : undefined
+              }
               onPress={() => setReminderEnabled((value) => !value)}
               fullWidth
             />
@@ -199,8 +214,19 @@ export const ProfileScreen = () => {
               onChangeText={setReminderTime}
             />
             <Button
-              label={bandAlerts ? `${t("bandAlerts")} ✓` : t("bandAlerts")}
+              label={t("bandAlerts")}
               variant={bandAlerts ? "primary" : "secondary"}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: bandAlerts }}
+              icon={
+                bandAlerts ? (
+                  <Icon
+                    icon={AppIcons.check}
+                    size={16}
+                    color={uiTheme.colors.onPrimary}
+                  />
+                ) : undefined
+              }
               onPress={() => setBandAlerts((value) => !value)}
               fullWidth
             />

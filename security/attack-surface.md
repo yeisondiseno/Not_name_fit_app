@@ -1,70 +1,41 @@
-# Attack Surface Map — Frontend
+# Attack Surface — Lineicons Integration
 
-**Date:** 2026-08-04
+**Date:** 2026-08-11  
+**Agent:** 16
 
-## Routes / Screens (React Navigation)
+## New third-party packages
 
-| Screen | Sensitive data | User input |
-| ------ | -------------- | ---------- |
-| Onboarding (auth) | identifier, OTP | identifier, verification code |
-| Today / CheckIn | energy, mood, soreness | slider values |
-| Profile | goal, sleep, reminders, push prefs | TextField, toggles, sliders |
-| Coach | chat thread | free-text messages |
-| Progressive profiling prompt | display name (local state only) | name TextField |
+| Package | Version locked | Role | Runtime network? |
+| ------- | -------------- | ---- | ---------------- |
+| `@lineiconshq/free-icons` | 1.0.6 | IconData SVG string catalog (~4 MB dist) | No (data only; no `require`/`fetch` in dist) |
+| `@lineiconshq/react-native-lineicons` | 0.0.3 | Parses `icon.svg` → `react-native-svg` `Path` | No |
+| `react-native-svg` | 15.15.4 | Native SVG renderer | No |
+| `meilisearch` | 0.53.0 (transitive) | Declared by free-icons@1.0.6 | **Installed but unused** by published free-icons dist |
+| `@lineiconshq/free-icons` | 0.0.1 (nested via RN pkg) | Duplicate tree; React-component era package | No |
 
-## Auth Flows
+## UI surfaces using icons
 
-| Flow | Storage | Notes |
-| ---- | ------- | ----- |
-| Register / Login / Verify | `expo-secure-store` (`auth.access_token`, `auth.refresh_token`) | ✓ Not localStorage |
-| Token refresh | POST `/auth/refresh` with refresh body | Retries once on 401 |
-| Logout | `clearTokens()` + `deleteAllUsers()` + `clearSession()` | Server revocation **not implemented** (`logoutRemote` stub) |
+| Surface | File | Icon source | a11y pattern |
+| ------- | ---- | ----------- | ------------ |
+| Tab bar | `MainTabs.tsx` | `AppIcons.*` | Tab label provides name; icon decorative |
+| Profile header | `TodayStack.tsx` | `AppIcons.profile` | `profileA11y` on Pressable + Icon |
+| Pillar shortcuts | `TodayScreen` → `PillarShortcut` | sleep/exercise/nutrition | Pressable `accessibilityLabel={label}` |
+| Toggle buttons | `ProfileScreen` | `AppIcons.check` when on | Label only; **no `accessibilityState.checked`** |
+| Band pill | `BandPill.tsx` | View dot (not Lineicons) | `accessibilityLabel={label}` |
 
-## Client Storage
+## Dangerous sinks reviewed
 
-| Store | Contents | Risk |
-| ----- | -------- | ---- |
-| SecureStore | JWT access + refresh | Appropriate for mobile |
-| SQLite | users, check-ins, recovery scores, sync_metadata | Cleared on logout via `deleteAllUsers` |
-| Zustand (memory) | session, sync status, theme, locale | Sync `lastError` may hold API messages |
-| TanStack Query | API response cache | **Not cleared on logout** |
+| Sink | Present? | Notes |
+| ---- | -------- | ----- |
+| `dangerouslySetInnerHTML` / WebView HTML | No | RN Path props only |
+| Dynamic remote SVG URL | No | Static named imports |
+| User-controlled `IconData` | No (current callers) | `PillarShortcut` accepts `IconData` type — keep allowlisted |
+| New `EXPO_PUBLIC_*` / secrets | No | None in this diff |
+| Client storage for icons | No | — |
 
-## Network Integrations
+## Integrity notes
 
-| Integration | Env var | Auth |
-| ----------- | ------- | ---- |
-| REST API | `EXPO_PUBLIC_API_URL` | Bearer JWT |
-| PostHog (stub) | `EXPO_PUBLIC_POSTHOG_KEY` | Not wired |
-| Sentry (optional) | `EXPO_PUBLIC_SENTRY_DSN` | DSN is public by design |
-| Expo Push | Expo project credentials | Token sent to `/notifications/preferences` |
-| Expo OTA | `app.json` updates.url | Placeholder `YOUR_EAS_PROJECT_ID` |
-
-## Third-Party / Native Modules
-
-- `expo-notifications` — permission prompt, token generation
-- `expo-updates` — OTA channel per `eas.json` (dev/preview/production)
-- `expo-device` — physical device check before push registration
-- No WebView, no external script tags (native app)
-
-## Forms & Rendering
-
-- No `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or `WebView` in codebase
-- Coach chat renders `message.content` via React Native `<Text>` (auto-escaped)
-- Banner displays sync error strings from caught exceptions
-
-## Analytics / Observability Events
-
-| Event | Props | PII/health |
-| ----- | ----- | ---------- |
-| `checkin_completed` | none | ✓ Safe |
-| `index_viewed` | `{ screen }` | ✓ Safe (hardcoded) |
-| `beta_feedback_submitted` | `{ rating: low\|mid\|high }` | ✓ Safe |
-| `profile_prompt_shown` | none | ✓ Safe |
-
-## Environment Variables (client-exposed)
-
-| Variable | Purpose | Secret? |
-| -------- | ------- | ------- |
-| `EXPO_PUBLIC_API_URL` | API base | Public config — must be HTTPS in prod |
-| `EXPO_PUBLIC_POSTHOG_KEY` | Analytics | Public project key (OK) |
-| `EXPO_PUBLIC_SENTRY_DSN` | Error tracking | Public DSN (OK) |
+- npm packages signed (`signatures` present on registry metadata)
+- Maintainers: `naim-pimjo`, `lineicons.com` (Lineicons / Pimjo)
+- RN package maturity: `0.0.3` (pre-1.0)
+- free-icons README claims “Zero Dependencies” but `package.json` lists `meilisearch`

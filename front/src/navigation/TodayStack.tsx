@@ -7,7 +7,8 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 
 // Components
-import { Text } from "@/ui/Text";
+import { Icon } from "@/ui/Icon";
+import { AppIcons } from "@/ui/icons";
 
 // Screens
 import { CheckInScreen } from "@/app/today/CheckInScreen";
@@ -43,7 +44,7 @@ export const TodayStack = () => {
               onPress={() => navigation.navigate("Profile")}
               style={styles.avatar}
             >
-              <Text variant="label">👤</Text>
+              <Icon icon={AppIcons.profile} size={22} color={theme.colors.foreground} />
             </Pressable>
           ),
         })}

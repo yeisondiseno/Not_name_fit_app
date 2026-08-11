@@ -52,6 +52,43 @@ pnpm install
 pnpm start
 ```
 
+## Run on Android Emulator (PC)
+
+One-time setup — install Android SDK command-line tools (no full Android Studio needed) and create an AVD:
+
+```bash
+# Download & extract cmdline-tools to ~/Android/Sdk
+mkdir -p ~/Android/Sdk/cmdline-tools
+curl -fSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools-extract
+mkdir -p ~/Android/Sdk/cmdline-tools/latest
+mv /tmp/cmdline-tools-extract/cmdline-tools/* ~/Android/Sdk/cmdline-tools/latest/
+
+# Add to ~/.bashrc (or ~/.zshrc)
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+
+# Accept licenses, install platform-tools/emulator/system image, create AVD
+yes | sdkmanager --licenses
+sdkmanager "platform-tools" "emulator" "platforms;android-34" "system-images;android-34;google_apis;x86_64"
+avdmanager create avd -n Pixel6_API34 -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+```
+
+Every time you want to run the app:
+
+```bash
+# Terminal 1 — DB + backend
+make up && make dev-back
+
+# Terminal 2 — emulator (-no-location-ui avoids a Qt/Maps webview crash)
+emulator -avd Pixel6_API34 -no-audio -no-boot-anim -no-location-ui
+
+# Terminal 3 — Metro, forced into Expo Go mode
+# (expo-dev-client is installed, so plain `expo start` expects a custom dev build otherwise)
+cd front && npx expo start --go --android
+```
+
 ## Tests
 
 ```bash

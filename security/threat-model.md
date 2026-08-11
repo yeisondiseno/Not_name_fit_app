@@ -1,64 +1,52 @@
-# Threat Model — Frontend Security Audit
+# Threat Model — Frontend Security Audit (Lineicons)
 
-**Date:** 2026-08-04  
+**Date:** 2026-08-11  
 **Agent:** 16 (Frontend Security)  
-**Scope:** Uncommitted + recently added frontend changes (observability, notifications, analytics, profiling UI)
+**Scope:** Uncommitted frontend changes installing/integrating Lineicons and replacing emoji/unicode icons
 
 ## Engagement
 
 | Field | Value |
 | ----- | ----- |
-| Target | `front/` — Expo SDK 57 / React Native 0.86 mobile app |
-| Stack | React 19, React Navigation, TanStack Query, Zustand, expo-secure-store, expo-notifications, expo-updates |
-| Data classes | Auth tokens (JWT), health metrics (check-in scores, recovery index), push tokens, profile PII (identifier, display name), coach chat content |
+| Target | `front/` — Expo SDK 57 / React Native 0.86 |
+| Stack | React 19, React Navigation, `react-native-svg`, `@lineiconshq/*` |
+| Data classes | Auth JWTs, health metrics, push tokens, profile PII (unchanged by this diff) |
 | Conformance | OWASP ASVS 4.0 Level 2 + OWASP Top 10 2021 (client-relevant) |
-| Assumptions | Static code review only; no staging DAST; test accounts not provided |
+| Assumptions | Static review of uncommitted diff + installed package contents; no device DAST |
 
 ## Trust Boundaries
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│  Mobile device (React Native)                               │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐  │
-│  │ SecureStore  │  │ SQLite (local│  │ Expo push token  │  │
-│  │ JWT tokens   │  │ health data) │  │ registration     │  │
-│  └──────┬───────┘  └──────┬───────┘  └────────┬─────────┘  │
-│         │                 │                    │            │
-│         └─────────────────┼────────────────────┘            │
-│                           │ HTTPS (expected) / HTTP (dev)   │
-└───────────────────────────┼─────────────────────────────────┘
-                            ▼
-                   FastAPI backend (`/api/v1`)
-                            │
-                   PostHog / Sentry (optional, client-initiated)
+App UI (RN) ──imports──► @lineiconshq/free-icons (static IconData SVG strings)
+         ──renders──► @lineiconshq/react-native-lineicons (regex → Path props)
+         ──draws───► react-native-svg (native Svg/Path; no HTML DOM)
+node_modules install ──► meilisearch (declared by free-icons@1.0.6; unused at runtime)
 ```
 
-## Threat Actors
+## Threat Actors (this change)
 
-| Actor | Capability | Primary goals |
-| ----- | ---------- | ------------- |
-| Network attacker | MITM on cleartext HTTP | Steal JWT, push token, health payloads |
-| Malicious push sender | Compromised backend or Expo project | Display deceptive notification content |
-| Local attacker | Physical/device access | Read SecureStore (harder) or SQLite |
-| XSS injector | Stored/reflected content in coach chat | Limited in RN (no DOM); message display via `<Text>` |
+| Actor | Capability | Goals relevant to this diff |
+| ----- | ---------- | --------------------------- |
+| Compromised npm publisher | Push malicious `@lineiconshq/*` or transitive dep | Code execution / data theft via install or bundle |
+| App developer (future) | Pass user/remote `IconData.svg` into `Lineicons` | Inject unexpected SVG attrs into Path props |
+| Local a11y user | Screen reader | Miss toggle state after emoji→icon change |
 
 ## In-Scope Changes
 
-- `front/src/notifications/push.ts` — Expo push token registration
-- `front/src/analytics/index.ts` — event tracking stub
-- `front/src/observability/sentry.ts` — optional Sentry init
-- `front/src/components/ProgressiveProfilingPrompt.tsx`, `BetaFeedbackCard.tsx`
-- `front/src/AppProviders.tsx` — SyncLifecycle mount fix
-- `front/app/today/CheckInScreen.tsx` — analytics hook
-- `front/eas.json`, `front/app.json` — EAS/OTA/notifications config
-- `front/src/hooks/useSyncLifecycle.ts` — push registration on sync
+- `front/package.json`, `front/pnpm-lock.yaml` — new deps
+- `front/src/ui/Icon.tsx`, `front/src/ui/icons.ts` — wrapper + allowlist
+- `front/src/ui/PillarShortcut.tsx`, `front/src/ui/BandPill.tsx`
+- `front/src/navigation/MainTabs.tsx`, `front/src/navigation/TodayStack.tsx`
+- `front/app/today/TodayScreen.tsx`, `front/app/profile/ProfileScreen.tsx`
+- Theme default dark (`app.json`, schema, stores) — UX only; not a security boundary
 
 ## Out of Scope
 
-- Backend notification scheduler, logging middleware (Agent 17)
-- `scripts/security-smoke.sh`, k6 smoke tests
-- Runtime penetration testing / OWASP ZAP
+- Backend / Agent 17
+- Full re-audit of pre-existing Medium backlog (SEC-FE-002+)
+- Runtime Metro bundle size / performance
 
-## Release Gate
+## Residual assumptions
 
-**BLOCK production release** until SEC-FE-001 (HTTPS enforcement) is remediated or formally accepted with expiry.
+- Icon glyphs remain compile-time imports from `AppIcons` (no remote SVG loading)
+- Metro does not execute unused `meilisearch` because free-icons dist never imports it

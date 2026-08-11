@@ -21,12 +21,12 @@ type BandPillProps = {
 export const BandPill = ({ band, label }: BandPillProps) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme, band), [theme, band]);
-  const icons = { green: "●", yellow: "●", red: "●" } as const;
 
   return (
     <View style={styles.pill} accessibilityLabel={label}>
+      <View style={styles.dot} />
       <Text variant="label" style={styles.text}>
-        {icons[band]} {label}
+        {label}
       </Text>
     </View>
   );
@@ -39,10 +39,19 @@ const makeStyles = (theme: Theme, band: Band) => {
   return StyleSheet.create({
     pill: {
       alignSelf: "flex-start",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.xs,
       backgroundColor: theme.colors[bgKey],
       borderRadius: theme.radius.pill,
       paddingHorizontal: theme.spacing.md,
       paddingVertical: theme.spacing.xs,
+    },
+    dot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: theme.colors[fgKey],
     },
     text: { color: theme.colors[fgKey] },
   });

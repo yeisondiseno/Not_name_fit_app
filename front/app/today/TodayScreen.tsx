@@ -19,6 +19,7 @@ import { Row } from "@/ui/layout/Row";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
 import { Text } from "@/ui/Text";
+import { AppIcons } from "@/ui/icons";
 
 // Hooks
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
@@ -105,17 +106,17 @@ export const TodayScreen = () => {
         </Text>
         <Row gap="sm">
           <PillarShortcut
-            emoji="😴"
+            icon={AppIcons.sleep}
             label={t("sleepShortcut")}
             onPress={() => navigation.navigate("Sleep")}
           />
           <PillarShortcut
-            emoji="🏋️"
+            icon={AppIcons.exercise}
             label={t("exerciseShortcut")}
             onPress={() => navigation.navigate("Exercise")}
           />
           <PillarShortcut
-            emoji="🍎"
+            icon={AppIcons.nutrition}
             label={t("nutritionShortcut")}
             onPress={() => navigation.navigate("Nutrition")}
           />

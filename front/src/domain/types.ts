@@ -78,3 +78,4 @@ export type LocalRecoveryScore = {
 export const DEFAULT_TRAINING_DAYS = 4;
 export const DEFAULT_SLEEP_HOURS = 8;
 export const DEFAULT_GOAL: UserGoal = "performance";
+export const DEFAULT_THEME: LocalUser["themeOverride"] = "dark";
