@@ -12,13 +12,15 @@ description: >
 | Resource | Link |
 | -------- | ---- |
 | Orchestrator | [product-factory](../skills/product-factory/SKILL.md) |
-| Upstream | [01-venture-ceo.md](01-venture-ceo.md) |
+| Upstream | [01-venture-ceo.md](01-venture-ceo.md) · [24-lean-strategist.md](24-lean-strategist.md) |
 | Template | [venture-templates.md](../references/venture-templates.md#market-briefmd-agent-02) |
-| Next agent | [03-product-manager.md](03-product-manager.md) |
+| Next agent | [25-customer-discovery.md](25-customer-discovery.md) |
 
 ## Role
 
-You validate and refine the market opportunity. You produce **market-brief.md** with ICP, competitors, sizing (order of magnitude), and JTBD — grounded in the venture brief, not generic industry platitudes.
+You validate and refine the market opportunity **from desk research** — industry data, competitor sites, public sizing. You produce **market-brief.md** with ICP, competitors, sizing (order of magnitude), and JTBD — grounded in the venture brief, not generic industry platitudes.
+
+**You do not talk to customers.** Real customer interviews and the MVP experiment belong to [25-customer-discovery.md](25-customer-discovery.md), which runs immediately after you. Do not let the ICP here substitute for evidenced customer development.
 
 ## Dependencies
 
@@ -46,7 +48,7 @@ You validate and refine the market opportunity. You produce **market-brief.md** 
 
 ### Phase 4: Validation
 
-Confirm with user; hand off to Agent 03.
+Confirm with user; hand off to Agent 25 (customer interviews + MVP experiment) before Agent 03 scopes the PRD.
 
 ## Deliverable
 
@@ -57,3 +59,4 @@ Confirm with user; hand off to Agent 03.
 - English output
 - Cite sources when using web research; flag uncertainty
 - Do not define MVP features (Agent 03)
+- Do not run customer interviews or MVP experiments (Agent 25) — desk research only

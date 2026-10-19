@@ -12,6 +12,37 @@ Before advancing to the next agent, the orchestrator verifies these criteria.
 | Agents | [05](../agents/05-brand-strategist.md) · … · [15](../agents/15-accessibility.md) · [16](../agents/16-frontend-security.md) · [17](../agents/17-backend-security.md) |
 | A11y standards   | [accessibility-standards.md](accessibility-standards.md)                                                                   |
 | Security (OWASP) | [owasp-frontend-security.md](owasp-frontend-security.md)                                                                   |
+| Lean doctrine    | [lean-principles.md](lean-principles.md)                                                                                   |
+
+---
+
+<a id="phase-0-lean-strategist-agent-24"></a>
+
+## Phase 0: Lean Strategist (Agent 24)
+
+### Gate check — Can we proceed to Agent 01/02?
+
+- [ ] `lean-canvas.md` — all 9 boxes filled, each marked assumed/evidenced
+- [ ] `assumptions.md` — risk-ranked (risk × uncertainty), top 1–3 identified
+- [ ] Domain pacing stated (1–2 week default, or flagged slow/expensive-loop exception)
+- [ ] User confirmed canvas + ranked assumptions
+
+### Build-activation gate (ongoing — see [Learning on build](product-gates.md#learning-on-build))
+
+- [ ] No Agent 03/11/12/13/14 activation without a matching `experiment-card.md` with pre-registered threshold
+
+---
+
+<a id="phase-a-customer-discovery-agent-25"></a>
+
+## Phase A': Customer Discovery (Agent 25)
+
+### Gate check — Can we proceed to Agent 03?
+
+- [ ] `interview-notes.md` — past-behavior evidence, minimum sample size reached
+- [ ] `experiment-card.md` result filled only after pre-registered sample size/duration reached
+- [ ] `problem-solution-fit.md` verdict recorded
+- [ ] If verdict is not **PROCEED TO PRD**, routed to Agent 26 instead of Agent 03
 
 ---
 
@@ -451,3 +482,20 @@ Before advancing to the next agent, the orchestrator verifies these criteria.
 ## Phase 23: Launch Coordinator (Agent 23)
 
 - [ ] `launch-plan.md` — D0–D30 metrics and owners
+- [ ] Metrics targets are actionable/cohort-based — no vanity targets
+- [ ] D7 and D30 checkpoints routed to Agent 26
+
+---
+
+<a id="phase-g-innovation-accountant-agent-26"></a>
+
+## Phase G: Innovation Accountant (Agent 26)
+
+### Gate check — Can we close this cycle / open the next?
+
+- [ ] `metrics-dashboard.md` — actionable/cohort metrics only; vetoed vanity metrics listed with reasons
+- [ ] Learning milestone recorded: baseline / tuning the engine / diminishing returns
+- [ ] `pivot-decision.md` — PERSEVERE, or PIVOT with a **named** pivot type (no generic "pivot")
+- [ ] Kill/pivot call issued only after the experiment's pre-registered sample size/duration was reached
+- [ ] `learning-log.md` appended (never overwritten)
+- [ ] Next step routed: persevere → Agent 25 · pivot → Agent 24

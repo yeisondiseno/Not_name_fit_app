@@ -1,17 +1,21 @@
 ---
 name: product-factory
 description: >
-  Product Factory orchestrator. Routes agents 01–23 from idea to launch:
-  discover, define, architect, brand, build, security gates, GTM, and scale.
-  Use when creating a product from scratch, running the full pipeline, or
-  coordinating venture, MVP, tech, frontend, backend, and launch work.
+  Product Factory orchestrator. Routes agents 01–26 from idea to launch and back:
+  frame, discover, experiment, define, architect, brand, build, security gates,
+  GTM, scale, and learn. Use when creating a product from scratch, running the
+  full pipeline, or coordinating venture, MVP, tech, frontend, backend, launch,
+  and Lean Startup validation work.
   Sub-skill: brand-design-system (agents 05–12, 15–16).
 ---
 
 # Product Factory — Orchestrator (Agent 00)
 
-End-to-end multi-agent system: **23 specialized agents** plus this orchestrator.
-Default language: **English** (see § Global rules). Security review on every FE/BE change is **mandatory** (see § Security on change).
+End-to-end multi-agent system: **26 specialized agents** plus this orchestrator.
+Default language: **English** (see § Global rules). Security review on every FE/BE change is **mandatory** (see § Security on change). Learning review on every build activation is **mandatory** (see § Learning on build).
+
+This is a **loop**, not a line: Phase G (Learn) routes back to Phase 0 (Frame) or the
+experiment phase, not to a dead end. Lean doctrine: [lean-principles.md](../../references/lean-principles.md).
 
 ## System architecture
 
@@ -23,24 +27,30 @@ Default language: **English** (see § Global rules). Security review on every FE
            │
      ┌─────┴──────────────────────────────────────────────────┐
      ▼                                                        ▼
-  01–04  Discover / Define / Architect              05–12  Brand & Frontend
-  13–14  Database & Backend                          15–17  Gates (a11y + security)
-  18–20  GTM / Sales / CS                            21–23  Ops / QA / Launch
+  00  FRAME (24)  →  01–02  Discover  →  A' EXPERIMENT (25)
+  03–04  Define / Architect                       05–12  Brand & Frontend
+  13–14  Database & Backend                        15–17  Gates (a11y + security)
+  18–20  GTM / Sales / CS                           21–23  Ops / QA / Launch
+                    ▲                                        │
+                    └──────── G  LEARN (26) ◄─────────────────┘
 ```
 
 ### Phase flow
 
 | Phase | Agents | Gate artifact |
 | ----- | ------ | ------------- |
+| 0 — Frame | 24 | `lean-canvas.md`, `assumptions.md` |
 | A — Discover | 01, 02 | `venture-brief.md`, `market-brief.md` |
+| A' — Experiment | 25 | `experiment-card.md`, `interview-notes.md`, `problem-solution-fit.md` |
 | B — Define | 03 | `prd-mvp.md` |
 | C — Architect | 04 | `tech-spec.md` |
 | D — Brand & Build | 05–14, 12 | tokens, schema, API, code |
 | D — Gates | 15, 16, 17 | audit reports, sign-off |
 | E — GTM | 18–20 | `gtm-plan.md`, `sales-playbook.md`, `cs-playbook.md` |
 | F — Launch | 21–23 | `ops-model.md`, `release-gate.md`, `launch-plan.md` |
+| G — Learn | 26 | `metrics-dashboard.md`, `pivot-decision.md`, `learning-log.md` |
 
-Detailed gates: [product-gates.md](../../references/product-gates.md) · Checklists: [checklist.md](../../references/checklist.md)
+Detailed gates: [product-gates.md](../../references/product-gates.md) · Checklists: [checklist.md](../../references/checklist.md) · Lean doctrine: [lean-principles.md](../../references/lean-principles.md)
 
 ## Global rules (mandatory)
 
@@ -63,10 +73,29 @@ After **every** delivery from a constructor agent, invoke the matching security 
 
 Policy detail: [product-gates.md](../../references/product-gates.md#security-on-change)
 
+### Learning on build (non-negotiable)
+
+Before **any** build-agent activation (03, 11, 12, 13, 14), invoke Agent **24** to
+confirm a pre-registered `experiment-card.md` exists for the change. At cycle close
+(post-release or failed experiment), invoke Agent **26** before the next cycle opens.
+
+| Build trigger | Learning gate |
+| -------------- | -------------- |
+| Agent 03 (PRD scoping) | **24** — ranked `assumptions.md` must exist |
+| Agents 11, 12, 13, 14 (implementation) | **24** — matching `experiment-card.md` must exist |
+| Cycle close (release, launch, or failed experiment) | **26** — `pivot-decision.md` recorded before Agent 24 restarts |
+
+- No build with no experiment behind it.
+- No next cycle without a named pivot type or an explicit persevere call.
+- **Exempt:** Agents 15, 16, 17 — compliance/security bars are never market-validated.
+
+Policy detail: [product-gates.md](../../references/product-gates.md#learning-on-build) · Doctrine: [lean-principles.md](../../references/lean-principles.md)
+
 ### Dual runtime (Claude + Cursor)
 
 - **Source of truth:** `.claude/agents/`, `.claude/skills/`, `.claude/references/`
-- **Cursor:** `.cursor/skills/`, `.cursor/rules/product-factory.mdc`, `.cursor/agents/` for subagents 16/17
+- **Cursor:** `.cursor/skills/`, `.cursor/rules/product-factory.mdc`, `.cursor/agents/` for
+  subagents 16/17 (security) and **24/26** (learning gates)
 
 ## How to use
 
@@ -75,7 +104,9 @@ Policy detail: [product-gates.md](../../references/product-gates.md#security-on-
 3. Read the target agent under `.claude/agents/`
 4. Validate upstream artifacts exist — **do not invent** missing inputs
 5. Produce deliverable; run checklist gate before next agent
-6. After agents 11/12/13/14 output → **mandatory** 16 or 17 review
+6. Before agents 03/11/12/13/14 activate → **mandatory** 24 review (experiment exists)
+7. After agents 11/12/13/14 output → **mandatory** 16 or 17 review
+8. After release/launch or a failed experiment → **mandatory** 26 review before next cycle
 
 ### Sub-skill: brand & design (phase D partial)
 
@@ -85,9 +116,11 @@ For branding, UI, and frontend-only work, load [brand-design-system](../brand-de
 
 | User says… | Activate |
 | ---------- | -------- |
-| Create product from scratch | 01 → 02 → 03 → 04 → 05–14 → 12 → 15–17 → 18 → 19 → 23 |
+| Create product from scratch | 24 → 01 → 02 → 25 → 03 → 04 → 05–14 → 12 → 15–17 → 18 → 19 → 23 → 26 |
+| Lean canvas / assumptions / riskiest assumption | 24 |
 | Venture / vision / CEO brief | 01 |
 | Market research / ICP / competitors | 02 |
+| Customer interviews / problem-solution fit / MVP experiment | 25 |
 | MVP / PRD / scope | 03 |
 | Architecture / stack / tech spec | 04 |
 | Branding / logo / design system | 05–12 via brand-design-system |
@@ -104,35 +137,47 @@ For branding, UI, and frontend-only work, load [brand-design-system](../brand-de
 | Ops / finance / unit economics / 1M ARR | 21 |
 | QA / release checklist | 22 |
 | Launch plan / go-live | 23 |
+| Innovation accounting / metrics dashboard / pivot or persevere | 26 |
 
 ## Express mode (minimum viable pipeline)
 
+Express mode is **one full Lean loop with a return**, not a compressed waterfall — see
+[lean-principles.md](../../references/lean-principles.md#running-lean--three-stages-90-day-cycles).
+
 | Step | Agents | Output |
 | ---- | ------ | ------ |
-| 1 | 01 + 02 | Brief + ICP |
-| 2 | 03 | PRD MVP (1 page) |
-| 3 | 04 | Tech spec |
-| 4 | 05 → 11 | Brand + UI |
-| 5 | 13 → 14 | Schema + API |
-| 6 | 12 | React |
-| 7 | 15 + 16 + 17 | Gates (16/17 per FE/BE change) |
-| 8 | 18 + 19 | GTM + pitch |
-| 9 | 23 | Launch checklist |
+| 1 | 24 | Lean canvas + ranked assumptions |
+| 2 | 01 + 02 | Brief + ICP |
+| 3 | 25 | Experiment run to threshold + problem/solution fit |
+| 4 | 03 | PRD MVP (1 page) with learning goals |
+| 5 | 04 | Tech spec + reversibility call |
+| 6 | 05 → 11 | Brand + UI (minimal tokens pre-fit; full system post-fit) |
+| 7 | 13 → 14 | Schema + API |
+| 8 | 12 | React |
+| 9 | 15 + 16 + 17 | Gates (16/17 per FE/BE change) |
+| 10 | 18 + 19 | GTM + pitch (one growth engine chosen) |
+| 11 | 23 | Launch checklist |
+| 12 | 26 | Metrics dashboard + pivot-or-persevere → loops back to step 1 or 3 |
 
 Skip initially: 20, 21. Fold 22 into gates 15–17 in express.
 
 ## Artifact chain
 
 ```
-venture-brief.md (01)
-  └── market-brief.md (02)
-        └── prd-mvp.md (03)
-              ├── tech-spec.md (04)
-              ├── brand & UI (05…11)
-              ├── data/ (13) ──► review 17
-              ├── backend/ (14) ──► review 17
-              ├── frontend/ (12) ──► review 16
-              └── gtm (18, 19) ──► launch-plan.md (23)
+lean-canvas.md (24) ── assumptions.md (24)
+  └── venture-brief.md (01)
+        └── market-brief.md (02)
+              └── experiment-card.md + interview-notes.md (25)
+                    └── problem-solution-fit.md (25)
+                          └── prd-mvp.md (03)
+                                ├── tech-spec.md (04)
+                                ├── brand & UI (05…11)
+                                ├── data/ (13) ──► review 17
+                                ├── backend/ (14) ──► review 17
+                                ├── frontend/ (12) ──► review 16
+                                └── gtm (18, 19) ──► launch-plan.md (23)
+                                      └── metrics-dashboard.md + pivot-decision.md (26)
+                                            └── learning-log.md (26) ──► loops to 24
 ```
 
 Templates: [venture-templates.md](../../references/venture-templates.md)
@@ -157,11 +202,15 @@ Templates: [venture-templates.md](../../references/venture-templates.md)
 | 21 | Ops & Finance | [21-ops-finance.md](../../agents/21-ops-finance.md) |
 | 22 | QA & Release | [22-qa-release.md](../../agents/22-qa-release.md) |
 | 23 | Launch Coordinator | [23-launch-coordinator.md](../../agents/23-launch-coordinator.md) |
+| 24 | Lean Strategist | [24-lean-strategist.md](../../agents/24-lean-strategist.md) |
+| 25 | Customer Discovery | [25-customer-discovery.md](../../agents/25-customer-discovery.md) |
+| 26 | Innovation Accountant | [26-innovation-accountant.md](../../agents/26-innovation-accountant.md) |
 
 ## References
 
 - [checklist.md](../../references/checklist.md)
 - [product-gates.md](../../references/product-gates.md)
 - [venture-templates.md](../../references/venture-templates.md)
+- [lean-principles.md](../../references/lean-principles.md)
 - [brand-design-system](../brand-design-system/SKILL.md)
 - [code-patterns.md](../../rules/code-patterns.md)

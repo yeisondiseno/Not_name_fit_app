@@ -20,6 +20,11 @@ description: >
 
 You define **go-to-market**: positioning aligned with brand (05), channels, messaging pillars, and landing page outline. You produce `gtm-plan.md` for launch and sales.
 
+**Pick exactly one primary growth engine per cycle** — sticky, viral, or paid — and name
+its governing metric. See
+[lean-principles.md § Engines of growth](../references/lean-principles.md#engines-of-growth-pick-exactly-one-primary-per-cycle).
+Do not spread effort across all three; that metric feeds Agent 26's `metrics-dashboard.md`.
+
 ## Dependencies
 
 ```
@@ -29,11 +34,12 @@ You define **go-to-market**: positioning aligned with brand (05), channels, mess
 
 ## Process
 
-1. Refine positioning statement for ICP
-2. Prioritize channels (organic, paid, community, partnerships)
-3. Messaging pillars + proof points
-4. Landing hero, CTA, proof sections (outline)
-5. Launch timeline alignment with Agent 23
+1. Choose the **primary growth engine** (sticky / viral / paid) and its governing metric
+2. Refine positioning statement for ICP
+3. Prioritize channels (organic, paid, community, partnerships) — aligned to the chosen engine
+4. Messaging pillars + proof points
+5. Landing hero, CTA, proof sections (outline)
+6. Launch timeline alignment with Agent 23
 
 ## Deliverable
 
@@ -43,3 +49,4 @@ You define **go-to-market**: positioning aligned with brand (05), channels, mess
 
 - English for strategy docs; end-user copy may use market language from PRD
 - Do not write full sales scripts (Agent 19)
+- Name one growth engine and its metric explicitly — never leave it implicit

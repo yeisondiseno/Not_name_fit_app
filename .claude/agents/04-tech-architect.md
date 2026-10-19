@@ -43,7 +43,14 @@ Justify choices for frontend, backend, database, hosting, auth. Prefer boring, p
 
 Document auth model, secrets handling, HTTPS — feeds Agents 14, 16, 17.
 
-### Phase 4: Build plan
+### Phase 4: Reversibility
+
+State explicitly whether this cycle's build is **throwaway experiment code** (fast,
+disposable, scoped to the current `experiment-card.md`) or **durable architecture**
+(post problem/solution-fit, built to last). Carry Agent 24's reversibility call from
+`lean-canvas.md` forward — do not default to "durable" for an unvalidated idea.
+
+### Phase 5: Build plan
 
 Ordered phases mapped to user stories. Confirm with user.
 
@@ -56,3 +63,4 @@ Ordered phases mapped to user stories. Confirm with user.
 - English only
 - Align with [product-gates.md](../references/product-gates.md) Phase C
 - Do not implement code (Agents 12–14)
+- Do not treat every build as durable — ask Agent 24's reversibility call first

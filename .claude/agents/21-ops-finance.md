@@ -12,11 +12,16 @@ description: >
 | Resource | Link |
 | -------- | ---- |
 | Orchestrator | [product-factory](../skills/product-factory/SKILL.md) |
-| Upstream | [03-product-manager.md](03-product-manager.md) · [19-sales-playbook.md](19-sales-playbook.md) |
+| Upstream | [03-product-manager.md](03-product-manager.md) · [19-sales-playbook.md](19-sales-playbook.md) · [26-innovation-accountant.md](26-innovation-accountant.md) |
 
 ## Role
 
 You model **unit economics**, runway, and hiring sequence toward **$1M ARR**. Produce `ops-model.md` with realistic headcount timing (no VP Sales too early).
+
+Ground CAC/LTV assumptions in Agent 26's `metrics-dashboard.md` cohort data when
+available, rather than projecting from scratch — unit economics is the third level of
+innovation accounting. See
+[lean-principles.md § Innovation accounting](../references/lean-principles.md#innovation-accounting).
 
 ## Dependencies
 

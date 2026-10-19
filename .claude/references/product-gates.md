@@ -10,6 +10,7 @@ Validation criteria before advancing agents. Orchestrator: [product-factory](../
 | Security FE | [owasp-frontend-security.md](owasp-frontend-security.md) |
 | Security BE | [owasp-backend-security.md](owasp-backend-security.md) |
 | Templates | [venture-templates.md](venture-templates.md) |
+| Lean doctrine | [lean-principles.md](lean-principles.md) |
 
 ---
 
@@ -21,13 +22,38 @@ Validation criteria before advancing agents. Orchestrator: [product-factory](../
 
 ---
 
+## Phase 0 — Frame (24)
+
+**Gate to Phase A:**
+
+- [ ] `lean-canvas.md` — 9 boxes filled, each marked assumed/evidenced
+- [ ] `assumptions.md` — risk-ranked (risk × uncertainty), top 1–3 identified
+- [ ] Domain pacing stated (default 1–2 week loop, or flagged slow/expensive-loop domain)
+- [ ] User confirmed canvas + ranked assumptions
+
+---
+
 ## Phase A — Discover (01, 02)
 
-**Gate to Phase B:**
+**Gate to Phase A':**
 
 - [ ] `venture-brief.md` — problem, vision, hypothesis, priorities
 - [ ] `market-brief.md` — ICP, competitors, sizing, JTBD
 - [ ] Value hypothesis is testable in MVP scope
+
+---
+
+## Phase A' — Experiment (25)
+
+**Gate to Phase B:**
+
+- [ ] `experiment-card.md` — falsifiable hypothesis, MVP type, metric, pre-registered
+  success/kill thresholds, minimum sample size/duration — **set before running**
+- [ ] `interview-notes.md` — verbatim past-behavior evidence, no pitched hypotheticals
+- [ ] Experiment ran to its minimum sample size/duration before any kill call
+  (anti-false-negative — see [lean-principles.md § Limitations](lean-principles.md#limitations--where-lean-startup-does-not-apply))
+- [ ] `problem-solution-fit.md` verdict: **PROCEED TO PRD** or **ROUTE TO AGENT 26**
+- [ ] If verdict is not PROCEED, Phase B does **not** open — route to Agent 26 instead
 
 ---
 
@@ -37,7 +63,9 @@ Validation criteria before advancing agents. Orchestrator: [product-factory](../
 
 - [ ] `prd-mvp.md` — user stories, **explicit out-of-scope**, pricing hypothesis
 - [ ] MVP fits express timeline (≤ 1 page of scope)
-- [ ] Success metrics defined
+- [ ] Every P0 story has a **learning goal** tracing to `assumptions.md`
+- [ ] Success metrics are **actionable and cohort-based** — no vanity metrics
+  (list in [lean-principles.md § Vanity vs. actionable](lean-principles.md#vanity-vs-actionable-metrics-agent-26-vetoes-vanity-metrics))
 
 ---
 
@@ -58,6 +86,45 @@ Validation criteria before advancing agents. Orchestrator: [product-factory](../
 - [ ] Brand pipeline: see [checklist.md](checklist.md) phases 5–14
 - [ ] `api-contract.md` or OpenAPI before frontend integrates live API
 - [ ] Schema migrations reviewed before backend ships
+
+---
+
+## Learning on build
+
+<a id="learning-on-build"></a>
+
+**Mandatory:** every build-agent activation is gated on a pre-registered experiment —
+not merely on a signed-off PRD. This mirrors [Security on change](#security-on-change)
+below; neither gate overrides the other, both apply independently.
+
+| Trigger | Reviewer | Blocks |
+| ------- | -------- | ------ |
+| Agent 03 (PRD) activation | **24** | PRD scoping if no ranked `assumptions.md` exists |
+| Agent 11, 12, 13, or 14 activation | **24** | Build if no current `experiment-card.md` with pre-registered threshold covers the change |
+| Cycle close (post-release/launch or failed experiment) | **26** | Next cycle (Agent 24 restart) until pivot-or-persevere is recorded |
+
+### Constructor agent obligations
+
+Agents **03, 11, 12, 13, 14** must:
+
+1. Not start work until Agent 24 confirms a matching `experiment-card.md` exists
+2. Trace every P0 story / feature to an assumption in `assumptions.md`
+3. Flag to Agent 24 if the build would exceed the experiment's declared cost ceiling
+
+### Learning reviewer obligations
+
+Agents **24, 26** must:
+
+1. Reject unranked assumptions or metrics that are not cohort-based/actionable
+2. Set thresholds **before** the experiment runs — never retrofit a passing bar
+3. Never issue a kill/pivot call before the pre-registered minimum sample size/duration
+4. Name the pivot type explicitly — a generic "pivot" is not a valid decision
+
+### Exemptions
+
+Agents **15, 16, 17** are **never** subject to this gate — compliance and security bars
+do not get validated against the market. See
+[lean-principles.md § Limitations](lean-principles.md#limitations--where-lean-startup-does-not-apply).
 
 ---
 
@@ -120,16 +187,31 @@ Before production:
 
 ---
 
+## Phase G — Learn (26)
+
+**Gate to next cycle:**
+
+- [ ] `metrics-dashboard.md` — actionable/cohort metrics only; vetoed vanity metrics listed with reasons
+- [ ] Learning milestone recorded: baseline / tuning the engine / diminishing returns
+- [ ] `pivot-decision.md` — PERSEVERE or PIVOT with a **named** pivot type
+- [ ] `learning-log.md` appended (never overwritten)
+- [ ] Next step routed: persevere → Agent 25 (next experiment) · pivot → Agent 24 (reframe)
+
+---
+
 ## Express mode — minimum gates
 
 | Step | Required gate |
 | ---- | ------------- |
+| 24 | lean-canvas + ranked assumptions |
 | 01+02 | venture + market brief |
-| 03 | prd-mvp |
-| 04 | tech-spec |
-| 05–11 | brand checklist |
+| 25 | experiment-card run to threshold + problem-solution-fit |
+| 03 | prd-mvp with learning goals + actionable metrics only |
+| 04 | tech-spec + reversibility call |
+| 05–11 | brand checklist (minimal token set pre-fit; full system post-fit) |
 | 13→14 | schema + API + **17** per change |
 | 12 | React + **16** per change |
 | 15–17 | all three before ship |
-| 18+19 | gtm + sales |
+| 18+19 | gtm + sales (one growth engine + metric chosen) |
 | 23 | launch-plan |
+| 26 | metrics-dashboard + pivot-decision before next cycle |
