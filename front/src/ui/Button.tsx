@@ -52,8 +52,9 @@ export const Button = ({
     styles.base,
     styles[variant],
     fullWidth ? styles.fullWidth : null,
-    isDisabled ? styles.disabled : null,
-    isDisabled && variant === "primary" ? styles.disabledPrimary : null,
+    // No `overflow: "hidden"` on the container: on Android (Fabric) a clipped view whose
+    // border/background changes (disabled → enabled) stops painting its label.
+    disabled && !loading && variant === "primary" ? styles.disabledPrimary : null,
     style as ViewStyle,
   ];
 
@@ -64,7 +65,7 @@ export const Button = ({
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       testID={testID}
       disabled={isDisabled}
-      android_ripple={{ color: theme.colors.border, foreground: true }}
+      android_ripple={{ color: theme.colors.border }}
       style={({ pressed }) => [
         ...containerStyle,
         pressed && !isDisabled ? styles.pressed : null,
@@ -79,7 +80,7 @@ export const Button = ({
           <Text
             variant="labelLg"
             style={{
-              color: isDisabled ? theme.colors.foregroundMuted : theme.colors[contentColorKey[variant]],
+              color: isDisabled ? theme.colors.foregroundFaint : theme.colors[contentColorKey[variant]],
             }}
           >
             {label}
@@ -100,7 +101,6 @@ const makeStyles = (theme: Theme) =>
       alignItems: "center",
       justifyContent: "center",
       gap: theme.spacing.sm,
-      overflow: "hidden",
     },
     fullWidth: { alignSelf: "stretch" },
     primary: { backgroundColor: theme.colors.primary },
@@ -111,7 +111,6 @@ const makeStyles = (theme: Theme) =>
     },
     ghost: { backgroundColor: "transparent" },
     pressed: { opacity: 0.85 },
-    disabled: { opacity: 0.7 },
     disabledPrimary: {
       backgroundColor: theme.colors.backgroundMuted,
       borderWidth: 1,

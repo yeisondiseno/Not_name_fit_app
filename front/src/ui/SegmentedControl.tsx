@@ -15,18 +15,21 @@ type SegmentedControlProps<T extends string> = {
   options: SegmentedOption<T>[];
   value: T | null;
   onChange: (value: T) => void;
+  /** Stacks options as full-width rows; use when labels are long or there are 3+ words. */
+  vertical?: boolean;
 };
 
 export const SegmentedControl = <T extends string>({
   options,
   value,
   onChange,
+  vertical = false,
 }: SegmentedControlProps<T>) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
-    <View style={styles.row} accessibilityRole="radiogroup">
+    <View style={[styles.row, vertical ? styles.column : null]} accessibilityRole="radiogroup">
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -35,7 +38,11 @@ export const SegmentedControl = <T extends string>({
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.item, selected ? styles.selected : null]}
+            style={[
+              styles.item,
+              vertical ? styles.itemVertical : null,
+              selected ? styles.selected : null,
+            ]}
           >
             <Text variant="label" style={selected ? styles.selectedText : styles.text}>
               {option.label}
@@ -63,6 +70,13 @@ const makeStyles = (theme: Theme) =>
       justifyContent: "center",
       borderRadius: theme.radius.sm,
       paddingHorizontal: theme.spacing.sm,
+    },
+    column: { flexDirection: "column" },
+    itemVertical: {
+      flex: 0,
+      minHeight: theme.layout.touchTarget,
+      alignItems: "flex-start",
+      paddingHorizontal: theme.spacing.lg,
     },
     selected: {
       backgroundColor: theme.colors.card,

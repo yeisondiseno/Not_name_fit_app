@@ -30,7 +30,7 @@ type RecoveryIndexCardProps = {
 const confidenceKey = {
   high: "confidenceHigh",
   medium: "confidenceMedium",
-  low: "lowConfidenceHint",
+  low: "confidenceLow",
 } as const;
 
 const ScoredCard = ({ score }: { score: RecoveryIndexView }) => {
@@ -41,19 +41,28 @@ const ScoredCard = ({ score }: { score: RecoveryIndexView }) => {
   const lowConfidence = score.confidence === "low";
   const bandLabel = t(`band_${score.band}`);
   const confidenceText = t(confidenceKey[score.confidence]);
+  const reasonText = score.reason ? t(score.reason.key, score.reason.params) : null;
+  // Low confidence: the reason names the missing log, which says more than the generic copy.
+  const bodyText = lowConfidence && reasonText ? reasonText : score.bandCopy.recommendation;
+  const showReason = Boolean(reasonText) && !lowConfidence;
 
   return (
     <Card
       style={styles.card}
       testID="recovery-index-card"
       accessible
-      accessibilityLabel={`${score.bandCopy.label}. ${score.bandCopy.recommendation} ${t("indexTitle")}: ${score.value} / 100, ${bandLabel}. ${confidenceText}`}
+      accessibilityLabel={`${score.bandCopy.label}. ${bodyText} ${showReason ? `${reasonText} ` : ""}${t("indexTitle")}: ${score.value} / 100, ${bandLabel}. ${confidenceText}`}
     >
       <View style={styles.decision}>
         <Text variant="h1" accessibilityRole="header">
           {score.bandCopy.label}
         </Text>
-        <Text variant="bodyLg">{score.bandCopy.recommendation}</Text>
+        <Text variant="bodyLg">{bodyText}</Text>
+        {showReason ? (
+          <Text muted style={styles.reason} testID="recovery-index-reason">
+            {reasonText}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.evidence}>
@@ -109,6 +118,7 @@ const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     card: { gap: theme.spacing["2xl"], padding: theme.spacing["2xl"] },
     decision: { gap: theme.spacing.sm },
+    reason: { marginTop: theme.spacing.xs },
     evidence: {
       gap: theme.spacing.md,
       paddingTop: theme.spacing.lg,

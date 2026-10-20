@@ -36,6 +36,7 @@ export type SemanticColors = {
   inverseSurface: string;
   onInverseSurface: string;
   inversePrimary: string;
+  surfaceEmphasis: string;
 };
 
 export const lightColors: SemanticColors = {
@@ -73,6 +74,7 @@ export const lightColors: SemanticColors = {
   inverseSurface: "#2A2723",
   onInverseSurface: "#F4F0EA",
   inversePrimary: "#5CCBD5",
+  surfaceEmphasis: "#F2EEE8",
 };
 
 export const darkColors: SemanticColors = {
@@ -110,6 +112,7 @@ export const darkColors: SemanticColors = {
   inverseSurface: "#EEEAE4",
   onInverseSurface: "#1C1A17",
   inversePrimary: "#0B6E76",
+  surfaceEmphasis: "#2C2924",
 };
 
 export const bandColorKey = {

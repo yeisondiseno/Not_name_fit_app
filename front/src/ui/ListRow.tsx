@@ -94,7 +94,7 @@ const makeStyles = (theme: Theme) =>
       paddingVertical: theme.spacing.md,
     },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.border },
-    rowEmphasized: { backgroundColor: theme.colors.backgroundMuted },
+    rowEmphasized: { backgroundColor: theme.colors.surfaceEmphasis },
     pressed: { opacity: 0.85 },
     disabled: { opacity: 0.55 },
     leading: {

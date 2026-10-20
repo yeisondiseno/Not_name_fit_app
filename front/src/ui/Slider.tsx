@@ -23,6 +23,8 @@ type SliderProps = {
   /** Meaning of the highest step, e.g. "Con mucha energía". */
   maxLabel?: string;
   testID?: string;
+  /** Use "h2" when the scale is the screen's main question (e.g. onboarding). */
+  labelVariant?: "labelLg" | "h2";
 };
 
 const chunk = (items: number[], size: number): number[][] =>
@@ -39,6 +41,7 @@ export const Slider = ({
   minLabel,
   maxLabel,
   testID,
+  labelVariant = "labelLg",
 }: SliderProps) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -54,7 +57,7 @@ export const Slider = ({
 
   return (
     <View style={styles.wrap} testID={testID}>
-      <Text variant="labelLg">{label}</Text>
+      <Text variant={labelVariant}>{label}</Text>
       <View style={styles.rows} accessibilityRole="radiogroup" accessibilityLabel={label}>
         {rows.map((row) => (
           <View key={row[0]} style={styles.row}>
@@ -68,7 +71,7 @@ export const Slider = ({
                   accessibilityLabel={stepA11yLabel(step)}
                   accessibilityState={{ checked: selected }}
                   onPress={() => onChange(step)}
-                  android_ripple={{ color: theme.colors.border, foreground: true }}
+                  android_ripple={{ color: theme.colors.border }}
                   style={[styles.step, selected ? styles.stepSelected : null]}
                 >
                   <Text
@@ -116,7 +119,6 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.card,
       alignItems: "center",
       justifyContent: "center",
-      overflow: "hidden",
     },
     stepSelected: {
       backgroundColor: theme.colors.primary,

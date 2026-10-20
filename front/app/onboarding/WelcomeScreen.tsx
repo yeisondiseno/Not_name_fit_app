@@ -38,13 +38,14 @@ export const WelcomeScreen = () => {
         <Button
           label={t("register")}
           testID="welcome-register"
-          onPress={() => navigation.navigate("Register")}
+          onPress={() => navigation.navigate("Register", { purpose: "register" })}
           fullWidth
         />
         <Button
           label={t("login")}
           variant="secondary"
-          onPress={() => navigation.navigate("Register")}
+          testID="welcome-login"
+          onPress={() => navigation.navigate("Register", { purpose: "login" })}
           fullWidth
         />
       </Stack>
