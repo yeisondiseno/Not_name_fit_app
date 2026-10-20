@@ -70,3 +70,6 @@ coverage/
 # Local tooling
 .fnm/
 .python-version
+
+# Local dev stack logs (scripts/dev-local.sh)
+.dev-logs/
