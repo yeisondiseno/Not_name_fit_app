@@ -35,3 +35,7 @@ If no factors are present → `{ value: 50, band: yellow, confidence: low, facto
 5. **Confidence:** high if `present ≥ high_min` and all `required_for_high` present; else medium if `present ≥ medium_min`; else low.
 
 Rounding is **half-up** (not banker's) at every integer / 4-decimal boundary for TS↔Python parity.
+
+## Changelog
+
+- **1.1.0** — `load.empty_window_score` 75 → 50. An empty training window is missing evidence, not a light load: a new user with no logs now reads neutral (50, yellow, low confidence) instead of green. Fixture `empty_week_neutral` pins this; `full_high_recovery` moves 93 → 85.

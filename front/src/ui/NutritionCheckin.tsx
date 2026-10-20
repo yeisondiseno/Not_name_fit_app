@@ -14,7 +14,7 @@ import { Text } from "@/ui/Text";
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
 type NutritionCheckinProps = {
-  adherence: number;
+  adherence: number | null;
   hydration: boolean | null;
   onAdherenceChange: (value: number) => void;
   onHydrationChange: (value: boolean) => void;
@@ -54,8 +54,9 @@ export const NutritionCheckin = ({
       <Text variant="labelLg">{t("adherenceLabel")}</Text>
       <SegmentedControl
         options={adherenceOptions}
-        value={String(adherence) as "1" | "2" | "3"}
+        value={adherence === null ? null : (String(adherence) as "1" | "2" | "3")}
         onChange={(value) => onAdherenceChange(Number(value))}
+        vertical
       />
       <Text variant="labelLg">{t("hydrationLabel")}</Text>
       <SegmentedControl
@@ -66,7 +67,14 @@ export const NutritionCheckin = ({
       <Text variant="meta" muted>
         {t("photoVoiceNotice")}
       </Text>
-      <Button label={t("common:save")} testID="nutrition-save" onPress={onSubmit} loading={loading} fullWidth />
+      <Button
+        label={t("common:save")}
+        testID="nutrition-save"
+        onPress={onSubmit}
+        loading={loading}
+        disabled={adherence === null}
+        fullWidth
+      />
     </View>
   );
 };

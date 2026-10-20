@@ -5,6 +5,9 @@ import { ScrollView, StyleSheet, View, type ScrollViewProps } from "react-native
 // Libraries
 import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 
+// Components
+import { SyncStatusBanner } from "@/ui/SyncStatusBanner";
+
 // Utils
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
@@ -33,6 +36,7 @@ export const ScreenScroll = ({
 
   return (
     <SafeAreaView style={styles.safe} edges={safeAreaEdges}>
+      <SyncStatusBanner />
       {header}
       <ScrollView
         contentContainerStyle={[styles.content, contentContainerStyle]}

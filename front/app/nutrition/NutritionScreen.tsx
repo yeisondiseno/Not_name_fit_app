@@ -25,7 +25,7 @@ export const NutritionScreen = () => {
   const { t } = useTranslation("nutrition");
   const { run, loading, userId } = useLogAction();
   const date = todayIsoDate();
-  const [adherence, setAdherence] = useState(2);
+  const [adherence, setAdherence] = useState<number | null>(null);
   const [hydration, setHydration] = useState<boolean | null>(null);
   const [trendPoints, setTrendPoints] = useState<TrendPoint[]>([]);
 
@@ -59,7 +59,7 @@ export const NutritionScreen = () => {
   }, [userId, date, loadTrend]);
 
   const handleSubmit = async (): Promise<void> => {
-    if (!userId) {
+    if (!userId || adherence === null) {
       return;
     }
     const saved = await run(async () => {

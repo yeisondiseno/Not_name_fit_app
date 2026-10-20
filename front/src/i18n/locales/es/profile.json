@@ -13,8 +13,8 @@
   "logout": "Cerrar sesión",
   "notificationsSection": "Notificaciones",
   "reminderEnabled": "Recordatorio de check-in",
-  "reminderTime": "Hora del recordatorio (HH:MM)",
-  "bandAlerts": "Alertas de banda",
+  "reminderTime": "Hora del recordatorio",
+  "bandAlerts": "Avisos de recuperación",
   "profilingTitle": "Completa tu perfil (opcional)",
   "profilingBody": "Un nombre nos ayuda a personalizar tu experiencia. Puedes omitirlo.",
   "displayName": "Nombre",
@@ -25,5 +25,14 @@
   "feedbackMid": "Regular",
   "feedbackHigh": "Mucho",
   "feedbackSubmit": "Enviar",
-  "feedbackThanks": "Gracias por tu feedback."
+  "feedbackThanks": "Gracias por tu feedback.",
+  "reminderEnabledHint": "Un aviso diario para hacer tu check-in",
+  "reminderEarlier": "30 minutos antes",
+  "reminderLater": "30 minutos después",
+  "bandAlertsHint": "Te avisamos cuando conviene descansar o puedes volver a empujar",
+  "saved": "Perfil guardado",
+  "savedLocalOnly": "Guardado en tu dispositivo. Lo sincronizamos cuando haya conexión.",
+  "logoutConfirmTitle": "¿Cerrar sesión?",
+  "logoutConfirmBody": "Se borrarán de este dispositivo tus registros que aún no se hayan sincronizado.",
+  "logoutConfirm": "Cerrar sesión"
 }

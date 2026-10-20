@@ -52,7 +52,7 @@ export const TodayStack = () => {
       <Stack.Screen
         name="Profile"
         component={ProfileScreen}
-        options={{ title: t("profileA11y") }}
+        options={{ title: "" }}
       />
       <Stack.Screen name="Coach" component={CoachScreen} options={{ title: t("coachCta") }} />
       <Stack.Screen

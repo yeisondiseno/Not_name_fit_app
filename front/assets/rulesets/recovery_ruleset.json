@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "message_cap_per_day": 15,
   "weights": {
     "sleep": 0.35,
@@ -15,7 +15,9 @@
     "confidence": {
       "high_min_present": 3,
       "medium_min_present": 2,
-      "required_for_high": ["sleep"]
+      "required_for_high": [
+        "sleep"
+      ]
     }
   },
   "factor_params": {
@@ -30,7 +32,7 @@
       "chronic_days": 7,
       "ratio_low": 0.7,
       "ratio_high": 1.5,
-      "empty_window_score": 75
+      "empty_window_score": 50
     },
     "checkin": {
       "scale_max": 5

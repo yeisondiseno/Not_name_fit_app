@@ -51,7 +51,7 @@ const ScoredCard = ({ score }: { score: RecoveryIndexView }) => {
       style={styles.card}
       testID="recovery-index-card"
       accessible
-      accessibilityLabel={`${score.bandCopy.label}. ${bodyText} ${showReason ? `${reasonText} ` : ""}${t("indexTitle")}: ${score.value} / 100, ${bandLabel}. ${confidenceText}`}
+      accessibilityLabel={`${score.bandCopy.label}. ${bodyText} ${showReason ? `${reasonText} ` : ""}${t("indexTitle")}: ${score.value} / 100${lowConfidence ? "" : `, ${bandLabel}`}. ${confidenceText}`}
     >
       <View style={styles.decision}>
         <Text variant="h1" accessibilityRole="header">

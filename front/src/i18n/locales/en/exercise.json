@@ -10,7 +10,7 @@
   "rpeLabel": "Perceived effort (RPE)",
   "historyTitle": "Recent history",
   "emptyHistory": "No workouts logged yet",
-  "loadHint": "Acute vs chronic load feeds your recovery index.",
+  "loadHint": "How much you train these days compared with a normal week adjusts your index.",
   "type_strength": "Strength",
   "type_cardio": "Cardio",
   "type_mixed": "Mixed",

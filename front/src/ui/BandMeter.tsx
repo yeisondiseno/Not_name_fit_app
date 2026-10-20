@@ -38,6 +38,9 @@ export const BandMeter = ({ band, progress, lowConfidence = false }: BandMeterPr
     { band: "green" as const, flex: 100 - greenMin, label: t("band_green") },
   ];
 
+  // At low confidence no band is claimed: the scale stays visible but nothing is highlighted.
+  const isActive = (segmentBand: Band): boolean => !lowConfidence && segmentBand === band;
+
   const left = progress.interpolate({
     inputRange: [0, 100],
     outputRange: ["0%", "100%"],
@@ -55,7 +58,7 @@ export const BandMeter = ({ band, progress, lowConfidence = false }: BandMeterPr
               {
                 flex: segment.flex,
                 backgroundColor: theme.colors[bandColorKey[segment.band]],
-                opacity: segment.band === band ? 1 : 0.28,
+                opacity: isActive(segment.band) ? 1 : 0.28,
               },
             ]}
           />
@@ -66,7 +69,7 @@ export const BandMeter = ({ band, progress, lowConfidence = false }: BandMeterPr
       </View>
       <View style={styles.labels}>
         {segments.map((segment) => {
-          const active = segment.band === band;
+          const active = isActive(segment.band);
           return (
             <View key={segment.band} style={[styles.labelCell, { flex: segment.flex }]}>
               {active ? (

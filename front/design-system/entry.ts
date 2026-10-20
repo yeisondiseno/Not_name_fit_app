@@ -16,6 +16,8 @@ export { Sheet } from "@/ui/Sheet";
 export { Skeleton } from "@/ui/Skeleton";
 export { Slider } from "@/ui/Slider";
 export { Snackbar } from "@/ui/Snackbar";
+export { SwitchRow } from "@/ui/SwitchRow";
+export { TimeStepper } from "@/ui/TimeStepper";
 export { Text } from "@/ui/Text";
 export { TextField } from "@/ui/TextField";
 

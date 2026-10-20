@@ -4,7 +4,9 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
 // Components
+import { Icon } from "@/ui/Icon";
 import { Text } from "@/ui/Text";
+import { AppIcons } from "@/ui/icons";
 
 // Utils
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
@@ -16,18 +18,25 @@ type BannerProps = {
   variant?: BannerVariant;
 };
 
-const variantToken = {
-  offline: "warning",
-  info: "info",
-  warning: "warning",
-} as const;
+// Constants
+const variantStyle = {
+  offline: { icon: "offline", tone: "foregroundMuted" },
+  info: { icon: "syncRetry", tone: "info" },
+  warning: { icon: "syncRetry", tone: "warning" },
+} as const satisfies Record<
+  BannerVariant,
+  { icon: keyof typeof AppIcons; tone: keyof Theme["colors"] }
+>;
 
+/** Persistent, non-blocking status line that sits under the screen header. */
 export const Banner = ({ message, variant = "offline" }: BannerProps) => {
   const theme = useTheme();
-  const styles = useMemo(() => makeStyles(theme, variant), [theme, variant]);
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const { icon, tone } = variantStyle[variant];
 
   return (
-    <View style={styles.wrap} accessibilityRole="text">
+    <View style={styles.wrap} accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <Icon icon={AppIcons[icon]} size={18} color={theme.colors[tone]} />
       <Text variant="label" style={styles.text}>
         {message}
       </Text>
@@ -35,24 +44,17 @@ export const Banner = ({ message, variant = "offline" }: BannerProps) => {
   );
 };
 
-const makeStyles = (theme: Theme, variant: BannerVariant) => {
-  const token = variantToken[variant];
-  const bg =
-    token === "info"
-      ? theme.colors.backgroundMuted
-      : token === "warning"
-        ? theme.colors.backgroundMuted
-        : theme.colors.backgroundMuted;
-
-  return StyleSheet.create({
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
     wrap: {
-      backgroundColor: bg,
-      borderBottomWidth: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.sm,
+      backgroundColor: theme.colors.surfaceEmphasis,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.colors.border,
       paddingHorizontal: theme.layout.screenPaddingH,
       paddingVertical: theme.spacing.sm,
-      zIndex: theme.zIndex.banner,
     },
-    text: { color: theme.colors.foregroundMuted },
+    text: { flex: 1, color: theme.colors.foreground },
   });
-};

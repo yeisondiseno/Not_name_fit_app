@@ -13,8 +13,8 @@
   "logout": "Log out",
   "notificationsSection": "Notifications",
   "reminderEnabled": "Check-in reminder",
-  "reminderTime": "Reminder time (HH:MM)",
-  "bandAlerts": "Band alerts",
+  "reminderTime": "Reminder time",
+  "bandAlerts": "Recovery alerts",
   "profilingTitle": "Complete your profile (optional)",
   "profilingBody": "A name helps us personalize your experience. You can skip this.",
   "displayName": "Name",
@@ -25,5 +25,14 @@
   "feedbackMid": "Fair",
   "feedbackHigh": "High",
   "feedbackSubmit": "Submit",
-  "feedbackThanks": "Thanks for your feedback."
+  "feedbackThanks": "Thanks for your feedback.",
+  "reminderEnabledHint": "A daily nudge to do your check-in",
+  "reminderEarlier": "30 minutes earlier",
+  "reminderLater": "30 minutes later",
+  "bandAlertsHint": "We'll tell you when it's time to rest or when you can push again",
+  "saved": "Profile saved",
+  "savedLocalOnly": "Saved on your device. We'll sync it when you're back online.",
+  "logoutConfirmTitle": "Log out?",
+  "logoutConfirmBody": "Any logs on this device that haven't synced yet will be deleted.",
+  "logoutConfirm": "Log out"
 }

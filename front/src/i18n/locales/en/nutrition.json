@@ -1,12 +1,12 @@
 {
   "title": "Nutrition",
-  "checkinTitle": "Today's adherence",
-  "adherenceLabel": "How well did you eat today?",
-  "adherence1": "Off plan",
-  "adherence2": "Moderate",
-  "adherence3": "On plan",
+  "checkinTitle": "How did you eat today?",
+  "adherenceLabel": "Compared with your meal plan",
+  "adherence1": "Off my plan",
+  "adherence2": "Somewhat",
+  "adherence3": "On my plan",
   "hydrationLabel": "Did you drink enough water?",
   "photoVoiceNotice": "Photo and voice meal logging — coming in Phase 2",
-  "trendTitle": "Adherence (7 days)",
-  "emptyTrend": "Log adherence to see trend"
+  "trendTitle": "How you ate (7 days)",
+  "emptyTrend": "Log how you eat to see your trend"
 }

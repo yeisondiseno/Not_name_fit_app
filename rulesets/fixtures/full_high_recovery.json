@@ -1,16 +1,16 @@
 {
   "name": "full_high_recovery",
   "description": "All signals present and strong → green, high confidence",
-  "ruleset_version": "1.0.0",
+  "ruleset_version": "1.1.0",
   "inputs": {
     "date": "2026-07-28",
     "locale": "es",
     "baseline": {
-      "target_sleep_hours": 8.0,
+      "target_sleep_hours": 8,
       "training_days_per_week": 4
     },
     "sleep": {
-      "hours": 8.0,
+      "hours": 8,
       "quality": 5
     },
     "workouts": [],
@@ -25,12 +25,12 @@
     }
   },
   "expected": {
-    "value": 93,
+    "value": 85,
     "band": "green",
     "confidence": "high",
     "factors": {
       "sleep": 0.175,
-      "load": 0.075,
+      "load": 0,
       "checkin": 0.125,
       "nutrition": 0.05
     }
