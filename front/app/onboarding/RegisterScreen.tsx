@@ -1,8 +1,9 @@
 // React
 import { useMemo, useState } from "react";
 // Libraries
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { RouteProp } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 
 // Components
@@ -13,18 +14,26 @@ import { Text } from "@/ui/Text";
 import { TextField } from "@/ui/TextField";
 
 // Utils
-import { register as registerRemote } from "@/api/authApi";
-import { ApiError } from "@/api/client";
+import { login as loginRemote, register as registerRemote } from "@/api/authApi";
+import { authErrorKey, isUnreachable } from "@/api/authErrors";
 import { createLocalUser } from "@/repositories/userRepository";
 import { useSessionStore } from "@/stores/appStores";
 
 // Types
 import type { OnboardingStackParamList } from "@/navigation/types";
 
+// Constants
+const copyKeys = {
+  register: { title: "registerTitle", hint: "registerHint" },
+  login: { title: "loginTitle", hint: "loginHint" },
+} as const;
+
 export const RegisterScreen = () => {
   const { t } = useTranslation(["onboarding", "common"]);
   const navigation =
     useNavigation<NativeStackNavigationProp<OnboardingStackParamList, "Register">>();
+  const route = useRoute<RouteProp<OnboardingStackParamList, "Register">>();
+  const purpose = route.params?.purpose ?? "register";
   const setSession = useSessionStore((state) => state.setSession);
   const [identifier, setIdentifier] = useState("");
   const [loading, setLoading] = useState(false);
@@ -40,15 +49,14 @@ export const RegisterScreen = () => {
     setLoading(true);
     setError(null);
     setDevCodeHint(null);
+    const trimmed = identifier.trim();
     try {
-      const trimmed = identifier.trim();
       try {
-        const remote = await registerRemote(trimmed);
-        setDevCodeHint(remote.dev_code ?? null);
+        const remote = await (purpose === "login" ? loginRemote : registerRemote)(trimmed);
+        setDevCodeHint(__DEV__ ? (remote.dev_code ?? null) : null);
       } catch (remoteError) {
-        if (!(remoteError instanceof ApiError) || remoteError.status >= 500) {
-          // Offline or server unavailable — local-only path still works in Slice 1 mode
-        } else {
+        // Offline sign-up still works locally (offline-first); login needs the server.
+        if (!isUnreachable(remoteError) || purpose === "login") {
           throw remoteError;
         }
       }
@@ -61,9 +69,9 @@ export const RegisterScreen = () => {
         onboardingComplete: false,
         consentGranted: false,
       });
-      navigation.navigate("Verify", { identifier: trimmed, purpose: "register" });
+      navigation.navigate("Verify", { identifier: trimmed, purpose });
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("registerHint"));
+      setError(t(authErrorKey(err)));
     } finally {
       setLoading(false);
     }
@@ -72,15 +80,21 @@ export const RegisterScreen = () => {
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="h1">{t("registerTitle")}</Text>
-        <Text muted>{t("registerHint")}</Text>
+        <Text variant="h1" accessibilityRole="header">
+          {t(copyKeys[purpose].title)}
+        </Text>
+        <Text muted>{t(copyKeys[purpose].hint)}</Text>
         <TextField
           label={t("identifierLabel")}
           placeholder={t("identifierPlaceholder")}
           testID="register-identifier"
           value={identifier}
-          onChangeText={setIdentifier}
+          onChangeText={(value) => {
+            setIdentifier(value);
+            setError(null);
+          }}
           autoCapitalize="none"
+          autoComplete="email"
           keyboardType="email-address"
           error={error ?? undefined}
         />
@@ -97,6 +111,21 @@ export const RegisterScreen = () => {
           disabled={!canContinue}
           fullWidth
         />
+        {purpose === "login" ? (
+          <Button
+            label={t("register")}
+            variant="ghost"
+            onPress={() => navigation.setParams({ purpose: "register" })}
+            fullWidth
+          />
+        ) : (
+          <Button
+            label={t("login")}
+            variant="ghost"
+            onPress={() => navigation.setParams({ purpose: "login" })}
+            fullWidth
+          />
+        )}
       </Stack>
     </ScreenScroll>
   );

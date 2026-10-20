@@ -39,9 +39,9 @@ export const TodayStack = () => {
           title: t("title"),
           headerRight: () => (
             <Pressable
+              accessibilityRole="button"
               accessibilityLabel={t("profileA11y")}
               onPress={() => navigation.navigate("Profile")}
-              hitSlop={8}
               style={styles.avatar}
             >
               <Icon icon={AppIcons.profile} size={22} color={theme.colors.foreground} />
@@ -52,10 +52,15 @@ export const TodayStack = () => {
       <Stack.Screen
         name="Profile"
         component={ProfileScreen}
-        options={{ title: t("profileA11y") }}
+        options={{ title: "" }}
       />
       <Stack.Screen name="Coach" component={CoachScreen} options={{ title: t("coachCta") }} />
-      <Stack.Screen name="CheckIn" component={CheckInScreen} options={{ presentation: "modal" }} />
+      <Stack.Screen
+        name="CheckIn"
+        component={CheckInScreen}
+        // The screen carries its own h1; an empty title avoids leaking the route name.
+        options={{ presentation: "modal", title: "" }}
+      />
     </Stack.Navigator>
   );
 };
@@ -63,8 +68,8 @@ export const TodayStack = () => {
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     avatar: {
-      width: 36,
-      height: 36,
+      width: theme.layout.touchTarget,
+      height: theme.layout.touchTarget,
       alignItems: "center",
       justifyContent: "center",
     },

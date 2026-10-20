@@ -3,6 +3,7 @@ import { useMemo } from "react";
 // Libraries
 import { NavigationContainer, DarkTheme, DefaultTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { StatusBar } from "expo-status-bar";
 
 // Hooks
 import { useBootstrapSession } from "@/hooks/useBootstrapSession";
@@ -60,6 +61,8 @@ export const RootNavigator = () => {
 
   return (
     <NavigationContainer theme={navTheme}>
+      {/* Status bar icons follow the app theme, not the OS one (the user can override it). */}
+      <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {showMain ? (
           <Stack.Screen name="Main" component={MainTabs} />

@@ -1,5 +1,7 @@
 // React
-import { useState } from "react";
+import { useEffect, useState } from "react";
+// React Native
+import { BackHandler, StyleSheet, View } from "react-native";
 // Libraries
 import { useTranslation } from "react-i18next";
 
@@ -22,17 +24,20 @@ import { updateRemoteProfile } from "@/api/profileApi";
 import { updateUserProfile } from "@/repositories/userRepository";
 import { runFullSync } from "@/sync/engine";
 import { useSessionStore } from "@/stores/appStores";
+import { useFeedbackStore } from "@/stores/feedbackStore";
+import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
-const GOAL_MAP: Record<UserGoal, string> = {
-  performance: "performance",
-  health: "health",
-  fat_loss: "fat_loss",
-};
+// Constants
+const TOTAL_STEPS = 3;
+const LAST_STEP = TOTAL_STEPS - 1;
 
 export const OnboardingStepsScreen = () => {
-  const { t } = useTranslation("onboarding");
+  const { t } = useTranslation(["onboarding", "common"]);
+  const theme = useTheme();
+  const styles = makeStyles(theme);
   const userId = useSessionStore((state) => state.userId);
   const setSession = useSessionStore((state) => state.setSession);
+  const showSnackbar = useFeedbackStore((state) => state.showSnackbar);
   const [step, setStep] = useState(0);
   const [goal, setGoal] = useState<UserGoal>(DEFAULT_GOAL);
   const [trainingDays, setTrainingDays] = useState(DEFAULT_TRAINING_DAYS);
@@ -45,79 +50,149 @@ export const OnboardingStepsScreen = () => {
     { value: "fat_loss" as const, label: t("goalFatLoss") },
   ];
 
+  // External system: Android hardware/predictive Back steps back through the baseline first.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (step === 0) {
+        return false;
+      }
+      setStep((value) => value - 1);
+      return true;
+    });
+    return () => sub.remove();
+  }, [step]);
+
   const finish = async (skipped: boolean): Promise<void> => {
     if (!userId) {
       return;
     }
     setLoading(true);
-    await updateUserProfile(userId, {
+    const baseline = {
       goal: skipped ? DEFAULT_GOAL : goal,
-      trainingDaysPerWeek: skipped ? DEFAULT_TRAINING_DAYS : trainingDays,
-      targetSleepHours: skipped ? DEFAULT_SLEEP_HOURS : sleepHours,
-      onboardingComplete: true,
-    });
+      trainingDays: skipped ? DEFAULT_TRAINING_DAYS : trainingDays,
+      sleepHours: skipped ? DEFAULT_SLEEP_HOURS : sleepHours,
+    };
+    try {
+      await updateUserProfile(userId, {
+        goal: baseline.goal,
+        trainingDaysPerWeek: baseline.trainingDays,
+        targetSleepHours: baseline.sleepHours,
+        onboardingComplete: true,
+      });
+    } catch {
+      showSnackbar({ tone: "error", message: t("errorGeneric") });
+      setLoading(false);
+      return;
+    }
     try {
       await updateRemoteProfile({
-        goal: GOAL_MAP[skipped ? DEFAULT_GOAL : goal],
-        training_days_per_week: skipped ? DEFAULT_TRAINING_DAYS : trainingDays,
-        target_sleep_hours: skipped ? DEFAULT_SLEEP_HOURS : sleepHours,
+        goal: baseline.goal,
+        training_days_per_week: baseline.trainingDays,
+        target_sleep_hours: baseline.sleepHours,
       });
       await runFullSync();
     } catch {
-      // Sync when backend becomes available
+      // Saved locally; sync retries when the backend becomes available.
     }
     setSession({ onboardingComplete: true });
     setLoading(false);
   };
 
-  const handleSkip = (): void => {
-    void finish(true);
-  };
-
   const handleNext = (): void => {
-    if (step < 2) {
+    if (step < LAST_STEP) {
       setStep((value) => value + 1);
       return;
     }
     void finish(false);
   };
 
+  const stepContent = [
+    <Stack key="goal" gap="md">
+      <Text variant="h2">{t("goalLabel")}</Text>
+      <SegmentedControl options={goalOptions} value={goal} onChange={setGoal} vertical />
+    </Stack>,
+    <Slider
+      key="days"
+      label={t("trainingDaysLabel")}
+      min={1}
+      max={7}
+      value={trainingDays}
+      onChange={setTrainingDays}
+      testID="onboarding-training-days"
+      labelVariant="h2"
+    />,
+    <Slider
+      key="sleep"
+      label={t("sleepTargetLabel")}
+      min={5}
+      max={10}
+      value={sleepHours}
+      onChange={setSleepHours}
+      testID="onboarding-sleep-target"
+      labelVariant="h2"
+    />,
+  ];
+
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="h1">{t("onboardingTitle")}</Text>
-        {step === 0 ? (
-          <>
-            <Text variant="label">{t("goalLabel")}</Text>
-            <SegmentedControl options={goalOptions} value={goal} onChange={setGoal} />
-          </>
-        ) : null}
-        {step === 1 ? (
-          <Slider
-            label={t("trainingDaysLabel")}
-            min={1}
-            max={7}
-            value={trainingDays}
-            onChange={setTrainingDays}
-          />
-        ) : null}
-        {step === 2 ? (
-          <Slider
-            label={t("sleepTargetLabel")}
-            min={5}
-            max={10}
-            value={sleepHours}
-            onChange={setSleepHours}
-          />
-        ) : null}
+        <Stack gap="md">
+          <Text variant="meta" muted accessibilityLiveRegion="polite">
+            {t("stepCount", { step: step + 1, total: TOTAL_STEPS })}
+          </Text>
+          <View
+            style={styles.progress}
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 1, max: TOTAL_STEPS, now: step + 1 }}
+          >
+            {Array.from({ length: TOTAL_STEPS }, (_, index) => (
+              <View
+                key={index}
+                style={[styles.progressSegment, index <= step ? styles.progressDone : null]}
+              />
+            ))}
+          </View>
+          <Text variant="h1" accessibilityRole="header">
+            {t("onboardingTitle")}
+          </Text>
+        </Stack>
+        {stepContent[step]}
         <Button
-          label={step === 2 ? t("finish") : t("continue", { ns: "common" })}
+          label={step === LAST_STEP ? t("finish") : t("common:continue")}
           onPress={handleNext}
           loading={loading}
           fullWidth
         />
-        <Button label={t("skip", { ns: "common" })} testID="onboarding-skip" variant="ghost" onPress={handleSkip} fullWidth />
+        {step > 0 ? (
+          <Button
+            label={t("common:back")}
+            variant="secondary"
+            onPress={() => setStep((value) => value - 1)}
+            disabled={loading}
+            fullWidth
+          />
+        ) : null}
+        <Button
+          label={t("common:skip")}
+          testID="onboarding-skip"
+          variant="ghost"
+          onPress={() => void finish(true)}
+          disabled={loading}
+          fullWidth
+        />
       </Stack>
     </ScreenScroll>
   );
 };
+
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    progress: { flexDirection: "row", gap: theme.spacing.xs },
+    progressSegment: {
+      flex: 1,
+      height: 4,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.border,
+    },
+    progressDone: { backgroundColor: theme.colors.primaryOnSurface },
+  });

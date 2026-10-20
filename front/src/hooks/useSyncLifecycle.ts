@@ -18,13 +18,15 @@ export const useSyncLifecycle = (): { syncNow: () => Promise<void> } => {
   const setError = useSyncStore((state) => state.setError);
 
   const syncNow = useCallback(async () => {
-    const token = await getAccessToken();
-    if (!token) {
+    // Connectivity first: a local-only user (no token yet) still needs to know they're offline.
+    const network = await Network.getNetworkStateAsync();
+    if (!network.isConnected || network.isInternetReachable === false) {
+      setStatus("offline");
       return;
     }
-    const network = await Network.getNetworkStateAsync();
-    if (!network.isConnected) {
-      setStatus("offline");
+    const token = await getAccessToken();
+    if (!token) {
+      setStatus("idle");
       return;
     }
     setStatus("syncing");
@@ -45,8 +47,19 @@ export const useSyncLifecycle = (): { syncNow: () => Promise<void> } => {
         void syncNow();
       }
     });
-    return () => sub.remove();
-  }, [syncNow]);
+    // External system: OS connectivity changes flip the offline banner without waiting for a sync.
+    const networkSub = Network.addNetworkStateListener((state) => {
+      if (!state.isConnected || state.isInternetReachable === false) {
+        setStatus("offline");
+        return;
+      }
+      void syncNow();
+    });
+    return () => {
+      sub.remove();
+      networkSub.remove();
+    };
+  }, [syncNow, setStatus]);
 
   return { syncNow };
 };

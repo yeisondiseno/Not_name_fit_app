@@ -1,0 +1,25 @@
+{
+  "name": "empty_week_neutral",
+  "description": "New user: no logs, empty training window → neutral 50, low confidence (an empty week is not evidence of a light load)",
+  "ruleset_version": "1.1.0",
+  "inputs": {
+    "date": "2026-10-20",
+    "locale": "es",
+    "baseline": {
+      "target_sleep_hours": 8,
+      "training_days_per_week": 4
+    },
+    "sleep": null,
+    "workouts": [],
+    "checkin": null,
+    "nutrition": null
+  },
+  "expected": {
+    "value": 50,
+    "band": "yellow",
+    "confidence": "low",
+    "factors": {
+      "load": 0
+    }
+  }
+}

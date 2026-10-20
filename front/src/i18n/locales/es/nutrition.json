@@ -1,12 +1,12 @@
 {
   "title": "Nutrición",
-  "checkinTitle": "Adherencia de hoy",
-  "adherenceLabel": "¿Qué tan bien comiste hoy?",
-  "adherence1": "Poco alineado",
-  "adherence2": "Moderado",
-  "adherence3": "Bien alineado",
+  "checkinTitle": "¿Cómo comiste hoy?",
+  "adherenceLabel": "Frente a tu plan de comidas",
+  "adherence1": "Fuera de mi plan",
+  "adherence2": "Más o menos",
+  "adherence3": "Según mi plan",
   "hydrationLabel": "¿Bebiste suficiente agua?",
   "photoVoiceNotice": "Foto y voz para comidas — próximamente en Fase 2",
-  "trendTitle": "Adherencia (7 días)",
-  "emptyTrend": "Registra adherencia para ver tendencia"
+  "trendTitle": "Cómo comiste (7 días)",
+  "emptyTrend": "Registra cómo comes para ver tu tendencia"
 }

@@ -4,7 +4,9 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
 // Components
+import { Icon } from "@/ui/Icon";
 import { Text } from "@/ui/Text";
+import { AppIcons } from "@/ui/icons";
 
 // Utils
 import { bandColorKey, onBandColorKey } from "@/ui/theme/colors";
@@ -24,7 +26,7 @@ export const BandPill = ({ band, label }: BandPillProps) => {
 
   return (
     <View style={styles.pill} accessibilityLabel={label}>
-      <View style={styles.dot} />
+      <Icon icon={AppIcons[bandColorKey[band]]} size={14} color={theme.colors[onBandColorKey[band]]} />
       <Text variant="label" style={styles.text}>
         {label}
       </Text>
@@ -46,12 +48,6 @@ const makeStyles = (theme: Theme, band: Band) => {
       borderRadius: theme.radius.pill,
       paddingHorizontal: theme.spacing.md,
       paddingVertical: theme.spacing.xs,
-    },
-    dot: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: theme.colors[fgKey],
     },
     text: { color: theme.colors[fgKey] },
   });

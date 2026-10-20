@@ -14,5 +14,11 @@
   "yesterday": "Ayer",
   "sameAsYesterday": "Igual que ayer",
   "didntTrain": "No entrené hoy",
-  "comingSoon": "Próximamente"
+  "comingSoon": "Próximamente",
+  "yes": "Sí",
+  "no": "No",
+  "undo": "Deshacer",
+  "savedIndex": "Guardado · índice de hoy: {{value}}",
+  "savedIndexDelta": "Guardado · índice {{from}} → {{to}}",
+  "saveFailed": "No se pudo guardar. Tus datos siguen aquí; intenta de nuevo."
 }

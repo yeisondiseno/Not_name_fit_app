@@ -20,7 +20,8 @@ import type { WorkoutType } from "@/domain/types";
 type WorkoutLogFormProps = {
   type: WorkoutType;
   duration: string;
-  rpe: number;
+  durationError?: string | null;
+  rpe: number | null;
   onTypeChange: (value: WorkoutType) => void;
   onDurationChange: (value: string) => void;
   onRpeChange: (value: number) => void;
@@ -31,6 +32,7 @@ type WorkoutLogFormProps = {
 export const WorkoutLogForm = ({
   type,
   duration,
+  durationError,
   rpe,
   onTypeChange,
   onDurationChange,
@@ -57,14 +59,30 @@ export const WorkoutLogForm = ({
         value={duration}
         onChangeText={onDurationChange}
         keyboardType="number-pad"
+        error={durationError ?? undefined}
       />
-      <Slider label={t("rpeLabel")} min={1} max={10} value={rpe} onChange={onRpeChange} />
-      <Button label={t("logToday")} onPress={onSubmit} loading={loading} fullWidth />
+      <Slider
+        label={t("rpeLabel")}
+        min={1}
+        max={10}
+        value={rpe}
+        minLabel={t("rpeMin")}
+        maxLabel={t("rpeMax")}
+        onChange={onRpeChange}
+        testID="workout-rpe"
+      />
+      <Button
+        label={t("logToday")}
+        onPress={onSubmit}
+        loading={loading}
+        disabled={rpe === null}
+        fullWidth
+      />
     </View>
   );
 };
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    wrap: { gap: theme.spacing.lg },
+    wrap: { gap: theme.spacing.xl },
   });

@@ -1,5 +1,5 @@
 // React
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 // Libraries
 import { useTranslation } from "react-i18next";
 
@@ -12,33 +12,55 @@ import { WorkoutLogForm } from "@/ui/WorkoutLogForm";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
 
+// Hooks
+import { useLogAction } from "@/hooks/useLogAction";
+
 // Utils
 import { todayIsoDate } from "@/db/database";
-import { computeAndPersistRecoveryIndex } from "@/recovery/useRecoveryIndex";
 import {
   deleteWorkoutLog,
   getWorkoutLog,
   getWorkoutLogsRange,
   upsertWorkoutLog,
 } from "@/repositories/workoutRepository";
-import { useLocaleStore, useSessionStore } from "@/stores/appStores";
 
 // Types
-import type { WorkoutType } from "@/domain/types";
+import type { WorkoutLog, WorkoutType } from "@/domain/types";
+
+// Constants
+const HISTORY_LIMIT = 7;
+const MAX_MINUTES = 600;
+
+const parseMinutes = (raw: string): number | null => {
+  const value = Number(raw);
+  return Number.isInteger(value) && value >= 1 && value <= MAX_MINUTES ? value : null;
+};
 
 export const ExerciseScreen = () => {
-  const { t, i18n } = useTranslation("exercise");
-  const userId = useSessionStore((state) => state.userId);
-  const localeOverride = useLocaleStore((state) => state.localeOverride);
-  const locale = localeOverride ?? (i18n.language.startsWith("en") ? "en" : "es");
+  const { t, i18n } = useTranslation(["exercise", "common"]);
+  const { run, loading, userId } = useLogAction();
   const date = todayIsoDate();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [type, setType] = useState<WorkoutType>("strength");
   const [duration, setDuration] = useState("45");
-  const [rpe, setRpe] = useState(6);
-  const [loading, setLoading] = useState(false);
-  const [history, setHistory] = useState<string[]>([]);
+  const [durationError, setDurationError] = useState<string | null>(null);
+  const [rpe, setRpe] = useState<number | null>(null);
+  const [history, setHistory] = useState<WorkoutLog[]>([]);
+  const dateFormat = new Intl.DateTimeFormat(i18n.language.startsWith("en") ? "en-US" : "es-CO", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
 
+  const refreshHistory = useCallback(
+    async (uid: string): Promise<void> => {
+      const logs = await getWorkoutLogsRange(uid, "1970-01-01", date);
+      setHistory(logs.slice(0, HISTORY_LIMIT));
+    },
+    [date],
+  );
+
+  // External system: local SQLite reads for today's workout and recent history.
   useEffect(() => {
     if (!userId) {
       return;
@@ -50,42 +72,53 @@ export const ExerciseScreen = () => {
         setDuration(String(existing.durationMin));
         setRpe(existing.rpe);
       }
-      const logs = await getWorkoutLogsRange(userId, "1970-01-01", date);
-      setHistory(
-        logs.slice(0, 7).map((log) => `${log.date} · ${log.type} · ${log.durationMin}m · RPE ${log.rpe}`),
-      );
-    })();
-  }, [userId, date]);
-
-  const refreshHistory = async (): Promise<void> => {
-    if (!userId) {
-      return;
-    }
-    const logs = await getWorkoutLogsRange(userId, "1970-01-01", date);
-    setHistory(
-      logs.slice(0, 7).map((log) => `${log.date} · ${log.type} · ${log.durationMin}m · RPE ${log.rpe}`),
-    );
-  };
+      await refreshHistory(userId);
+    })().catch(() => undefined);
+  }, [userId, date, refreshHistory]);
 
   const saveWorkout = async (): Promise<void> => {
+    const minutes = parseMinutes(duration);
+    if (minutes === null) {
+      setDurationError(t("durationError"));
+      return;
+    }
+    if (!userId || rpe === null) {
+      return;
+    }
+    setDurationError(null);
+    const saved = await run(async () => {
+      await upsertWorkoutLog(userId, date, type, minutes, rpe);
+    });
+    if (saved) {
+      await refreshHistory(userId).catch(() => undefined);
+      setSheetOpen(false);
+    }
+  };
+
+  const restoreWorkout = async (previous: WorkoutLog): Promise<void> => {
     if (!userId) {
       return;
     }
-    setLoading(true);
-    await upsertWorkoutLog(userId, date, type, Number(duration), rpe);
-    await computeAndPersistRecoveryIndex(userId, date, locale);
-    await refreshHistory();
-    setLoading(false);
-    setSheetOpen(false);
+    await run(async () => {
+      await upsertWorkoutLog(userId, date, previous.type, previous.durationMin, previous.rpe);
+    });
+    await refreshHistory(userId).catch(() => undefined);
   };
 
   const handleNoTrain = async (): Promise<void> => {
     if (!userId) {
       return;
     }
-    await deleteWorkoutLog(userId, date);
-    await computeAndPersistRecoveryIndex(userId, date, locale);
-    await refreshHistory();
+    const previous = await getWorkoutLog(userId, date).catch(() => null);
+    const saved = await run(() => deleteWorkoutLog(userId, date), {
+      successMessage: t("noTrainSaved"),
+      action: previous
+        ? { label: t("common:undo"), onPress: () => void restoreWorkout(previous) }
+        : undefined,
+    });
+    if (saved) {
+      await refreshHistory(userId).catch(() => undefined);
+    }
   };
 
   return (
@@ -95,7 +128,7 @@ export const ExerciseScreen = () => {
           <Text muted>{t("loadHint")}</Text>
           <Button label={t("logToday")} onPress={() => setSheetOpen(true)} fullWidth />
           <Button
-            label={t("didntTrain", { ns: "common" })}
+            label={t("common:didntTrain")}
             variant="secondary"
             onPress={() => void handleNoTrain()}
             fullWidth
@@ -106,9 +139,14 @@ export const ExerciseScreen = () => {
               {history.length === 0 ? (
                 <Text muted>{t("emptyHistory")}</Text>
               ) : (
-                history.map((line) => (
-                  <Text key={line} variant="meta">
-                    {line}
+                history.map((log) => (
+                  <Text key={log.id} variant="meta">
+                    {t("historyItem", {
+                      date: dateFormat.format(new Date(`${log.date}T12:00:00`)),
+                      type: t(`type_${log.type}`),
+                      minutes: log.durationMin,
+                      rpe: log.rpe,
+                    })}
                   </Text>
                 ))
               )}
@@ -120,9 +158,13 @@ export const ExerciseScreen = () => {
         <WorkoutLogForm
           type={type}
           duration={duration}
+          durationError={durationError}
           rpe={rpe}
           onTypeChange={setType}
-          onDurationChange={setDuration}
+          onDurationChange={(value) => {
+            setDuration(value);
+            setDurationError(null);
+          }}
           onRpeChange={setRpe}
           onSubmit={() => void saveWorkout()}
           loading={loading}

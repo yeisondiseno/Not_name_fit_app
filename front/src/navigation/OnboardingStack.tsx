@@ -24,6 +24,8 @@ export const OnboardingStack = () => {
     <Stack.Navigator
       screenOptions={{
         ...getCompactHeaderOptions(theme),
+        // Screens carry their own h1; the header only holds the system back affordance.
+        title: "",
         contentStyle: { backgroundColor: theme.colors.background },
       }}
     >

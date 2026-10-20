@@ -18,6 +18,28 @@ export class ApiError extends Error {
 type RequestOptions = RequestInit & {
   auth?: boolean;
   retry?: boolean;
+  /** Abort after this many ms so an unreachable host fails fast instead of hanging. */
+  timeoutMs?: number;
+};
+
+// Constants
+const DEFAULT_TIMEOUT_MS = 10_000;
+
+const fetchWithTimeout = async (
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> => {
+  if (init.signal) {
+    return fetch(url, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 const parseError = async (response: Response): Promise<string> => {
@@ -40,11 +62,15 @@ const refreshAccessToken = async (): Promise<string | null> => {
   if (!refresh) {
     return null;
   }
-  const response = await fetch(`${API_BASE_URL}${API_PREFIX}/auth/refresh`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refresh_token: refresh }),
-  });
+  const response = await fetchWithTimeout(
+    `${API_BASE_URL}${API_PREFIX}/auth/refresh`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refresh }),
+    },
+    DEFAULT_TIMEOUT_MS,
+  );
   if (!response.ok) {
     await clearTokens();
     return null;
@@ -70,10 +96,12 @@ export const apiRequest = async <T>(path: string, options: RequestOptions = {}):
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}${API_PREFIX}${path}`, {
-    ...options,
-    headers,
-  });
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...init } = options;
+  const response = await fetchWithTimeout(
+    `${API_BASE_URL}${API_PREFIX}${path}`,
+    { ...init, headers },
+    timeoutMs,
+  );
 
   if (response.status === 401 && options.auth !== false && options.retry !== false) {
     const newToken = await refreshAccessToken();

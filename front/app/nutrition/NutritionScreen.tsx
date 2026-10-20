@@ -1,36 +1,49 @@
 // React
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 // Libraries
 import { useTranslation } from "react-i18next";
 
 // Components
 import { Card } from "@/ui/Card";
 import { NutritionCheckin } from "@/ui/NutritionCheckin";
-import { TrendMini } from "@/ui/TrendMini";
+import { TrendMini, type TrendPoint } from "@/ui/TrendMini";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
 
+// Hooks
+import { useLogAction } from "@/hooks/useLogAction";
+
 // Utils
 import { offsetIsoDate, todayIsoDate } from "@/db/database";
-import { computeAndPersistRecoveryIndex } from "@/recovery/useRecoveryIndex";
 import {
   getNutritionCheckin,
   getNutritionCheckinsRange,
   upsertNutritionCheckin,
 } from "@/repositories/checkinRepository";
-import { useLocaleStore, useSessionStore } from "@/stores/appStores";
 
 export const NutritionScreen = () => {
-  const { t, i18n } = useTranslation("nutrition");
-  const userId = useSessionStore((state) => state.userId);
-  const localeOverride = useLocaleStore((state) => state.localeOverride);
-  const locale = localeOverride ?? (i18n.language.startsWith("en") ? "en" : "es");
+  const { t } = useTranslation("nutrition");
+  const { run, loading, userId } = useLogAction();
   const date = todayIsoDate();
-  const [adherence, setAdherence] = useState(2);
+  const [adherence, setAdherence] = useState<number | null>(null);
   const [hydration, setHydration] = useState<boolean | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [trendPoints, setTrendPoints] = useState<{ date: string; value: number }[]>([]);
+  const [trendPoints, setTrendPoints] = useState<TrendPoint[]>([]);
 
+  const loadTrend = useCallback(
+    async (uid: string): Promise<void> => {
+      const logs = await getNutritionCheckinsRange(uid, offsetIsoDate(date, -6), date);
+      setTrendPoints(
+        logs.map((log) => ({
+          date: log.date,
+          value: log.adherence * 33,
+          label: t(`adherence${log.adherence}`),
+        })),
+      );
+    },
+    [date, t],
+  );
+
+  // External system: local SQLite reads for today's answers and the 7-day trend.
   useEffect(() => {
     if (!userId) {
       return;
@@ -41,23 +54,20 @@ export const NutritionScreen = () => {
         setAdherence(existing.adherence);
         setHydration(existing.hydration);
       }
-      const from = offsetIsoDate(date, -6);
-      const logs = await getNutritionCheckinsRange(userId, from, date);
-      setTrendPoints(logs.map((log) => ({ date: log.date, value: log.adherence * 33 })));
-    })();
-  }, [userId, date]);
+      await loadTrend(userId);
+    })().catch(() => undefined);
+  }, [userId, date, loadTrend]);
 
   const handleSubmit = async (): Promise<void> => {
-    if (!userId) {
+    if (!userId || adherence === null) {
       return;
     }
-    setLoading(true);
-    await upsertNutritionCheckin(userId, date, adherence, hydration);
-    await computeAndPersistRecoveryIndex(userId, date, locale);
-    const from = offsetIsoDate(date, -6);
-    const logs = await getNutritionCheckinsRange(userId, from, date);
-    setTrendPoints(logs.map((log) => ({ date: log.date, value: log.adherence * 33 })));
-    setLoading(false);
+    const saved = await run(async () => {
+      await upsertNutritionCheckin(userId, date, adherence, hydration);
+    });
+    if (saved) {
+      await loadTrend(userId).catch(() => undefined);
+    }
   };
 
   return (

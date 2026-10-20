@@ -15,7 +15,8 @@ import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
 type SleepLogFormProps = {
   hours: string;
-  quality: number;
+  quality: number | null;
+  hoursError?: string | null;
   onHoursChange: (value: string) => void;
   onQualityChange: (value: number) => void;
   onSubmit: () => void;
@@ -25,6 +26,7 @@ type SleepLogFormProps = {
 export const SleepLogForm = ({
   hours,
   quality,
+  hoursError,
   onHoursChange,
   onQualityChange,
   onSubmit,
@@ -41,20 +43,32 @@ export const SleepLogForm = ({
         value={hours}
         onChangeText={onHoursChange}
         keyboardType="decimal-pad"
+        error={hoursError ?? undefined}
+        testID="sleep-hours"
       />
       <Slider
         label={t("qualityLabel")}
         min={1}
         max={5}
         value={quality}
+        minLabel={t("qualityMin")}
+        maxLabel={t("qualityMax")}
         onChange={onQualityChange}
+        testID="sleep-quality"
       />
-      <Button label={t("common:save")} testID="sleep-save" onPress={onSubmit} loading={loading} fullWidth />
+      <Button
+        label={t("common:save")}
+        testID="sleep-save"
+        onPress={onSubmit}
+        loading={loading}
+        disabled={quality === null}
+        fullWidth
+      />
     </View>
   );
 };
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    wrap: { gap: theme.spacing.lg },
+    wrap: { gap: theme.spacing.xl },
   });

@@ -17,6 +17,13 @@ import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
 type ButtonVariant = "primary" | "secondary" | "ghost";
 
+// Constants
+const contentColorKey = {
+  primary: "onPrimary",
+  secondary: "primaryOnSurface",
+  ghost: "primaryOnSurface",
+} as const satisfies Record<ButtonVariant, keyof Theme["colors"]>;
+
 type ButtonProps = PressableProps & {
   label: string;
   variant?: ButtonVariant;
@@ -39,13 +46,15 @@ export const Button = ({
 }: ButtonProps) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const isDisabled = disabled ?? loading;
+  const isDisabled = Boolean(disabled) || loading;
 
   const containerStyle = [
     styles.base,
     styles[variant],
     fullWidth ? styles.fullWidth : null,
-    isDisabled ? styles.disabled : null,
+    // No `overflow: "hidden"` on the container: on Android (Fabric) a clipped view whose
+    // border/background changes (disabled → enabled) stops painting its label.
+    disabled && !loading && variant === "primary" ? styles.disabledPrimary : null,
     style as ViewStyle,
   ];
 
@@ -53,8 +62,10 @@ export const Button = ({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       testID={testID}
       disabled={isDisabled}
+      android_ripple={{ color: theme.colors.border }}
       style={({ pressed }) => [
         ...containerStyle,
         pressed && !isDisabled ? styles.pressed : null,
@@ -62,27 +73,15 @@ export const Button = ({
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator
-          color={
-            variant === "primary"
-              ? theme.colors.onPrimary
-              : variant === "secondary"
-                ? theme.colors.secondaryOnSurface
-                : theme.colors.primaryOnSurface
-          }
-        />
+        <ActivityIndicator color={theme.colors[contentColorKey[variant]]} />
       ) : (
         <>
           {icon}
           <Text
-            variant="label"
-            style={
-              variant === "primary"
-                ? styles.onPrimaryText
-                : variant === "secondary"
-                  ? styles.secondaryText
-                  : styles.primaryText
-            }
+            variant="labelLg"
+            style={{
+              color: isDisabled ? theme.colors.foregroundFaint : theme.colors[contentColorKey[variant]],
+            }}
           >
             {label}
           </Text>
@@ -106,14 +105,15 @@ const makeStyles = (theme: Theme) =>
     fullWidth: { alignSelf: "stretch" },
     primary: { backgroundColor: theme.colors.primary },
     secondary: {
-      backgroundColor: theme.colors.backgroundMuted,
+      backgroundColor: "transparent",
       borderWidth: 1,
-      borderColor: theme.colors.secondaryOnSurface,
+      borderColor: theme.colors.borderStrong,
     },
     ghost: { backgroundColor: "transparent" },
-    pressed: { opacity: 0.88 },
-    disabled: { opacity: 0.5 },
-    onPrimaryText: { color: theme.colors.onPrimary },
-    secondaryText: { color: theme.colors.secondaryOnSurface },
-    primaryText: { color: theme.colors.primaryOnSurface },
+    pressed: { opacity: 0.85 },
+    disabledPrimary: {
+      backgroundColor: theme.colors.backgroundMuted,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+    },
   });

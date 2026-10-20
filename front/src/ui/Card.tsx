@@ -11,7 +11,7 @@ type CardProps = ViewProps & {
   elevated?: boolean;
 };
 
-export const Card = ({ children, elevated = true, style, ...rest }: CardProps) => {
+export const Card = ({ children, elevated = false, style, ...rest }: CardProps) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 

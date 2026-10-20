@@ -5,9 +5,9 @@ export type RootStackParamList = {
 
 export type OnboardingStackParamList = {
   Welcome: undefined;
-  Register: undefined;
+  Register: { purpose?: "register" | "login" } | undefined;
   Verify: { identifier: string; purpose?: "register" | "login" };
-  Consent: undefined;
+  Consent: { purpose?: "register" | "login" } | undefined;
   OnboardingSteps: undefined;
 };
 

@@ -1,4 +1,4 @@
-.PHONY: help up down dev-back dev-front test test-parity lint install migrate
+.PHONY: help dev up down dev-back dev-front test test-parity lint install migrate
 
 # docker compose (Docker Desktop / docker-ce) or podman-compose (Fedora)
 COMPOSE := $(shell \
@@ -9,6 +9,7 @@ COMPOSE := $(shell \
 
 help:
 	@echo "Targets:"
+	@echo "  make dev          - full local stack (db, api, emulator, app)"
 	@echo "  make install      - install back + front deps"
 	@echo "  make up           - start Postgres (Docker/Podman)"
 	@echo "  make down         - stop container services"
@@ -56,6 +57,9 @@ down:
 		exit 1; \
 	fi
 	$(COMPOSE) down
+
+dev:
+	bash scripts/dev-local.sh $(ARGS)
 
 dev-back:
 	cd back && uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
