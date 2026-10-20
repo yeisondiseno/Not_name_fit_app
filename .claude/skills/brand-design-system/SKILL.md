@@ -163,4 +163,4 @@ under `.claude/agents/` for full rules and output format.
 
 - [code-patterns.md](../../rules/code-patterns.md) — Frontend enforcement (always apply); mandatory for Agent 12
 - [front-dev-patterns](../../skills/front-dev-patterns/SKILL.md) — Full examples & rationale; consult when implementing
-- [product-factory](../product-factory/SKILL.md) — Full product pipeline orchestrator (agents 01–23)
+- [product-factory](../product-factory/SKILL.md) — Full product pipeline orchestrator (agents 01–26, including the Lean loop 24–26)
