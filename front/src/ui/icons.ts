@@ -1,10 +1,15 @@
 // Libraries
 import {
+  ArrowRightDuotone,
+  Bolt2Duotone,
   CalendarDaysDuotone,
+  Comment1TextDuotone,
   CheckDuotone,
   Dumbbell1Duotone,
+  Gauge1Duotone,
   Home2Duotone,
   KnifeFork1Duotone,
+  Leaf1Duotone,
   MoonHalfRight5Duotone,
   User4Duotone,
   type IconData,
@@ -18,6 +23,12 @@ export const AppIcons = {
   nutrition: KnifeFork1Duotone,
   profile: User4Duotone,
   check: CheckDuotone,
+  checkin: CalendarDaysDuotone,
+  coach: Comment1TextDuotone,
+  chevron: ArrowRightDuotone,
+  bandGreen: Bolt2Duotone,
+  bandYellow: Gauge1Duotone,
+  bandRed: Leaf1Duotone,
 } as const satisfies Record<string, IconData>;
 
 export type AppIconName = keyof typeof AppIcons;

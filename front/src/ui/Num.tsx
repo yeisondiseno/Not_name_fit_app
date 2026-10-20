@@ -7,7 +7,7 @@ import { Text as RNText, type TextProps as RNTextProps, StyleSheet } from "react
 import { useTheme } from "@/ui/theme/ThemeProvider";
 
 type NumProps = RNTextProps & {
-  variant?: "index" | "body" | "label";
+  variant?: "index" | "display" | "body" | "label";
   children: ReactNode;
 };
 

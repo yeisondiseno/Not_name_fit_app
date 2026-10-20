@@ -1,7 +1,7 @@
 // React
 import { useMemo } from "react";
 // React Native
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 // Libraries
 import { useTranslation } from "react-i18next";
 
@@ -30,7 +30,7 @@ export const NutritionCheckin = ({
   onSubmit,
   loading,
 }: NutritionCheckinProps) => {
-  const { t } = useTranslation("nutrition");
+  const { t } = useTranslation(["nutrition", "common"]);
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
@@ -40,35 +40,33 @@ export const NutritionCheckin = ({
     { value: "3" as const, label: t("adherence3") },
   ];
 
+  const hydrationOptions = [
+    { value: "yes" as const, label: t("common:yes") },
+    { value: "no" as const, label: t("common:no") },
+  ];
+  const hydrationValue = hydration === null ? null : hydration ? "yes" : "no";
+
   return (
     <View style={styles.wrap}>
-      <Text variant="label">{t("adherenceLabel")}</Text>
+      <Text variant="h3" accessibilityRole="header">
+        {t("checkinTitle")}
+      </Text>
+      <Text variant="labelLg">{t("adherenceLabel")}</Text>
       <SegmentedControl
         options={adherenceOptions}
         value={String(adherence) as "1" | "2" | "3"}
         onChange={(value) => onAdherenceChange(Number(value))}
       />
-      <Text variant="label">{t("hydrationLabel")}</Text>
-      <View style={styles.row}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => onHydrationChange(true)}
-          style={[styles.chip, hydration === true ? styles.chipActive : null]}
-        >
-          <Text variant="label">Sí / Yes</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => onHydrationChange(false)}
-          style={[styles.chip, hydration === false ? styles.chipActive : null]}
-        >
-          <Text variant="label">No</Text>
-        </Pressable>
-      </View>
+      <Text variant="labelLg">{t("hydrationLabel")}</Text>
+      <SegmentedControl
+        options={hydrationOptions}
+        value={hydrationValue}
+        onChange={(value) => onHydrationChange(value === "yes")}
+      />
       <Text variant="meta" muted>
         {t("photoVoiceNotice")}
       </Text>
-      <Button label={t("checkinTitle")} onPress={onSubmit} loading={loading} fullWidth />
+      <Button label={t("common:save")} testID="nutrition-save" onPress={onSubmit} loading={loading} fullWidth />
     </View>
   );
 };
@@ -76,18 +74,4 @@ export const NutritionCheckin = ({
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     wrap: { gap: theme.spacing.lg },
-    row: { flexDirection: "row", gap: theme.spacing.sm },
-    chip: {
-      minHeight: theme.layout.touchTarget,
-      paddingHorizontal: theme.spacing.lg,
-      borderRadius: theme.radius.md,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    chipActive: {
-      borderColor: theme.colors.secondaryOnSurface,
-      backgroundColor: theme.colors.backgroundMuted,
-    },
   });

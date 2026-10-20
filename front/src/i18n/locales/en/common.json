@@ -14,5 +14,11 @@
   "yesterday": "Yesterday",
   "sameAsYesterday": "Same as yesterday",
   "didntTrain": "Didn't train today",
-  "comingSoon": "Coming soon"
+  "comingSoon": "Coming soon",
+  "yes": "Yes",
+  "no": "No",
+  "undo": "Undo",
+  "savedIndex": "Saved · today's index: {{value}}",
+  "savedIndexDelta": "Saved · index {{from}} → {{to}}",
+  "saveFailed": "Couldn't save. Your entries are still here — try again."
 }

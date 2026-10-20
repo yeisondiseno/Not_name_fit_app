@@ -20,6 +20,7 @@ import { RootNavigator } from "@/navigation/RootNavigator";
 
 // Components
 import { SyncLifecycle } from "@/components/SyncLifecycle";
+import { Snackbar } from "@/ui/Snackbar";
 
 type AppProvidersProps = Readonly<{
   children?: ReactNode;
@@ -66,6 +67,7 @@ export const AppProviders = ({ children }: AppProvidersProps) => (
             <>
               <SyncLifecycle />
               <RootNavigator />
+              <Snackbar />
             </>
           )}
         </FontGate>

@@ -13,7 +13,7 @@ type SegmentedOption<T extends string> = { value: T; label: string };
 
 type SegmentedControlProps<T extends string> = {
   options: SegmentedOption<T>[];
-  value: T;
+  value: T | null;
   onChange: (value: T) => void;
 };
 
@@ -26,14 +26,14 @@ export const SegmentedControl = <T extends string>({
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
-    <View style={styles.row}>
+    <View style={styles.row} accessibilityRole="radiogroup">
       {options.map((option) => {
         const selected = option.value === value;
         return (
           <Pressable
             key={option.value}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
             onPress={() => onChange(option.value)}
             style={[styles.item, selected ? styles.selected : null]}
           >
@@ -58,7 +58,7 @@ const makeStyles = (theme: Theme) =>
     },
     item: {
       flex: 1,
-      minHeight: theme.layout.touchTarget - 8,
+      minHeight: theme.layout.touchTarget - theme.spacing.sm,
       alignItems: "center",
       justifyContent: "center",
       borderRadius: theme.radius.sm,
@@ -67,8 +67,8 @@ const makeStyles = (theme: Theme) =>
     selected: {
       backgroundColor: theme.colors.card,
       borderWidth: 1,
-      borderColor: theme.colors.secondary,
+      borderColor: theme.colors.borderStrong,
     },
     text: { color: theme.colors.foregroundMuted },
-    selectedText: { color: theme.colors.secondaryOnSurface },
+    selectedText: { color: theme.colors.foreground },
   });

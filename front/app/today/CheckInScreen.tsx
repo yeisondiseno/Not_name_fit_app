@@ -1,53 +1,74 @@
 // React
-import { useState } from "react";
+import { useEffect, useState } from "react";
 // Libraries
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 
 // Components
-import { CheckinScales } from "@/ui/CheckinScales";
+import { CheckinScales, type CheckinValues } from "@/ui/CheckinScales";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
 import { Text } from "@/ui/Text";
 
+// Hooks
+import { useLogAction } from "@/hooks/useLogAction";
+
 // Utils
 import { trackEvent } from "@/analytics/index";
 import { todayIsoDate } from "@/db/database";
-import { upsertDailyCheckin } from "@/repositories/checkinRepository";
-import { computeAndPersistRecoveryIndex } from "@/recovery/useRecoveryIndex";
-import { useLocaleStore, useSessionStore } from "@/stores/appStores";
+import { getDailyCheckin, upsertDailyCheckin } from "@/repositories/checkinRepository";
 
 // Types
 import type { TodayStackParamList } from "@/navigation/types";
 
+// Constants
+const EMPTY_VALUES: CheckinValues = { energy: null, mood: null, soreness: null };
+
 export const CheckInScreen = () => {
-  const { t, i18n } = useTranslation("checkin");
+  const { t } = useTranslation("checkin");
   const navigation =
     useNavigation<NativeStackNavigationProp<TodayStackParamList, "CheckIn">>();
-  const userId = useSessionStore((state) => state.userId);
-  const localeOverride = useLocaleStore((state) => state.localeOverride);
-  const locale = localeOverride ?? (i18n.language.startsWith("en") ? "en" : "es");
-  const [values, setValues] = useState({ energy: 3, mood: 3, soreness: 3 });
-  const [loading, setLoading] = useState(false);
+  const { run, loading, userId } = useLogAction();
+  const [values, setValues] = useState<CheckinValues>(EMPTY_VALUES);
 
-  const handleSubmit = async (): Promise<void> => {
+  // External system: prefill today's answers from SQLite so the check-in is editable.
+  useEffect(() => {
     if (!userId) {
       return;
     }
-    setLoading(true);
-    const date = todayIsoDate();
-    await upsertDailyCheckin(userId, date, values.energy, values.mood, values.soreness);
-    await computeAndPersistRecoveryIndex(userId, date, locale);
-    trackEvent("checkin_completed");
-    setLoading(false);
-    navigation.goBack();
+    void getDailyCheckin(userId, todayIsoDate())
+      .then((row) => {
+        if (row) {
+          setValues({ energy: row.energy, mood: row.mood, soreness: row.soreness });
+        }
+      })
+      .catch(() => undefined);
+  }, [userId]);
+
+  const handleSubmit = async (): Promise<void> => {
+    const { energy, mood, soreness } = values;
+    if (!userId || energy === null || mood === null || soreness === null) {
+      return;
+    }
+    const saved = await run(() =>
+      upsertDailyCheckin(userId, todayIsoDate(), energy, mood, soreness).then(() => undefined),
+    );
+    if (saved) {
+      trackEvent("checkin_completed");
+      navigation.goBack();
+    }
   };
 
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="h1">{t("title")}</Text>
+        <Stack gap="md">
+          <Text variant="h1" accessibilityRole="header">
+            {t("title")}
+          </Text>
+          <Text muted>{t("hint")}</Text>
+        </Stack>
         <CheckinScales
           values={values}
           onChange={setValues}

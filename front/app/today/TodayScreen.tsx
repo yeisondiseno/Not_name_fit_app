@@ -10,26 +10,22 @@ import type { CompositeNavigationProp } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 
 // Components
-import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
-import { PillarShortcut } from "@/ui/PillarShortcut";
+import { ListRow } from "@/ui/ListRow";
 import { RecoveryIndexCard } from "@/ui/RecoveryIndexCard";
 import { TrendMini } from "@/ui/TrendMini";
-import { Row } from "@/ui/layout/Row";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
-import { Stack } from "@/ui/layout/Stack";
 import { Text } from "@/ui/Text";
 import { AppIcons } from "@/ui/icons";
 
 // Hooks
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { useTodaySummary } from "@/hooks/useTodaySummary";
 
 // Utils
 import { trackEvent } from "@/analytics/index";
 import { fetchCoachMessages } from "@/api/coachApi";
-import { offsetIsoDate, todayIsoDate } from "@/db/database";
-import { getDailyCheckin } from "@/repositories/checkinRepository";
-import { getRecoveryScoresRange } from "@/repositories/recoveryScoreRepository";
+import { todayIsoDate } from "@/db/database";
 import { useRecoveryIndex } from "@/recovery/useRecoveryIndex";
 import { useLocaleStore, useSessionStore } from "@/stores/appStores";
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
@@ -43,7 +39,7 @@ type TodayNav = CompositeNavigationProp<
 >;
 
 export const TodayScreen = () => {
-  const { t, i18n } = useTranslation(["today", "coach", "common"]);
+  const { t, i18n } = useTranslation(["today", "coach", "common", "exercise", "nutrition", "onboarding"]);
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const navigation = useNavigation<TodayNav>();
@@ -52,11 +48,10 @@ export const TodayScreen = () => {
   const locale = localeOverride ?? (i18n.language.startsWith("en") ? "en" : "es");
   const { isOffline } = useNetworkStatus();
   const [refreshKey, setRefreshKey] = useState(0);
+  const [coachRemaining, setCoachRemaining] = useState<number | null>(null);
   const date = todayIsoDate();
   const { data: score, loading, refresh } = useRecoveryIndex(userId, date, locale, refreshKey);
-  const [hasCheckin, setHasCheckin] = useState(false);
-  const [historyPoints, setHistoryPoints] = useState<{ date: string; value: number }[]>([]);
-  const [coachRemaining, setCoachRemaining] = useState<number | null>(null);
+  const { goal, checkin, sleep, workout, nutrition, history } = useTodaySummary(userId, date, refreshKey);
 
   useFocusEffect(
     useCallback(() => {
@@ -66,89 +61,110 @@ export const TodayScreen = () => {
     }, [refresh]),
   );
 
+  // External system: coach quota lives on the server.
   useEffect(() => {
-    if (!userId) {
+    if (isOffline) {
       return;
     }
-    void getDailyCheckin(userId, date).then((row) => setHasCheckin(Boolean(row)));
-    const from = offsetIsoDate(date, -13);
-    void getRecoveryScoresRange(userId, from, date).then((rows) =>
-      setHistoryPoints(rows.map((row) => ({ date: row.date, value: row.value }))),
-    );
-    if (!isOffline) {
-      void fetchCoachMessages(locale)
-        .then((data) => setCoachRemaining(data.messages_remaining))
-        .catch(() => setCoachRemaining(null));
-    }
-  }, [userId, date, refreshKey, isOffline, locale]);
+    void fetchCoachMessages(locale)
+      .then((data) => setCoachRemaining(data.messages_remaining))
+      .catch(() => setCoachRemaining(null));
+  }, [isOffline, locale, refreshKey]);
+
+  const doneCount = [checkin, sleep, workout, nutrition].filter(Boolean).length;
+  const goalLabel = goal ? t(`onboarding:goal_${goal}`) : null;
+  const coachSupporting = isOffline
+    ? t("coachOffline")
+    : coachRemaining !== null
+      ? t("coach:messagesLeft", { count: coachRemaining })
+      : t("coachHint");
 
   return (
     <ScreenScroll>
       <RecoveryIndexCard score={score} loading={loading} />
 
-      <Card>
-        <Stack gap="md">
-          <Text variant="h3">{hasCheckin ? t("checkinDone") : t("checkinCta")}</Text>
-          {!hasCheckin ? <Text muted>{t("checkinPrompt")}</Text> : null}
-          <Button
-            label={hasCheckin ? t("checkinDone") : t("checkinCta")}
-            testID="today-checkin-cta"
-            variant={hasCheckin ? "secondary" : "primary"}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text variant="h3" accessibilityRole="header">
+            {t("dayTitle")}
+          </Text>
+          <Text variant="meta" muted>
+            {t("dayProgress", { done: doneCount, total: 4 })}
+          </Text>
+        </View>
+        {goalLabel ? (
+          <Text variant="meta" muted>
+            {t("goalLine", { goal: goalLabel })}
+          </Text>
+        ) : null}
+        <Card style={styles.list}>
+          <ListRow
+            icon={AppIcons.checkin}
+            title={t("checkinCta")}
+            supporting={checkin ? t("checkinDone") : t("checkinPrompt")}
+            done={Boolean(checkin)}
+            emphasized={!checkin}
             onPress={() => navigation.navigate("CheckIn")}
-            fullWidth
+            testID="today-checkin-cta"
           />
-        </Stack>
-      </Card>
-
-      <View>
-        <Text variant="h3" style={styles.sectionTitle}>
-          {t("pillarsTitle")}
-        </Text>
-        <Row gap="sm">
-          <PillarShortcut
+          <ListRow
             icon={AppIcons.sleep}
-            label={t("sleepShortcut")}
+            title={t("sleepShortcut")}
+            supporting={
+              sleep ? t("sleepDone", { hours: sleep.hours, quality: sleep.quality }) : t("pending")
+            }
+            done={Boolean(sleep)}
             onPress={() => navigation.navigate("Sleep")}
+            divider
+            testID="today-row-sleep"
           />
-          <PillarShortcut
+          <ListRow
             icon={AppIcons.exercise}
-            label={t("exerciseShortcut")}
+            title={t("exerciseShortcut")}
+            supporting={
+              workout
+                ? t("exerciseDone", {
+                    type: t(`exercise:type_${workout.type}`),
+                    minutes: workout.durationMin,
+                    rpe: workout.rpe,
+                  })
+                : t("exercisePending")
+            }
+            done={Boolean(workout)}
             onPress={() => navigation.navigate("Exercise")}
+            divider
+            testID="today-row-exercise"
           />
-          <PillarShortcut
+          <ListRow
             icon={AppIcons.nutrition}
-            label={t("nutritionShortcut")}
+            title={t("nutritionShortcut")}
+            supporting={
+              nutrition ? t(`nutrition:adherence${nutrition.adherence}`) : t("pending")
+            }
+            done={Boolean(nutrition)}
             onPress={() => navigation.navigate("Nutrition")}
+            divider
+            testID="today-row-nutrition"
           />
-        </Row>
+        </Card>
       </View>
 
-      <Button
-        label={t("coachCta")}
-        variant="secondary"
-        onPress={() => navigation.navigate("Coach")}
-        disabled={isOffline}
-        fullWidth
-      />
-      <Text
-        variant="meta"
-        muted={isOffline || coachRemaining === null}
-        style={
-          !isOffline && coachRemaining !== null ? styles.coachMetaHighlight : undefined
-        }
-      >
-        {isOffline
-          ? t("coachOffline")
-          : coachRemaining !== null
-            ? t("coach:messagesLeft", { count: coachRemaining })
-            : t("coachHint")}
-      </Text>
+      <Card style={styles.list}>
+        <ListRow
+          icon={AppIcons.coach}
+          title={t("coachCta")}
+          supporting={coachSupporting}
+          disabled={isOffline}
+          onPress={() => navigation.navigate("Coach")}
+          testID="today-coach"
+        />
+      </Card>
 
       <Card>
         <TrendMini
-          title={t("historyTitle", { defaultValue: "14-day recovery" })}
-          points={historyPoints}
-          emptyMessage={t("historyEmpty", { defaultValue: "Log data to build history" })}
+          title={t("historyTitle")}
+          points={history}
+          emptyMessage={t("historyEmpty")}
         />
       </Card>
     </ScreenScroll>
@@ -157,6 +173,13 @@ export const TodayScreen = () => {
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    sectionTitle: { marginBottom: theme.spacing.md },
-    coachMetaHighlight: { color: theme.colors.tertiaryOnSurface },
+    section: { gap: theme.spacing.sm },
+    sectionHeader: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      gap: theme.spacing.md,
+      marginTop: theme.spacing.sm,
+    },
+    list: { padding: 0, overflow: "hidden" },
   });

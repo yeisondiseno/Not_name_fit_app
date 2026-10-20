@@ -19,6 +19,8 @@ tags:
       id: sleep-save
     timeout: 5000
 - tapOn:
+    id: sleep-quality-4
+- tapOn:
     id: sleep-save
 - tapOn:
     id: tab-today
@@ -32,6 +34,12 @@ tags:
     visible:
       id: checkin-submit
     timeout: 10000
+- tapOn:
+    id: checkin-energy-4
+- tapOn:
+    id: checkin-mood-4
+- tapOn:
+    id: checkin-soreness-2
 - tapOn:
     id: checkin-submit
 - extendedWaitUntil:

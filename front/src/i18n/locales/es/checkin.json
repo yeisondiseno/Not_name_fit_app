@@ -1,7 +1,15 @@
 {
   "energy": "Energía",
   "mood": "Ánimo",
-  "soreness": "Agujetas / fatiga muscular",
+  "soreness": "Dolor muscular",
   "title": "Check-in diario",
-  "submit": "Guardar check-in"
+  "submit": "Guardar check-in",
+  "hint": "Cómo te sientes ahora mismo.",
+  "energyMin": "Agotado",
+  "energyMax": "Con mucha energía",
+  "moodMin": "Muy bajo",
+  "moodMax": "Muy bien",
+  "sorenessMin": "Sin dolor",
+  "sorenessMax": "Mucho dolor",
+  "progress": "{{count}} de 3 respondidas"
 }

@@ -1,12 +1,15 @@
 // React
 import { useMemo } from "react";
 // React Native
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 // Libraries
 import { useTranslation } from "react-i18next";
 
+// Hooks
+import { useAnimatedNumber } from "@/hooks/useAnimatedNumber";
+
 // Components
-import { BandPill } from "@/ui/BandPill";
+import { BandMeter } from "@/ui/BandMeter";
 import { Card } from "@/ui/Card";
 import { Num } from "@/ui/Num";
 import { Skeleton } from "@/ui/Skeleton";
@@ -23,58 +26,96 @@ type RecoveryIndexCardProps = {
   loading?: boolean;
 };
 
-export const RecoveryIndexCard = ({ score, loading }: RecoveryIndexCardProps) => {
+// Constants
+const confidenceKey = {
+  high: "confidenceHigh",
+  medium: "confidenceMedium",
+  low: "lowConfidenceHint",
+} as const;
+
+const ScoredCard = ({ score }: { score: RecoveryIndexView }) => {
   const { t } = useTranslation("today");
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-
-  if (loading) {
-    return (
-      <Card style={styles.card}>
-        <Skeleton height={20} width="40%" />
-        <Skeleton height={64} width="30%" />
-        <Skeleton height={16} width="80%" />
-      </Card>
-    );
-  }
-
-  if (!score) {
-    return (
-      <Card style={styles.card}>
-        <Text variant="h3">{t("indexTitle")}</Text>
-        <Text muted>{t("lowConfidenceHint")}</Text>
-      </Card>
-    );
-  }
+  const { display, progress } = useAnimatedNumber(score.value);
+  const lowConfidence = score.confidence === "low";
+  const bandLabel = t(`band_${score.band}`);
+  const confidenceText = t(confidenceKey[score.confidence]);
 
   return (
     <Card
       style={styles.card}
       testID="recovery-index-card"
       accessible
-      accessibilityLabel={`${t("indexTitle")} ${score.value}. ${score.bandCopy.label}. ${score.bandCopy.recommendation}`}
+      accessibilityLabel={`${score.bandCopy.label}. ${score.bandCopy.recommendation} ${t("indexTitle")}: ${score.value} / 100, ${bandLabel}. ${confidenceText}`}
     >
-      <Text variant="label" muted>
-        {t("indexTitle")}
-      </Text>
-      <Num variant="index" style={styles.value} testID="recovery-index-value">
-        {score.value}
-      </Num>
-      <BandPill band={score.band} label={score.bandCopy.label} />
-      <Text style={styles.recommendation}>{score.bandCopy.recommendation}</Text>
-      {score.confidence === "low" ? (
-        <Text variant="meta" muted style={styles.lowConfidence}>
-          {t("lowConfidenceHint")}
+      <View style={styles.decision}>
+        <Text variant="h1" accessibilityRole="header">
+          {score.bandCopy.label}
         </Text>
-      ) : null}
+        <Text variant="bodyLg">{score.bandCopy.recommendation}</Text>
+      </View>
+
+      <View style={styles.evidence}>
+        <View style={styles.scoreRow}>
+          <Num variant="display" style={styles.value} testID="recovery-index-value">
+            {lowConfidence ? `≈${display}` : display}
+          </Num>
+          <View style={styles.scoreMeta}>
+            <Text variant="label">{t("indexTitle")}</Text>
+            <Text variant="meta" muted>
+              {confidenceText}
+            </Text>
+          </View>
+        </View>
+        <BandMeter band={score.band} progress={progress} lowConfidence={lowConfidence} />
+      </View>
+    </Card>
+  );
+};
+
+export const RecoveryIndexCard = ({ score, loading }: RecoveryIndexCardProps) => {
+  const { t } = useTranslation("today");
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+
+  if (score) {
+    return <ScoredCard score={score} />;
+  }
+
+  if (loading) {
+    return (
+      <Card style={styles.card}>
+        <Skeleton height={32} width="70%" />
+        <Skeleton height={20} width="90%" />
+        <Skeleton height={40} width="40%" />
+      </Card>
+    );
+  }
+
+  return (
+    <Card style={styles.card} testID="recovery-index-card">
+      <View style={styles.decision}>
+        <Text variant="h2" accessibilityRole="header">
+          {t("emptyTitle")}
+        </Text>
+        <Text variant="bodyLg">{t("emptyBody")}</Text>
+      </View>
     </Card>
   );
 };
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    card: { gap: theme.spacing.md },
-    value: { color: theme.colors.foreground },
-    recommendation: { color: theme.colors.foregroundMuted },
-    lowConfidence: { marginTop: theme.spacing.xs },
+    card: { gap: theme.spacing["2xl"], padding: theme.spacing["2xl"] },
+    decision: { gap: theme.spacing.sm },
+    evidence: {
+      gap: theme.spacing.md,
+      paddingTop: theme.spacing.lg,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.border,
+    },
+    scoreRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.md },
+    value: { color: theme.colors.foreground, minWidth: 56 },
+    scoreMeta: { flex: 1, gap: 2 },
   });

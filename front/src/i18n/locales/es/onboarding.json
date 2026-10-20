@@ -21,5 +21,8 @@
   "goalFatLoss": "Composición corporal",
   "trainingDaysLabel": "¿Cuántos días entrenas por semana?",
   "sleepTargetLabel": "¿Cuántas horas quieres dormir?",
-  "finish": "Ir a Hoy"
+  "finish": "Ir a Hoy",
+  "goal_performance": "Rendimiento",
+  "goal_health": "Salud general",
+  "goal_fat_loss": "Composición corporal"
 }

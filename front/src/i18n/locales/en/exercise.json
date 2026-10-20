@@ -7,8 +7,17 @@
   "typeMixed": "Mixed",
   "typeOther": "Other",
   "durationLabel": "Duration (min)",
-  "rpeLabel": "Effort RPE (1–10)",
+  "rpeLabel": "Perceived effort (RPE)",
   "historyTitle": "Recent history",
   "emptyHistory": "No workouts logged yet",
-  "loadHint": "Acute vs chronic load feeds your recovery index."
+  "loadHint": "Acute vs chronic load feeds your recovery index.",
+  "type_strength": "Strength",
+  "type_cardio": "Cardio",
+  "type_mixed": "Mixed",
+  "type_other": "Other",
+  "rpeMin": "Very easy",
+  "rpeMax": "All-out",
+  "noTrainSaved": "Rest day logged",
+  "historyItem": "{{date}} · {{type}} · {{minutes}} min · effort {{rpe}}/10",
+  "durationError": "Enter minutes between 1 and 600"
 }

@@ -9,6 +9,7 @@ import {
   type ModalProps,
 } from "react-native";
 // Libraries
+import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Components
@@ -24,13 +25,14 @@ type SheetProps = ModalProps & {
 };
 
 export const Sheet = ({ title, onClose, children, visible, ...rest }: SheetProps) => {
+  const { t } = useTranslation("common");
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(theme, insets.bottom), [theme, insets.bottom]);
 
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose} {...rest}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close sheet" />
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("close")} />
       <View style={styles.sheet}>
         <View style={styles.handle} />
         {title ? (
