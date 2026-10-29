@@ -3,7 +3,7 @@
  * Structured for future WatermelonDB migration — table/column names mirror back-schema.md.
  */
 export const DB_NAME = "not_name_fit.db";
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 6;
 
 export const MIGRATION_V1_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -200,11 +200,59 @@ export const MIGRATION_V4_STATEMENTS = [
   `ALTER TABLE daily_checkins ADD COLUMN pain_reported INTEGER NOT NULL DEFAULT 0;`,
 ] as const;
 
+/** Slice D — body weight sync + profile guardrail columns (mirror server `user_profiles`). */
+export const MIGRATION_V5_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS body_weight_logs (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    measured_on TEXT NOT NULL,
+    weight_kg REAL NOT NULL CHECK (weight_kg BETWEEN 30 AND 250),
+    updated_at TEXT NOT NULL,
+    server_updated_at TEXT,
+    created_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_body_weight_logs_client ON body_weight_logs (user_id, client_id);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_body_weight_logs_day ON body_weight_logs (user_id, measured_on) WHERE deleted_at IS NULL;`,
+  `CREATE INDEX IF NOT EXISTS ix_body_weight_logs_pull ON body_weight_logs (user_id, server_updated_at);`,
+  `ALTER TABLE users ADD COLUMN weight_tracking_locked_at TEXT;`,
+  `ALTER TABLE users ADD COLUMN guardrail_reason_ciphertext BLOB;`,
+  `ALTER TABLE users ADD COLUMN guardrail_reason_encryption_key_id TEXT;`,
+] as const;
+
+/** Slice E — coach plan proposals (server-generated; cached locally for offline UI). */
+export const MIGRATION_V6_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS plan_proposals (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    plan_id TEXT NOT NULL,
+    base_plan_version INTEGER NOT NULL,
+    diff_json TEXT NOT NULL,
+    reason_key TEXT NOT NULL,
+    reason_params_json TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL CHECK (status IN (
+      'pending', 'accepted', 'dismissed', 'rejected_invalid', 'expired'
+    )),
+    validator_version TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    decided_at TEXT,
+    decision_client_id TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (plan_id) REFERENCES training_plans(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_plan_proposals_pending ON plan_proposals (user_id) WHERE status = 'pending';`,
+  `CREATE INDEX IF NOT EXISTS ix_plan_proposals_user_created ON plan_proposals (user_id, created_at);`,
+] as const;
+
 export const MIGRATIONS: Record<number, readonly string[]> = {
   1: MIGRATION_V1_STATEMENTS,
   2: MIGRATION_V2_STATEMENTS,
   3: MIGRATION_V3_STATEMENTS,
   4: MIGRATION_V4_STATEMENTS,
+  5: MIGRATION_V5_STATEMENTS,
+  6: MIGRATION_V6_STATEMENTS,
 };
 
 // Must exist before any migration-version check runs, so it is created

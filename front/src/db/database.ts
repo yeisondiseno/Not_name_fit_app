@@ -9,7 +9,7 @@ import {
   SCHEMA_VERSION,
 } from "./schema";
 
-// SCHEMA_VERSION 4 (Slice C) is applied by the loop below via MIGRATIONS[4].
+// SCHEMA_VERSION 6 (Slices D–E) is applied by the loop below via MIGRATIONS[5–6].
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 

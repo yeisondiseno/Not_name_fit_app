@@ -1,6 +1,7 @@
 // Utils
 import { ApiError } from "@/api/client";
 import { completeOnboarding, patchOnboarding, postConsent } from "@/api/onboardingApi";
+import { postProposalDecision, postProposalRequest } from "@/api/proposalsApi";
 import { postHealthScreening } from "@/api/screeningApi";
 import {
   deleteOutboxEntry,
@@ -56,6 +57,26 @@ export const sendOutboxEntry = async (entry: OutboxEntry): Promise<void> => {
       await runFullSync().catch(() => undefined);
     }
     return;
+  }
+  if (entry.op === "proposal_request") {
+    await postProposalRequest({
+      client_id: String(payload.client_id),
+      plan_id: String(payload.plan_id),
+      base_plan_version: Number(payload.base_plan_version),
+      reason_key: String(payload.reason_key),
+      reason_params: (payload.reason_params ?? {}) as Record<string, number>,
+    });
+    return;
+  }
+  if (entry.op === "proposal_decision") {
+    await postProposalDecision(String(payload.proposal_id), {
+      decision: payload.decision === "accept" ? "accept" : "dismiss",
+      client_id: String(payload.client_id),
+    });
+    return;
+  }
+  if (entry.op !== "health_screening") {
+    throw new ApiError("unknown_outbox_op", 422);
   }
   const clientId = String(payload.client_id);
   try {

@@ -97,3 +97,7 @@ def health_screening_aad(user_id: UUID, row_id: UUID, questionnaire_version: str
 
 def pain_areas_aad(user_id: UUID, row_id: UUID) -> bytes:
     return f"pain_areas:{user_id}:{row_id}".encode()
+
+
+def user_profile_guardrail_aad(user_id: UUID) -> bytes:
+    return f"user_profiles:{user_id}:guardrail".encode()

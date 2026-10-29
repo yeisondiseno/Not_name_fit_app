@@ -1,0 +1,18 @@
+{
+  "name": "valid_reactive_deload",
+  "description": "Reactive deload after a hard recovery week",
+  "schema_version": "diff.schema.v1",
+  "document": {
+    "schema_version": "diff.schema.v1",
+    "ops": [
+      {
+        "op": "deload_week",
+        "volume_factor": 0.6,
+        "rir_min": 3
+      }
+    ]
+  },
+  "expected": {
+    "valid": true
+  }
+}

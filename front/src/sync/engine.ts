@@ -6,37 +6,23 @@ import { getNutritionCheckinsRange } from "@/repositories/checkinRepository";
 import { upsertRecoveryScore } from "@/repositories/recoveryScoreRepository";
 import { applyPlanPull, collectPlanPush } from "@/sync/planSync";
 import { applyPainAreasPull, collectPainAreasPush } from "@/pain/painStore";
+import { collectBodyWeightPush } from "@/repositories/bodyWeightRepository";
+import { getSyncCursor, setSyncCursor } from "@/sync/syncMetadata";
 import type { ScoreOutput } from "@/recovery/types";
-
-const CURSOR_KEY = "sync.cursor";
 
 const str = (value: unknown): string => String(value);
 const num = (value: unknown): number => Number(value);
 
-export const getSyncCursor = async (): Promise<string | null> => {
-  const db = await getDatabase();
-  const row = await db.getFirstAsync<{ value: string }>(
-    "SELECT value FROM sync_metadata WHERE key = ?;",
-    [CURSOR_KEY],
-  );
-  return row?.value ?? null;
-};
-
-export const setSyncCursor = async (cursor: string): Promise<void> => {
-  const db = await getDatabase();
-  await db.runAsync("INSERT OR REPLACE INTO sync_metadata (key, value) VALUES (?, ?);", [
-    CURSOR_KEY,
-    cursor,
-  ]);
-};
+export { getSyncCursor, setSyncCursor } from "@/sync/syncMetadata";
 
 export const collectPushPayload = async (userId: string) => {
   const from = "1970-01-01";
   const to = "2999-12-31";
-  const [sleep, planPush, painPush] = await Promise.all([
+  const [sleep, planPush, painPush, bodyWeight] = await Promise.all([
     getSleepLogsRange(userId, from, to),
     collectPlanPush(userId),
     collectPainAreasPush(userId),
+    collectBodyWeightPush(userId),
   ]);
 
   const db = await getDatabase();
@@ -87,6 +73,7 @@ export const collectPushPayload = async (userId: string) => {
       updated_at: row.updatedAt,
       deleted_at: row.deletedAt,
     })),
+    body_weight_logs: bodyWeight,
   };
 };
 
@@ -195,6 +182,36 @@ export const applyPullPayload = async (userId: string, payload: Record<string, u
       ruleset_version: str(record.ruleset_version),
     };
     await upsertRecoveryScore(userId, str(record.date), score);
+  }
+
+  const weightRecords = (payload.body_weight_logs as PullRecord[]) ?? [];
+  for (const record of weightRecords) {
+    if (record.deleted_at) {
+      await db.runAsync(
+        "UPDATE body_weight_logs SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND client_id = ?;",
+        [str(record.deleted_at), str(record.updated_at), userId, str(record.client_id)],
+      );
+      continue;
+    }
+    await db.runAsync(
+      `INSERT INTO body_weight_logs (
+        id, user_id, client_id, measured_on, weight_kg, updated_at, server_updated_at, created_at, deleted_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+      ON CONFLICT(user_id, measured_on) DO UPDATE SET
+        weight_kg = excluded.weight_kg,
+        updated_at = excluded.updated_at,
+        client_id = excluded.client_id;`,
+      [
+        `${str(record.client_id)}-weight`,
+        userId,
+        str(record.client_id),
+        str(record.measured_on),
+        num(record.weight_kg),
+        str(record.updated_at),
+        record.server_updated_at ? str(record.server_updated_at) : null,
+        str(record.updated_at),
+      ],
+    );
   }
 };
 

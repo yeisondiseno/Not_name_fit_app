@@ -1,0 +1,19 @@
+{
+  "name": "invalid_add_sets_out_of_range",
+  "description": "add_sets.sets above the weekly review cap",
+  "schema_version": "diff.schema.v1",
+  "document": {
+    "schema_version": "diff.schema.v1",
+    "ops": [
+      {
+        "op": "add_sets",
+        "session_day_index": 1,
+        "exercise_id": "barbell_bench_press",
+        "sets": 4
+      }
+    ]
+  },
+  "expected": {
+    "valid": false
+  }
+}

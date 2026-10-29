@@ -10,8 +10,8 @@ export type WeeklyReviewInput = {
 };
 
 /**
- * FR-B15: offline weekly review. Does not call proposal APIs (Slice E).
- * Reactive deload / stall → request_proposal; otherwise keep.
+ * FR-B15: offline weekly review → `request_proposal` when Slice E should call
+ * `POST /proposals/requests` (see `weeklyReviewFlow.ts`).
  */
 export const weeklyReview = (input: WeeklyReviewInput): WeeklyReviewDecision => {
   if (input.yellowRedDays >= 3 || input.liftsDown) {

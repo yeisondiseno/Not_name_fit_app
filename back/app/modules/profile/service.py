@@ -22,7 +22,7 @@ from app.db.models import (
 from app.modules.onboarding.domain.state import MESOCYCLE_WEEKS
 from app.modules.onboarding.schemas import RecurringActivityInput
 from app.modules.profile.schemas import ProfileV2, RecurringActivityOut, RecurringActivityPatch
-from app.shared.errors import NotFoundError
+from app.shared.errors import NotFoundError, UnprocessableError
 
 SEX_TO_DB = {
     "female": BiologicalSex.female,
@@ -112,6 +112,12 @@ def apply_profile_values(profile: UserProfile, values: dict[str, Any]) -> None:
         elif name in ("sleep_baseline_hours", "target_sleep_hours"):
             profile.target_sleep_hours = Decimal(str(value)).quantize(Decimal("0.1"))
         elif name == "weight_tracking_enabled":
+            if value and profile.weight_tracking_locked_at is not None:
+                raise UnprocessableError(
+                    "Weight tracking is locked for this account",
+                    code="weight_tracking_locked",
+                    fields=["weight_tracking_enabled"],
+                )
             profile.weight_tracking_enabled = value
         elif name == "locale":
             profile.locale = LocaleCode(value)

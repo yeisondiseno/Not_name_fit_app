@@ -8,10 +8,12 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
+    BodyWeightLog,
     DailyCheckin,
     ExerciseLog,
     NutritionCheckin,
     PainArea,
+    PlanProposal,
     PlanSession,
     PlanStatus,
     RecoveryScore,
@@ -20,6 +22,7 @@ from app.db.models import (
     SessionOutcome,
     SleepLog,
     TrainingPlan,
+    UserProfile,
     WorkoutLog,
     WorkoutSource,
     WorkoutType,
@@ -218,6 +221,36 @@ async def upsert_nutrition(session: AsyncSession, user_id: UUID, record: dict[st
     )
     await session.execute(stmt)
     return date.fromisoformat(record["date"])
+
+
+async def upsert_body_weight(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> date:
+    measured = date.fromisoformat(record["measured_on"])
+    profile = await session.get(UserProfile, user_id)
+    if profile is not None and profile.weight_tracking_locked_at is not None:
+        return measured
+    now = datetime.now(UTC)
+    stmt = insert(BodyWeightLog).values(
+        user_id=user_id,
+        client_id=UUID(record["client_id"]),
+        measured_on=date.fromisoformat(record["measured_on"]),
+        weight_kg=record["weight_kg"],
+        updated_at=parse_dt(record["updated_at"]),
+        deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
+        server_updated_at=now,
+    )
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["user_id", "client_id"],
+        set_={
+            "measured_on": stmt.excluded.measured_on,
+            "weight_kg": stmt.excluded.weight_kg,
+            "updated_at": stmt.excluded.updated_at,
+            "deleted_at": stmt.excluded.deleted_at,
+            "server_updated_at": stmt.excluded.server_updated_at,
+        },
+        where=BodyWeightLog.updated_at <= stmt.excluded.updated_at,
+    )
+    await session.execute(stmt)
+    return measured
 
 
 async def _active_plan(session: AsyncSession, user_id: UUID) -> TrainingPlan | None:
@@ -500,6 +533,8 @@ async def apply_push(session: AsyncSession, user_id: UUID, payload: dict[str, An
         touched.add(await upsert_checkin(session, user_id, record))
     for record in payload.get("nutrition_checkins", []):
         touched.add(await upsert_nutrition(session, user_id, record))
+    for record in payload.get("body_weight_logs", []):
+        touched.add(await upsert_body_weight(session, user_id, record))
     for record in payload.get("exercise_logs", []):
         await upsert_exercise_log(session, user_id, record)
     for record in payload.get("pain_areas", []):
@@ -558,6 +593,14 @@ async def pull_changes(
             select(NutritionCheckin).where(
                 NutritionCheckin.user_id == user_id,
                 NutritionCheckin.server_updated_at > since_dt,
+            )
+        )
+    ).all()
+    body_weight_rows = (
+        await session.scalars(
+            select(BodyWeightLog).where(
+                BodyWeightLog.user_id == user_id,
+                BodyWeightLog.server_updated_at > since_dt,
             )
         )
     ).all()
@@ -625,6 +668,7 @@ async def pull_changes(
         workout_rows,
         checkin_rows,
         nutrition_rows,
+        body_weight_rows,
         score_rows,
         plan_rows,
         session_rows,
@@ -692,6 +736,17 @@ async def pull_changes(
                 "server_updated_at": r.server_updated_at.isoformat(),
             }
             for r in nutrition_rows
+        ],
+        "body_weight_logs": [
+            {
+                "client_id": str(r.client_id),
+                "measured_on": r.measured_on.isoformat(),
+                "weight_kg": float(r.weight_kg),
+                "updated_at": r.updated_at.isoformat(),
+                "deleted_at": _iso(r.deleted_at),
+                "server_updated_at": r.server_updated_at.isoformat(),
+            }
+            for r in body_weight_rows
         ],
         "recovery_scores": [score_to_dict(r) for r in score_rows],
         "training_plans": [

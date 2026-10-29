@@ -90,5 +90,6 @@
   "pillarTrainingEmpty": "Registra sesiones para ver la tendencia.",
   "pillarFood": "Comida según plan {{days}} días esta semana",
   "weightTrendTitle": "Tendencia de peso",
-  "weightTrendEmpty": "Registra tu peso 3 veces por semana para ver la tendencia."
+  "weightTrendEmpty": "Registra tu peso 3 veces por semana para ver la tendencia.",
+  "weightTrendReady": "Cambio semanal {{change}}%. Banda objetivo {{min}}% a {{max}}%.",
 }

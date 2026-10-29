@@ -116,6 +116,14 @@ class PlanStatus(str, enum.Enum):
     superseded = "superseded"
 
 
+class ProposalStatus(str, enum.Enum):
+    pending = "pending"
+    accepted = "accepted"
+    dismissed = "dismissed"
+    rejected_invalid = "rejected_invalid"
+    expired = "expired"
+
+
 class SessionKind(str, enum.Enum):
     strength = "strength"
     cardio = "cardio"
@@ -297,6 +305,11 @@ class UserProfile(Base):
     weight_tracking_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    weight_tracking_locked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    guardrail_reason_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    guardrail_reason_encryption_key_id: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     user: Mapped[User] = relationship(back_populates="profile")
 
@@ -322,6 +335,11 @@ class UserProfile(Base):
         CheckConstraint(
             "NOT (blocked_at IS NOT NULL AND onboarding_completed_at IS NOT NULL)",
             name="blocked_not_completed",
+        ),
+        CheckConstraint(
+            "(guardrail_reason_ciphertext IS NULL)"
+            " = (guardrail_reason_encryption_key_id IS NULL)",
+            name="guardrail_envelope",
         ),
     )
 
@@ -376,6 +394,39 @@ class HealthScreening(Base):
             "superseded_at",
             postgresql_where=text("superseded_at IS NOT NULL"),
         ),
+    )
+
+
+class BodyWeightLog(Base):
+    __tablename__ = "body_weight_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    measured_on: Mapped[date] = mapped_column(Date, nullable=False)
+    weight_kg: Mapped[Decimal] = mapped_column(Numeric(4, 1), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    server_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("weight_kg BETWEEN 30 AND 250", name="body_weight_kg"),
+        Index("uq_body_weight_logs_client", "user_id", "client_id", unique=True),
+        Index(
+            "uq_body_weight_logs_day",
+            "user_id",
+            "measured_on",
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
+        Index("ix_body_weight_logs_pull", "user_id", "server_updated_at"),
     )
 
 
@@ -492,6 +543,43 @@ class TrainingPlan(Base):
             postgresql_where=text("status = 'active' AND deleted_at IS NULL"),
         ),
         Index("ix_training_plans_pull", "user_id", "server_updated_at"),
+    )
+
+
+class PlanProposal(Base):
+    __tablename__ = "plan_proposals"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    plan_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("training_plans.id", ondelete="CASCADE"), nullable=False
+    )
+    base_plan_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    diff: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    reason_key: Mapped[str] = mapped_column(Text, nullable=False)
+    reason_params: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    status: Mapped[ProposalStatus] = mapped_column(
+        Enum(ProposalStatus, name="proposal_status"), nullable=False
+    )
+    validator_version: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    decision_client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+
+    __table_args__ = (
+        Index(
+            "uq_plan_proposals_pending",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
+        Index("ix_plan_proposals_user_created", "user_id", created_at.desc()),
     )
 
 

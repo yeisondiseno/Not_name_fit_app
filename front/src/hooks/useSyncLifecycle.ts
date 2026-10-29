@@ -40,6 +40,8 @@ export const useSyncLifecycle = (): { syncNow: () => Promise<void> } => {
       if (accountState === "onboarding" || accountState === "blocked") {
         await flushOutbox();
         await reconcileOnboarding();
+      } else {
+        await flushOutbox();
       }
       await refreshRulesetIfNeeded();
       await runFullSync();

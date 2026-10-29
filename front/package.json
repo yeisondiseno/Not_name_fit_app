@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "test:parity": "jest src/recovery/__tests__/parity.test.ts",
+    "test:parity": "jest src/recovery/__tests__/parity.test.ts src/nutrition/__tests__/parity.test.ts src/plan/__tests__/applyDiff.test.ts",
     "e2e": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/02-log-index-happy-path.yaml",
     "e2e:onboarding": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/01-onboarding-to-today.yaml",
     "e2e:onboarding-resume": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/03-onboarding-resume.yaml",

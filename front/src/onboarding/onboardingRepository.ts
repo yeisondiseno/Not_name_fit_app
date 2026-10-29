@@ -1,7 +1,13 @@
 // Utils
 import { getDatabase, isoNow, randomId } from "@/db/database";
 
-export type OutboxOp = "consent" | "patch_screen" | "health_screening" | "complete";
+export type OutboxOp =
+  | "consent"
+  | "patch_screen"
+  | "health_screening"
+  | "complete"
+  | "proposal_request"
+  | "proposal_decision";
 
 export type OutboxEntry = {
   id: string;

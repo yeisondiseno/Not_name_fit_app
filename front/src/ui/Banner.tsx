@@ -39,10 +39,18 @@ export const Banner = ({ message, variant = "offline", live = false }: BannerPro
   return (
     <View
       style={styles.wrap}
+      accessible
+      accessibilityRole={variant === "warning" ? "alert" : "text"}
+      accessibilityLabel={message}
       accessibilityLiveRegion={live ? "polite" : undefined}
     >
-      <Icon icon={AppIcons[icon]} size={18} color={theme.colors[tone]} />
-      <Text variant="label" style={styles.text}>
+      <Icon
+        icon={AppIcons[icon]}
+        size={18}
+        color={theme.colors[tone]}
+        accessibilityLabel={undefined}
+      />
+      <Text variant="label" accessible={false} style={styles.text}>
         {message}
       </Text>
     </View>

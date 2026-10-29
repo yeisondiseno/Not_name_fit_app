@@ -31,6 +31,7 @@ from app.modules.notifications.scheduler import process_due_notifications, sched
 from app.modules.onboarding.router import router as onboarding_router
 from app.modules.onboarding.service import load_context
 from app.modules.profile.router import router as profile_router
+from app.modules.proposals.router import router as proposals_router
 from app.modules.recovery.recompute import ensure_active_ruleset, load_ruleset_json
 from app.modules.screening.router import router as screening_router
 from app.shared.errors import AppError, RateLimitedError
@@ -39,6 +40,7 @@ router = APIRouter(prefix="/api/v1")
 router.include_router(onboarding_router)
 router.include_router(screening_router)
 router.include_router(profile_router)
+router.include_router(proposals_router)
 router.include_router(account_router)
 router.include_router(config_router)
 
@@ -72,6 +74,7 @@ class SyncPushRequest(BaseModel):
     workout_logs: list[dict[str, Any]] = Field(default_factory=list)
     daily_checkins: list[dict[str, Any]] = Field(default_factory=list)
     nutrition_checkins: list[dict[str, Any]] = Field(default_factory=list)
+    body_weight_logs: list[dict[str, Any]] = Field(default_factory=list)
     training_plans: list[dict[str, Any]] = Field(default_factory=list)
     plan_sessions: list[dict[str, Any]] = Field(default_factory=list)
     exercise_logs: list[dict[str, Any]] = Field(default_factory=list)

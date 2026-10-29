@@ -21,11 +21,17 @@ import { TodaySessionCard } from "@/today/TodaySessionCard";
 
 // Hooks
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { usePendingProposal } from "@/hooks/usePendingProposal";
 import { useTodayNextAction } from "@/hooks/useTodayNextAction";
+
+// Components
+import { ProposalCard } from "@/training/ProposalCard";
 
 // Utils
 import { trackEvent } from "@/analytics/index";
 import { fetchCoachMessages } from "@/api/coachApi";
+import { useFlag } from "@/flags/useFlag";
+import { submitProposalDecision } from "@/plan/proposalService";
 import { todayIsoDate } from "@/db/database";
 import { useRecoveryIndex } from "@/recovery/useRecoveryIndex";
 import { useLocaleStore, useSessionStore } from "@/stores/appStores";
@@ -53,6 +59,9 @@ export const TodayScreenV2 = () => {
   const { data: score, loading, refresh } = useRecoveryIndex(userId, date, locale, refreshKey);
   const { nextAction, home, todaySession, adjusted, weekProgress, logicalDate, reload } =
     useTodayNextAction(locale, refreshKey);
+  const coachProposals = useFlag("slice_e_coach_proposals");
+  const { proposal, reload: reloadProposal } = usePendingProposal(userId, refreshKey);
+  const [decisionBusy, setDecisionBusy] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -78,6 +87,20 @@ export const TodayScreenV2 = () => {
     : coachRemaining !== null
       ? t("coach:messagesLeft", { count: coachRemaining })
       : t("coachHint");
+
+  const handleProposalDecision = async (decision: "accept" | "dismiss"): Promise<void> => {
+    if (!userId || !proposal) {
+      return;
+    }
+    setDecisionBusy(true);
+    try {
+      await submitProposalDecision(userId, proposal.id, decision);
+      await reloadProposal();
+      setRefreshKey((value) => value + 1);
+    } finally {
+      setDecisionBusy(false);
+    }
+  };
 
   const limited = accountState === "active_limited";
   const band = home.recovery?.band ?? "green";
@@ -141,6 +164,15 @@ export const TodayScreenV2 = () => {
         weekProgress={weekProgress}
         logsBySession={home.logsBySession}
       />
+
+      {coachProposals && proposal ? (
+        <ProposalCard
+          proposal={proposal}
+          busy={decisionBusy}
+          onAccept={() => void handleProposalDecision("accept")}
+          onDismiss={() => void handleProposalDecision("dismiss")}
+        />
+      ) : null}
 
       <Card style={styles.list}>
         <ListRow

@@ -17,6 +17,11 @@ import { getActiveUser } from "@/repositories/userRepository";
 import { getSleepLogsRange } from "@/repositories/sleepRepository";
 import { getNutritionCheckinsRange } from "@/repositories/checkinRepository";
 import { getWorkoutLogsRange } from "@/repositories/workoutRepository";
+import { getBodyWeightLogsRange } from "@/repositories/bodyWeightRepository";
+import { useFlag } from "@/flags/useFlag";
+import { computeAnchors } from "@/nutrition/computeAnchors";
+import { loadFoodProfileContext } from "@/nutrition/foodProfile";
+import { summarizeWeightTrend } from "@/nutrition/weightTrend";
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 import { useSessionStore } from "@/stores/appStores";
 
@@ -64,11 +69,13 @@ export const TodayAccumulatedSection = ({
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const userId = useSessionStore((state) => state.userId);
+  const foodAnchors = useFlag("slice_d_food_anchors");
   const [sleepAvg, setSleepAvg] = useState<number | null>(null);
   const [baseline, setBaseline] = useState(8);
   const [foodDays, setFoodDays] = useState(0);
   const [loadTrend, setLoadTrend] = useState<"up" | "down" | "flat" | null>(null);
   const [logDays, setLogDays] = useState(0);
+  const [weightTrendCopy, setWeightTrendCopy] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId) {
@@ -97,8 +104,41 @@ export const TodayAccumulatedSection = ({
       }
       setFoodDays(nutrition.filter((row) => row.adherence >= 3).length);
       setLoadTrend(workouts.length >= MIN_DAYS_FOR_SUMMARY ? computeLoadTrend(workouts) : null);
+
+      if (!foodAnchors) {
+        setWeightTrendCopy(null);
+        return;
+      }
+      const foodCtx = await loadFoodProfileContext(userId);
+      if (!foodCtx.weightTrackingEnabled || !foodCtx.profile) {
+        setWeightTrendCopy(null);
+        return;
+      }
+      const anchors = computeAnchors({
+        profile: foodCtx.profile,
+        effectiveScreeningStatus: foodCtx.effectiveScreeningStatus,
+        obstetricFlag: foodCtx.obstetricFlag,
+      });
+      const weights = await getBodyWeightLogsRange(userId, offsetIsoDate(logicalDate, -21), logicalDate);
+      const summary = summarizeWeightTrend(
+        weights,
+        logicalDate,
+        anchors.weight_rate.enabled ? anchors.weight_rate.pct_min : null,
+        anchors.weight_rate.enabled ? anchors.weight_rate.pct_max : null,
+      );
+      if (summary.ready && summary.changePct !== null) {
+        setWeightTrendCopy(
+          t("today:weightTrendReady", {
+            change: summary.changePct.toFixed(2),
+            min: summary.targetPctMin ?? 0,
+            max: summary.targetPctMax ?? 0,
+          }),
+        );
+      } else {
+        setWeightTrendCopy(null);
+      }
     })().catch(() => undefined);
-  }, [userId, logicalDate]);
+  }, [userId, logicalDate, foodAnchors, t]);
 
   const summaryReady = logDays >= MIN_DAYS_FOR_SUMMARY;
 
@@ -178,7 +218,9 @@ export const TodayAccumulatedSection = ({
         <Text variant="labelLg" accessibilityRole="header">
           {t("weightTrendTitle")}
         </Text>
-        <Text muted>{t("weightTrendEmpty")}</Text>
+        <Text muted>
+          {foodAnchors && weightTrendCopy ? weightTrendCopy : t("weightTrendEmpty")}
+        </Text>
       </Card>
     </View>
   );

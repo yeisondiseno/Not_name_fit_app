@@ -15,10 +15,11 @@ type CheckboxProps = {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
   testID?: string;
 };
 
-export const Checkbox = ({ label, checked, onChange, testID }: CheckboxProps) => {
+export const Checkbox = ({ label, checked, onChange, disabled = false, testID }: CheckboxProps) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
@@ -26,8 +27,9 @@ export const Checkbox = ({ label, checked, onChange, testID }: CheckboxProps) =>
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={label}
-      accessibilityState={{ checked }}
-      onPress={() => onChange(!checked)}
+      accessibilityState={{ checked, disabled }}
+      disabled={disabled}
+      onPress={disabled ? undefined : () => onChange(!checked)}
       android_ripple={{ color: theme.colors.border }}
       style={styles.row}
       testID={testID}

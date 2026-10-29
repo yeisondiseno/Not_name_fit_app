@@ -1,3 +1,5 @@
+"""Coach grounding context (TRD §7.9, §13.4)."""
+
 from datetime import date, timedelta
 from uuid import UUID
 
@@ -11,8 +13,10 @@ from app.db.models import (
     UserProfile,
     WorkoutLog,
 )
+from app.modules.nutrition.domain.anchors import compute_anchors
+from app.modules.nutrition.trend import summarize_weight_trend
 from app.modules.onboarding.domain.state import effective_screening_status
-from app.modules.screening.service import get_current_screening
+from app.modules.screening.service import get_current_screening, read_envelope
 
 SCREENING_LINE = {
     "es": {
@@ -28,6 +32,21 @@ SCREENING_LINE = {
             "- Screening: limited (light activity only; refer to a professional before "
             "raising intensity)"
         ),
+    },
+}
+
+TREND_LINE = {
+    "es": {
+        "insufficient_data": "- Tendencia de peso (opt-in): datos insuficientes",
+        "stable": "- Tendencia de peso (opt-in): promedio semanal estable",
+        "down": "- Tendencia de peso (opt-in): promedio semanal a la baja",
+        "up": "- Tendencia de peso (opt-in): promedio semanal al alza",
+    },
+    "en": {
+        "insufficient_data": "- Weight trend (opt-in): insufficient data",
+        "stable": "- Weight trend (opt-in): weekly average stable",
+        "down": "- Weight trend (opt-in): weekly average easing down",
+        "up": "- Weight trend (opt-in): weekly average trending up",
     },
 }
 
@@ -75,7 +94,6 @@ async def build_grounding_context(session: AsyncSession, user_id: UUID, locale: 
         )
     ).all()
 
-    # Status only: never the answers, flagged question ids or clearance kind (NFR-03).
     screening = await get_current_screening(session, user_id)
     screening_status = (
         effective_screening_status(screening.status.value, screening.clearance_confirmed_at)
@@ -83,6 +101,9 @@ async def build_grounding_context(session: AsyncSession, user_id: UUID, locale: 
         else None
     )
     limited = screening_status != "cleared"
+    obstetric_flag = False
+    if screening is not None:
+        obstetric_flag = bool(read_envelope(screening).get("obstetric"))
 
     lang = "en" if locale.startswith("en") else "es"
     lines: list[str] = []
@@ -143,5 +164,30 @@ async def build_grounding_context(session: AsyncSession, user_id: UUID, locale: 
         if sleep_week:
             avg = sum(float(s.hours) for s in sleep_week) / len(sleep_week)
             lines.append(f"- 7d sleep average: {avg:.1f}h")
+
+    if profile and profile.weight_kg is not None and profile.height_cm is not None:
+        anchors = compute_anchors(
+            {
+                "goal": profile.goal.value,
+                "weight_kg": float(profile.weight_kg),
+                "height_cm": int(profile.height_cm),
+            },
+            screening_status or "cleared",
+            obstetric_flag,
+        )
+        if lang == "es":
+            lines.append(
+                f"- Anclas de comida: fase {anchors['phase_key']}; "
+                f"proteína ~{anchors['protein']['display_grams_per_meal']} g/comida"
+            )
+        else:
+            lines.append(
+                f"- Food anchors: phase {anchors['phase_key']}; "
+                f"protein ~{anchors['protein']['display_grams_per_meal']} g/meal"
+            )
+
+        if profile.weight_tracking_enabled and profile.weight_tracking_locked_at is None:
+            trend = await summarize_weight_trend(session, user_id, today=today)
+            lines.append(TREND_LINE[lang][trend])
 
     return "\n".join(lines)

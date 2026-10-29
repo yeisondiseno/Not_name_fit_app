@@ -1,4 +1,17 @@
-# Backend Security Audit Report — Slice B
+# Backend Security Audit Report — Slice D + E (latest delta)
+
+**Canonical write-up:** [`planing/security-review-backend-slice-d-e.md`](../../planing/security-review-backend-slice-d-e.md)
+
+**Date:** 2026-10-29  
+**Scope:** Agent 13 migrations `0005_slice_d_food`, `0006_slice_e_proposals` + Agent 14 body-weight sync, guardrail encrypt, anchors, proposals API, export  
+**Method:** Static review (no staging DAST)  
+**Gate:** **SHIP-WITH-MEDIUM** — 0 Critical, **0 High** open
+
+Prior slices: [`planing/security-review-backend-slice-c.md`](../../planing/security-review-backend-slice-c.md), [`planing/security-review-backend-slice-b.md`](../../planing/security-review-backend-slice-b.md), [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md).
+
+---
+
+# Backend Security Audit Report — Slice B (archive)
 
 **Canonical write-up:** [`planing/security-review-backend-slice-b.md`](../../planing/security-review-backend-slice-b.md)
 

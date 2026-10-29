@@ -90,5 +90,6 @@
   "pillarTrainingEmpty": "Log sessions to see load trend.",
   "pillarFood": "Food on plan {{days}} days this week",
   "weightTrendTitle": "Weight trend",
-  "weightTrendEmpty": "Log your weight 3 times a week to see your trend."
+  "weightTrendEmpty": "Log your weight 3 times a week to see your trend.",
+  "weightTrendReady": "Weekly change {{change}}%. Target band {{min}}% to {{max}}%.",
 }

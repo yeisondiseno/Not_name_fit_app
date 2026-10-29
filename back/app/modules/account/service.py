@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
     BiologicalSex,
+    BodyWeightLog,
     CoachMessage,
     Consent,
     DailyCheckin,
@@ -20,6 +21,7 @@ from app.db.models import (
     NotificationPreferences,
     NutritionCheckin,
     PainArea,
+    PlanProposal,
     PlanSession,
     RecoveryScore,
     RecurringActivity,
@@ -33,7 +35,7 @@ from app.db.models import (
 from app.modules.onboarding.domain.state import effective_screening_status
 from app.modules.pain.sync import decrypt_area
 from app.modules.plan.service import supersede_active_plans
-from app.shared.crypto import decrypt_json, health_screening_aad
+from app.shared.crypto import decrypt_json, health_screening_aad, user_profile_guardrail_aad
 
 EXPORT_FORMAT_VERSION = 1
 SUPERSEDED_SCREENING_RETENTION = timedelta(days=365)
@@ -162,15 +164,30 @@ async def build_export(
     plan_sessions = await rows(PlanSession)
     exercise_logs = await rows(ExerciseLog)
     pain = await rows(PainArea)
+    body_weights = await rows(BodyWeightLog)
+    proposals = sorted(await rows(PlanProposal), key=lambda r: r.created_at)
     coach = sorted(await rows(CoachMessage), key=lambda r: r.created_at)
     prefs = await session.get(NotificationPreferences, uid)
+    profile_row = await session.get(UserProfile, uid)
     plan_id_to_client = {p.id: p.client_id for p in plans}
+
+    profile_export = dict(profile_v2)
+    if profile_row is not None:
+        profile_export["weight_tracking_locked_at"] = _iso(profile_row.weight_tracking_locked_at)
+        if profile_row.guardrail_reason_ciphertext and profile_row.guardrail_reason_encryption_key_id:
+            profile_export["guardrail_reason"] = decrypt_json(
+                profile_row.guardrail_reason_ciphertext,
+                profile_row.guardrail_reason_encryption_key_id,
+                aad=user_profile_guardrail_aad(uid),
+            )
+        else:
+            profile_export["guardrail_reason"] = None
 
     return {
         "generated_at": datetime.now(UTC).isoformat(),
         "format_version": EXPORT_FORMAT_VERSION,
         "account": {"identifier": user.identifier, "created_at": _iso(user.created_at)},
-        "profile": profile_v2,
+        "profile": profile_export,
         "consents": [
             {
                 "type": c.type.value,
@@ -289,6 +306,33 @@ async def build_export(
                 "deleted_at": _iso(n.deleted_at),
             }
             for n in nutrition
+        ],
+        "body_weight_logs": [
+            {
+                "client_id": str(b.client_id),
+                "measured_on": b.measured_on.isoformat(),
+                "weight_kg": float(b.weight_kg),
+                "deleted_at": _iso(b.deleted_at),
+            }
+            for b in body_weights
+        ],
+        "plan_proposals": [
+            {
+                "id": str(item.id),
+                "plan_id": str(item.plan_id),
+                "base_plan_version": item.base_plan_version,
+                "diff": item.diff,
+                "reason_key": item.reason_key,
+                "reason_params": item.reason_params,
+                "status": item.status.value,
+                "validator_version": item.validator_version,
+                "created_at": _iso(item.created_at),
+                "decided_at": _iso(item.decided_at),
+                "decision_client_id": (
+                    str(item.decision_client_id) if item.decision_client_id else None
+                ),
+            }
+            for item in proposals
         ],
         "recovery_scores": [
             {

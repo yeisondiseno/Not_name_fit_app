@@ -1,0 +1,44 @@
+{
+  "name": "recomposition_cleared_bmi_normal",
+  "description": "Cleared user, recomposition stable weight-rate band",
+  "ruleset_version": "anchors.v1",
+  "inputs": {
+    "profile": {
+      "goal": "recomposition",
+      "weight_kg": 75,
+      "height_cm": 175
+    },
+    "effective_screening_status": "cleared",
+    "obstetric_flag": false
+  },
+  "expected": {
+    "effective_goal": "recomposition",
+    "phase_key": "nutrition.phase.recomposition",
+    "protein": {
+      "grams_per_meal_min": 30,
+      "grams_per_meal_max": 41,
+      "display_grams_per_meal": 36,
+      "meals_per_day_min": 3,
+      "meals_per_day_max": 4,
+      "every_meal": false
+    },
+    "weight_rate": {
+      "enabled": true,
+      "kind": "stable_band",
+      "pct_min": -0.25,
+      "pct_max": 0.25
+    },
+    "anchor_copy_keys": [
+      "nutrition.anchor.proteinMealsStandard",
+      "nutrition.anchor.weeklyWeightRate",
+      "nutrition.anchor.recompProgressSignals"
+    ],
+    "guardrails": {
+      "screening_limited": false,
+      "obstetric": false,
+      "weight_rate_hidden": false,
+      "weight_tracking_allowed": true,
+      "referral_copy_key": null
+    }
+  }
+}

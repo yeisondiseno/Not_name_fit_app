@@ -10,17 +10,21 @@ import { BandPill } from "@/ui/BandPill";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { ListRow } from "@/ui/ListRow";
+import { ProposalCard } from "@/training/ProposalCard";
 import { Text } from "@/ui/Text";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
 import { AppIcons } from "@/ui/icons";
 
 // Hooks
+import { usePendingProposal } from "@/hooks/usePendingProposal";
 import { exercisesOf, useTrainingHome } from "@/hooks/useTrainingHome";
 import { useLogAction } from "@/hooks/useLogAction";
 
 // Utils
+import { useFlag } from "@/flags/useFlag";
 import { adjustSession } from "@/plan/adjustSession";
+import { submitProposalDecision } from "@/plan/proposalService";
 import { getActivePainAreaIds } from "@/pain/painStore";
 import { nextFreeDay } from "@/plan/persist";
 import { EFFORT_RPE, logPlanSession } from "@/plan/sessionLog";
@@ -38,6 +42,23 @@ export const TrainingHomeScreen = () => {
   const [painAreas, setPainAreas] = useState<string[]>([]);
   const home = useTrainingHome(locale, tick);
   const { run, loading } = useLogAction();
+  const coachProposals = useFlag("slice_e_coach_proposals");
+  const { proposal, reload: reloadProposal } = usePendingProposal(home.userId, tick);
+  const [decisionBusy, setDecisionBusy] = useState(false);
+
+  const handleProposalDecision = async (decision: "accept" | "dismiss"): Promise<void> => {
+    if (!home.userId || !proposal) {
+      return;
+    }
+    setDecisionBusy(true);
+    try {
+      await submitProposalDecision(home.userId, proposal.id, decision);
+      await reloadProposal();
+      setTick((value) => value + 1);
+    } finally {
+      setDecisionBusy(false);
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -230,6 +251,15 @@ export const TrainingHomeScreen = () => {
           </Card>
         ))}
 
+        {coachProposals && proposal ? (
+          <ProposalCard
+            proposal={proposal}
+            busy={decisionBusy}
+            onAccept={() => void handleProposalDecision("accept")}
+            onDismiss={() => void handleProposalDecision("dismiss")}
+          />
+        ) : null}
+
         <Card>
           <ListRow
             icon={AppIcons.calendar}
@@ -257,8 +287,10 @@ export const TrainingHomeScreen = () => {
           <ListRow
             icon={AppIcons.coach}
             title={t("proposalsTitle")}
-            supporting={t("proposalsSoon")}
-            disabled
+            supporting={
+              coachProposals && proposal ? t("proposalPendingHint") : t("proposalsEmpty")
+            }
+            disabled={!coachProposals || !proposal}
             onPress={() => undefined}
             divider
             testID="training-proposals"

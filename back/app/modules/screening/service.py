@@ -132,6 +132,10 @@ async def submit_screening(
         profile.updated_at = now
     elif outcome.status == "limited":
         await supersede_active_plans(session, user_id, now)
+    if outcome.requires_obstetric_clearance:
+        from app.modules.nutrition.guardrails import apply_obstetric_weight_lock
+
+        await apply_obstetric_weight_lock(session, profile, now=now)
     await session.commit()
     return SubmitResult(status=outcome.status, created=True)
 
