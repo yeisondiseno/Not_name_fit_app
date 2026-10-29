@@ -2,34 +2,38 @@
 import { apiRequest } from "@/api/client";
 import { saveTokens } from "@/api/tokenStore";
 
-export const register = async (identifier: string): Promise<{ user_id: string; dev_code?: string }> =>
-  apiRequest("/auth/register", {
+// Types
+import type { AccountState } from "@/domain/types";
+
+export type StartResponse = {
+  status: "code_sent";
+  dev_code?: string;
+};
+
+export type VerifyResponse = {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  token_type: string;
+  account_state: AccountState;
+  onboarding_step: number;
+};
+
+export const start = async (identifier: string): Promise<StartResponse> =>
+  apiRequest("/auth/start", {
     method: "POST",
     auth: false,
     body: JSON.stringify({ identifier }),
   });
 
-export const login = async (identifier: string): Promise<{ user_id: string; dev_code?: string }> =>
-  apiRequest("/auth/login", {
+export const verify = async (identifier: string, code: string): Promise<VerifyResponse> => {
+  const data = await apiRequest<VerifyResponse>("/auth/verify", {
     method: "POST",
     auth: false,
-    body: JSON.stringify({ identifier }),
-  });
-
-export const verify = async (
-  identifier: string,
-  code: string,
-  purpose: "register" | "login" = "register",
-): Promise<void> => {
-  const data = await apiRequest<{
-    access_token: string;
-    refresh_token: string;
-  }>("/auth/verify", {
-    method: "POST",
-    auth: false,
-    body: JSON.stringify({ identifier, code, purpose }),
+    body: JSON.stringify({ identifier, code }),
   });
   await saveTokens(data.access_token, data.refresh_token);
+  return data;
 };
 
 export const logoutRemote = async (): Promise<void> => {

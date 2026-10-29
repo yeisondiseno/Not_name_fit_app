@@ -1,0 +1,29 @@
+{
+  "name": "invalid_pain_area_load",
+  "description": "Active lower_back pain conflicts with barbell squat in plan",
+  "inputs": {
+    "goal": "health",
+    "training_status": "novice",
+    "days_per_week": 3,
+    "session_minutes": 60,
+    "equipment": "full_gym",
+    "training_weekdays": [1, 3, 5],
+    "recurring_activities": [],
+    "effective_screening_status": "cleared"
+  },
+  "pain_areas": ["lower_back"],
+  "document": {
+    "schema_version": "diff.schema.v1",
+    "ops": [
+      {
+        "op": "deload_week",
+        "volume_factor": 0.6,
+        "rir_min": 3
+      }
+    ]
+  },
+  "expected": {
+    "valid": false,
+    "code": "pain_area_conflict"
+  }
+}

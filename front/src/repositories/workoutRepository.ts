@@ -5,7 +5,12 @@ import * as Crypto from "expo-crypto";
 import { getDatabase, isoNow, randomId } from "@/db/database";
 
 // Types
-import type { WorkoutLog, WorkoutType } from "@/domain/types";
+import type {
+  SessionOutcome,
+  WorkoutLog,
+  WorkoutSource,
+  WorkoutType,
+} from "@/domain/types";
 
 type WorkoutRow = {
   id: string;
@@ -15,6 +20,10 @@ type WorkoutRow = {
   type: WorkoutType;
   duration_min: number;
   rpe: number;
+  plan_session_client_id: string | null;
+  outcome: SessionOutcome | null;
+  band_applied: "green" | "yellow" | "red" | null;
+  source: WorkoutSource;
   updated_at: string;
   deleted_at: string | null;
 };
@@ -27,10 +36,100 @@ const mapRow = (row: WorkoutRow): WorkoutLog => ({
   type: row.type,
   durationMin: row.duration_min,
   rpe: row.rpe,
+  planSessionClientId: row.plan_session_client_id ?? null,
+  outcome: row.outcome ?? null,
+  bandApplied: row.band_applied ?? null,
+  source: row.source ?? "free",
   updatedAt: row.updated_at,
   deletedAt: row.deleted_at,
 });
 
+export type WorkoutWrite = {
+  date: string;
+  type: WorkoutType;
+  durationMin: number;
+  rpe: number;
+  planSessionClientId?: string | null;
+  outcome?: SessionOutcome | null;
+  bandApplied?: "green" | "yellow" | "red" | null;
+  source?: WorkoutSource;
+  clientId?: string;
+};
+
+const insertColumns = `id, user_id, client_id, date, type, duration_min, rpe,
+    plan_session_client_id, outcome, band_applied, source, updated_at, deleted_at`;
+
+export const insertWorkoutLog = async (userId: string, write: WorkoutWrite): Promise<WorkoutLog> => {
+  const db = await getDatabase();
+  const now = isoNow();
+  const id = randomId();
+  const clientId = write.clientId ?? Crypto.randomUUID();
+  await db.runAsync(
+    `INSERT INTO workout_logs (${insertColumns})
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL);`,
+    [
+      id,
+      userId,
+      clientId,
+      write.date,
+      write.type,
+      write.durationMin,
+      write.rpe,
+      write.planSessionClientId ?? null,
+      write.outcome ?? null,
+      write.bandApplied ?? null,
+      write.source ?? "free",
+      now,
+    ],
+  );
+  const row = await db.getFirstAsync<WorkoutRow>("SELECT * FROM workout_logs WHERE id = ?;", [id]);
+  if (!row) {
+    throw new Error("Workout log not found after insert");
+  }
+  return mapRow(row);
+};
+
+export const upsertWorkoutLogByClientId = async (
+  userId: string,
+  clientId: string,
+  write: WorkoutWrite,
+): Promise<WorkoutLog> => {
+  const db = await getDatabase();
+  const existing = await db.getFirstAsync<WorkoutRow>(
+    "SELECT * FROM workout_logs WHERE user_id = ? AND client_id = ?;",
+    [userId, clientId],
+  );
+  const now = isoNow();
+  if (existing) {
+    await db.runAsync(
+      `UPDATE workout_logs SET date = ?, type = ?, duration_min = ?, rpe = ?,
+        plan_session_client_id = ?, outcome = ?, band_applied = ?, source = ?,
+        updated_at = ?, deleted_at = NULL WHERE id = ?;`,
+      [
+        write.date,
+        write.type,
+        write.durationMin,
+        write.rpe,
+        write.planSessionClientId ?? existing.plan_session_client_id,
+        write.outcome ?? existing.outcome,
+        write.bandApplied ?? existing.band_applied,
+        write.source ?? existing.source,
+        now,
+        existing.id,
+      ],
+    );
+    const row = await db.getFirstAsync<WorkoutRow>("SELECT * FROM workout_logs WHERE id = ?;", [
+      existing.id,
+    ]);
+    if (!row) {
+      throw new Error("Workout log not found after update");
+    }
+    return mapRow(row);
+  }
+  return insertWorkoutLog(userId, { ...write, clientId });
+};
+
+/** Free-log upsert used by the ungated Exercise screen. Does not clobber plan logs. */
 export const upsertWorkoutLog = async (
   userId: string,
   date: string,
@@ -40,38 +139,29 @@ export const upsertWorkoutLog = async (
 ): Promise<WorkoutLog> => {
   const db = await getDatabase();
   const existing = await db.getFirstAsync<WorkoutRow>(
-    "SELECT * FROM workout_logs WHERE user_id = ? AND date = ? AND deleted_at IS NULL;",
+    `SELECT * FROM workout_logs
+     WHERE user_id = ? AND date = ? AND source = 'free' AND deleted_at IS NULL
+     ORDER BY updated_at DESC LIMIT 1;`,
     [userId, date],
   );
-  const now = isoNow();
-  const id = existing?.id ?? randomId();
-  const clientId = existing?.client_id ?? Crypto.randomUUID();
-
   if (existing) {
-    await db.runAsync(
-      "UPDATE workout_logs SET type = ?, duration_min = ?, rpe = ?, updated_at = ? WHERE id = ?;",
-      [type, durationMin, rpe, now, id],
-    );
-  } else {
-    await db.runAsync(
-      `INSERT INTO workout_logs (id, user_id, client_id, date, type, duration_min, rpe, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL);`,
-      [id, userId, clientId, date, type, durationMin, rpe, now],
-    );
+    return upsertWorkoutLogByClientId(userId, existing.client_id, {
+      date,
+      type,
+      durationMin,
+      rpe,
+      source: "free",
+    });
   }
-
-  const row = await db.getFirstAsync<WorkoutRow>("SELECT * FROM workout_logs WHERE id = ?;", [id]);
-  if (!row) {
-    throw new Error("Workout log not found after upsert");
-  }
-  return mapRow(row);
+  return insertWorkoutLog(userId, { date, type, durationMin, rpe, source: "free" });
 };
 
 export const deleteWorkoutLog = async (userId: string, date: string): Promise<void> => {
   const db = await getDatabase();
   const now = isoNow();
   await db.runAsync(
-    "UPDATE workout_logs SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND date = ? AND deleted_at IS NULL;",
+    `UPDATE workout_logs SET deleted_at = ?, updated_at = ?
+     WHERE user_id = ? AND date = ? AND source = 'free' AND deleted_at IS NULL;`,
     [now, now, userId, date],
   );
 };
@@ -79,10 +169,49 @@ export const deleteWorkoutLog = async (userId: string, date: string): Promise<vo
 export const getWorkoutLog = async (userId: string, date: string): Promise<WorkoutLog | null> => {
   const db = await getDatabase();
   const row = await db.getFirstAsync<WorkoutRow>(
-    "SELECT * FROM workout_logs WHERE user_id = ? AND date = ? AND deleted_at IS NULL;",
+    `SELECT * FROM workout_logs
+     WHERE user_id = ? AND date = ? AND deleted_at IS NULL
+     ORDER BY updated_at DESC LIMIT 1;`,
     [userId, date],
   );
   return row ? mapRow(row) : null;
+};
+
+export const getWorkoutLogByClientId = async (
+  userId: string,
+  clientId: string,
+): Promise<WorkoutLog | null> => {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<WorkoutRow>(
+    "SELECT * FROM workout_logs WHERE user_id = ? AND client_id = ? AND deleted_at IS NULL;",
+    [userId, clientId],
+  );
+  return row ? mapRow(row) : null;
+};
+
+export const getWorkoutLogForPlanSession = async (
+  userId: string,
+  planSessionClientId: string,
+): Promise<WorkoutLog | null> => {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<WorkoutRow>(
+    `SELECT * FROM workout_logs
+     WHERE user_id = ? AND plan_session_client_id = ? AND deleted_at IS NULL
+     ORDER BY updated_at DESC LIMIT 1;`,
+    [userId, planSessionClientId],
+  );
+  return row ? mapRow(row) : null;
+};
+
+export const getWorkoutLogsForDate = async (userId: string, date: string): Promise<WorkoutLog[]> => {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<WorkoutRow>(
+    `SELECT * FROM workout_logs
+     WHERE user_id = ? AND date = ? AND deleted_at IS NULL
+     ORDER BY updated_at DESC;`,
+    [userId, date],
+  );
+  return rows.map(mapRow);
 };
 
 export const getWorkoutLogsRange = async (
@@ -94,8 +223,17 @@ export const getWorkoutLogsRange = async (
   const rows = await db.getAllAsync<WorkoutRow>(
     `SELECT * FROM workout_logs
      WHERE user_id = ? AND date >= ? AND date <= ? AND deleted_at IS NULL
-     ORDER BY date DESC;`,
+     ORDER BY date DESC, updated_at DESC;`,
     [userId, from, to],
+  );
+  return rows.map(mapRow);
+};
+
+export const getAllWorkoutLogs = async (userId: string): Promise<WorkoutLog[]> => {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<WorkoutRow>(
+    "SELECT * FROM workout_logs WHERE user_id = ? ORDER BY date DESC;",
+    [userId],
   );
   return rows.map(mapRow);
 };

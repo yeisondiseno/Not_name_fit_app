@@ -17,6 +17,7 @@ type SliderProps = {
   value: number | null;
   min: number;
   max: number;
+  step?: number;
   onChange: (value: number) => void;
   /** Meaning of the lowest step, e.g. "Agotado". */
   minLabel?: string;
@@ -32,11 +33,14 @@ const chunk = (items: number[], size: number): number[][] =>
     items.slice(index * size, index * size + size),
   );
 
+const roundStep = (value: number): number => Number(value.toFixed(4));
+
 export const Slider = ({
   label,
   value,
   min,
   max,
+  step = 1,
   onChange,
   minLabel,
   maxLabel,
@@ -45,7 +49,8 @@ export const Slider = ({
 }: SliderProps) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const steps = Array.from({ length: max - min + 1 }, (_, index) => min + index);
+  const count = Math.round((max - min) / step) + 1;
+  const steps = Array.from({ length: count }, (_, index) => roundStep(min + index * step));
   const perRow = steps.length > MAX_STEPS_PER_ROW ? Math.ceil(steps.length / 2) : steps.length;
   const rows = chunk(steps, perRow);
   const hasAnchors = Boolean(minLabel ?? maxLabel);
@@ -62,7 +67,7 @@ export const Slider = ({
         {rows.map((row) => (
           <View key={row[0]} style={styles.row}>
             {row.map((step) => {
-              const selected = step === value;
+              const selected = value !== null && roundStep(step) === roundStep(value);
               return (
                 <Pressable
                   key={step}
@@ -76,6 +81,7 @@ export const Slider = ({
                 >
                   <Text
                     variant="labelLg"
+                    accessible={false}
                     style={selected ? styles.stepTextSelected : styles.stepText}
                   >
                     {step}
@@ -122,7 +128,8 @@ const makeStyles = (theme: Theme) =>
     },
     stepSelected: {
       backgroundColor: theme.colors.primary,
-      borderColor: theme.colors.primary,
+      borderColor: theme.colors.primaryOnSurface,
+      borderWidth: 2,
     },
     stepText: { color: theme.colors.foregroundMuted },
     stepTextSelected: { color: theme.colors.onPrimary },

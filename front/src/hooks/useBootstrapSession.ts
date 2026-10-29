@@ -2,8 +2,11 @@
 import { useEffect, useState } from "react";
 
 // Utils
+import { getAccessToken } from "@/api/tokenStore";
 import { getActiveUser } from "@/repositories/userRepository";
 import { useSessionStore } from "@/stores/appStores";
+import { hydrateFlagsFromCache, refreshFlags } from "@/flags/flags";
+import { reconcileOnboarding } from "@/onboarding/reconcile";
 
 export const useBootstrapSession = (): { ready: boolean } => {
   const [ready, setReady] = useState(false);
@@ -13,6 +16,7 @@ export const useBootstrapSession = (): { ready: boolean } => {
     let mounted = true;
 
     void (async () => {
+      await hydrateFlagsFromCache();
       const user = await getActiveUser();
       if (!mounted) {
         return;
@@ -24,9 +28,18 @@ export const useBootstrapSession = (): { ready: boolean } => {
           identifier: user.identifier,
           onboardingComplete: user.onboardingComplete,
           consentGranted: Boolean(user.consentGrantedAt),
+          accountState: user.accountState,
+          onboardingStep: user.onboardingStep,
+          onboardingVariant: user.onboardingVariant,
+          analyticsId: user.analyticsId,
         });
       }
       setReady(true);
+      const token = await getAccessToken();
+      if (token) {
+        await refreshFlags().catch(() => undefined);
+        await reconcileOnboarding().catch(() => undefined);
+      }
     })();
 
     return () => {

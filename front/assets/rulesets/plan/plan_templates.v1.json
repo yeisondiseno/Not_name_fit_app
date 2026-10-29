@@ -1,0 +1,698 @@
+{
+  "version": "plan_templates.v1",
+  "generator_version": "1.0.0",
+  "mesocycle_weeks_by_status": {
+    "novice": 4,
+    "intermediate": 6,
+    "advanced": 8
+  },
+  "default_weekdays_by_days": {
+    "2": [1, 4],
+    "3": [1, 3, 5],
+    "4": [1, 2, 4, 5],
+    "5": [1, 2, 4, 5, 7],
+    "6": [1, 2, 3, 4, 5, 6]
+  },
+  "split_by_days": {
+    "2": {
+      "plan_name_key": "plan.name.fullBody",
+      "why_key": "plan.why.twicePerMuscle",
+      "sessions": [
+        { "session_name_key": "plan.session.fullBodyA" },
+        { "session_name_key": "plan.session.fullBodyB" }
+      ]
+    },
+    "3": {
+      "plan_name_key": "plan.name.fullBody",
+      "why_key": "plan.why.twicePerMuscle",
+      "sessions": [
+        { "session_name_key": "plan.session.fullBodyA" },
+        { "session_name_key": "plan.session.fullBodyB" },
+        { "session_name_key": "plan.session.fullBodyC" }
+      ]
+    },
+    "4": {
+      "plan_name_key": "plan.name.upperLower",
+      "why_key": "plan.why.twicePerMuscle",
+      "sessions": [
+        { "session_name_key": "plan.session.upperA" },
+        { "session_name_key": "plan.session.lowerA" },
+        { "session_name_key": "plan.session.upperB" },
+        { "session_name_key": "plan.session.lowerB" }
+      ]
+    },
+    "5": {
+      "plan_name_key": "plan.name.upperLowerPpl",
+      "why_key": "plan.why.twicePerMuscle",
+      "sessions": [
+        { "session_name_key": "plan.session.upperA" },
+        { "session_name_key": "plan.session.lowerA" },
+        { "session_name_key": "plan.session.push" },
+        { "session_name_key": "plan.session.pull" },
+        { "session_name_key": "plan.session.legs" }
+      ]
+    },
+    "6": {
+      "plan_name_key": "plan.name.ppl",
+      "why_key": "plan.why.twicePerMuscle",
+      "sessions": [
+        { "session_name_key": "plan.session.push" },
+        { "session_name_key": "plan.session.pull" },
+        { "session_name_key": "plan.session.legs" },
+        { "session_name_key": "plan.session.push" },
+        { "session_name_key": "plan.session.pull" },
+        { "session_name_key": "plan.session.legs" }
+      ]
+    }
+  },
+  "phase_by_goal": {
+    "build_muscle": "plan.phase.hypertrophy",
+    "recomposition": "plan.phase.recomp",
+    "fat_loss": "plan.phase.fatLoss",
+    "health": "plan.phase.health",
+    "performance": "plan.phase.performance"
+  },
+  "light_activity": {
+    "plan_name_key": "plan.name.light",
+    "why_key": "plan.why.light",
+    "session_name_key": "plan.session.walkMobility",
+    "minutes": 30
+  },
+  "generator_rules": {
+    "slot_fill": "catalog_order_first_unused_in_week",
+    "equipment_match": "includes",
+    "minutes_budget_drop": "from_end",
+    "prefer_muscles": "intersection_with_muscles_primary",
+    "compound_movements": ["squat", "hinge", "h_push", "h_pull", "v_push", "v_pull"],
+    "isolation_movements": ["isolation", "carry_core"],
+    "optional_slot_if_no_match": "skip",
+    "required_slot_if_no_unused": "reuse_first_match",
+    "rir_target_output": "range_high",
+    "deload_sets": "max_1_round_nearest",
+    "limited_screening": "light_activity_only"
+  },
+  "exercise_catalog": [
+    {
+      "id": "barbell_back_squat",
+      "name_key": "plan.exercise.barbellBackSquat",
+      "equipment": ["full_gym"],
+      "muscles_primary": ["quads"],
+      "muscles_secondary": ["glutes", "adductors", "lower_back"],
+      "movement": "squat",
+      "loads_area": ["knee", "hip", "lower_back"],
+      "substitutions": ["goblet_squat", "leg_press", "lunge", "bodyweight_squat"]
+    },
+    {
+      "id": "goblet_squat",
+      "name_key": "plan.exercise.gobletSquat",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["quads"],
+      "muscles_secondary": ["glutes", "adductors"],
+      "movement": "squat",
+      "loads_area": ["knee", "hip"],
+      "substitutions": ["bodyweight_squat", "lunge", "leg_press"]
+    },
+    {
+      "id": "bodyweight_squat",
+      "name_key": "plan.exercise.bodyweightSquat",
+      "equipment": ["bodyweight"],
+      "muscles_primary": ["quads"],
+      "muscles_secondary": ["glutes"],
+      "movement": "squat",
+      "loads_area": ["knee", "hip"],
+      "substitutions": ["lunge", "goblet_squat"]
+    },
+    {
+      "id": "lunge",
+      "name_key": "plan.exercise.lunge",
+      "equipment": ["full_gym", "home_dumbbells", "bodyweight"],
+      "muscles_primary": ["quads", "glutes"],
+      "muscles_secondary": ["adductors"],
+      "movement": "squat",
+      "loads_area": ["knee", "hip"],
+      "substitutions": ["goblet_squat", "bodyweight_squat", "leg_press"]
+    },
+    {
+      "id": "leg_press",
+      "name_key": "plan.exercise.legPress",
+      "equipment": ["full_gym"],
+      "muscles_primary": ["quads"],
+      "muscles_secondary": ["glutes", "adductors"],
+      "movement": "squat",
+      "loads_area": ["knee", "hip"],
+      "substitutions": ["goblet_squat", "barbell_back_squat", "lunge"]
+    },
+    {
+      "id": "romanian_deadlift",
+      "name_key": "plan.exercise.romanianDeadlift",
+      "equipment": ["full_gym"],
+      "muscles_primary": ["hamstrings", "glutes"],
+      "muscles_secondary": ["lower_back"],
+      "movement": "hinge",
+      "loads_area": ["hip", "lower_back"],
+      "substitutions": ["dumbbell_rdl", "hip_thrust", "glute_bridge"]
+    },
+    {
+      "id": "dumbbell_rdl",
+      "name_key": "plan.exercise.dumbbellRdl",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["hamstrings", "glutes"],
+      "muscles_secondary": ["lower_back"],
+      "movement": "hinge",
+      "loads_area": ["hip", "lower_back"],
+      "substitutions": ["glute_bridge", "hip_thrust", "romanian_deadlift"]
+    },
+    {
+      "id": "hip_thrust",
+      "name_key": "plan.exercise.hipThrust",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["glutes"],
+      "muscles_secondary": ["hamstrings"],
+      "movement": "hinge",
+      "loads_area": ["hip", "lower_back"],
+      "substitutions": ["glute_bridge", "dumbbell_rdl"]
+    },
+    {
+      "id": "glute_bridge",
+      "name_key": "plan.exercise.gluteBridge",
+      "equipment": ["full_gym", "home_dumbbells", "bodyweight"],
+      "muscles_primary": ["glutes"],
+      "muscles_secondary": ["hamstrings"],
+      "movement": "hinge",
+      "loads_area": ["hip"],
+      "substitutions": ["hip_thrust", "dumbbell_rdl"]
+    },
+    {
+      "id": "barbell_bench_press",
+      "name_key": "plan.exercise.barbellBenchPress",
+      "equipment": ["full_gym"],
+      "muscles_primary": ["chest"],
+      "muscles_secondary": ["triceps", "delts_front"],
+      "movement": "h_push",
+      "loads_area": ["shoulder", "elbow_wrist"],
+      "substitutions": ["dumbbell_bench_press", "push_up", "dip"]
+    },
+    {
+      "id": "dumbbell_bench_press",
+      "name_key": "plan.exercise.dumbbellBenchPress",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["chest"],
+      "muscles_secondary": ["triceps", "delts_front"],
+      "movement": "h_push",
+      "loads_area": ["shoulder", "elbow_wrist"],
+      "substitutions": ["push_up", "barbell_bench_press", "dip"]
+    },
+    {
+      "id": "push_up",
+      "name_key": "plan.exercise.pushUp",
+      "equipment": ["full_gym", "home_dumbbells", "bodyweight"],
+      "muscles_primary": ["chest"],
+      "muscles_secondary": ["triceps", "delts_front"],
+      "movement": "h_push",
+      "loads_area": ["shoulder", "elbow_wrist"],
+      "substitutions": ["dumbbell_bench_press", "dip"]
+    },
+    {
+      "id": "dip",
+      "name_key": "plan.exercise.dip",
+      "equipment": ["full_gym", "bodyweight"],
+      "muscles_primary": ["chest", "triceps"],
+      "muscles_secondary": ["delts_front"],
+      "movement": "h_push",
+      "loads_area": ["shoulder", "elbow_wrist"],
+      "substitutions": ["push_up", "dumbbell_bench_press"]
+    },
+    {
+      "id": "seated_row",
+      "name_key": "plan.exercise.seatedRow",
+      "equipment": ["full_gym"],
+      "muscles_primary": ["back_upper", "back_lats"],
+      "muscles_secondary": ["biceps", "delts_rear"],
+      "movement": "h_pull",
+      "loads_area": ["shoulder", "elbow_wrist", "lower_back"],
+      "substitutions": ["dumbbell_row", "inverted_row"]
+    },
+    {
+      "id": "dumbbell_row",
+      "name_key": "plan.exercise.dumbbellRow",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["back_lats", "back_upper"],
+      "muscles_secondary": ["biceps", "delts_rear"],
+      "movement": "h_pull",
+      "loads_area": ["shoulder", "elbow_wrist", "lower_back"],
+      "substitutions": ["inverted_row", "seated_row"]
+    },
+    {
+      "id": "inverted_row",
+      "name_key": "plan.exercise.invertedRow",
+      "equipment": ["full_gym", "bodyweight"],
+      "muscles_primary": ["back_upper", "back_lats"],
+      "muscles_secondary": ["biceps", "delts_rear"],
+      "movement": "h_pull",
+      "loads_area": ["shoulder", "elbow_wrist"],
+      "substitutions": ["dumbbell_row", "seated_row"]
+    },
+    {
+      "id": "lat_pulldown",
+      "name_key": "plan.exercise.latPulldown",
+      "equipment": ["full_gym"],
+      "muscles_primary": ["back_lats"],
+      "muscles_secondary": ["biceps", "delts_rear"],
+      "movement": "v_pull",
+      "loads_area": ["shoulder", "elbow_wrist"],
+      "substitutions": ["pull_up", "dumbbell_pullover"]
+    },
+    {
+      "id": "pull_up",
+      "name_key": "plan.exercise.pullUp",
+      "equipment": ["full_gym", "bodyweight"],
+      "muscles_primary": ["back_lats"],
+      "muscles_secondary": ["biceps", "delts_rear"],
+      "movement": "v_pull",
+      "loads_area": ["shoulder", "elbow_wrist"],
+      "substitutions": ["lat_pulldown", "inverted_row", "dumbbell_pullover"]
+    },
+    {
+      "id": "dumbbell_pullover",
+      "name_key": "plan.exercise.dumbbellPullover",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["back_lats"],
+      "muscles_secondary": ["chest"],
+      "movement": "v_pull",
+      "loads_area": ["shoulder"],
+      "substitutions": ["lat_pulldown", "dumbbell_row"]
+    },
+    {
+      "id": "military_press",
+      "name_key": "plan.exercise.militaryPress",
+      "equipment": ["full_gym"],
+      "muscles_primary": ["delts_front"],
+      "muscles_secondary": ["triceps", "delts_side"],
+      "movement": "v_push",
+      "loads_area": ["shoulder", "elbow_wrist", "lower_back"],
+      "substitutions": ["dumbbell_shoulder_press", "pike_push_up"]
+    },
+    {
+      "id": "dumbbell_shoulder_press",
+      "name_key": "plan.exercise.dumbbellShoulderPress",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["delts_front"],
+      "muscles_secondary": ["triceps", "delts_side"],
+      "movement": "v_push",
+      "loads_area": ["shoulder", "elbow_wrist"],
+      "substitutions": ["pike_push_up", "military_press"]
+    },
+    {
+      "id": "pike_push_up",
+      "name_key": "plan.exercise.pikePushUp",
+      "equipment": ["bodyweight"],
+      "muscles_primary": ["delts_front"],
+      "muscles_secondary": ["triceps"],
+      "movement": "v_push",
+      "loads_area": ["shoulder", "elbow_wrist"],
+      "substitutions": ["dumbbell_shoulder_press"]
+    },
+    {
+      "id": "dumbbell_curl",
+      "name_key": "plan.exercise.dumbbellCurl",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["biceps"],
+      "muscles_secondary": [],
+      "movement": "isolation",
+      "loads_area": ["elbow_wrist"],
+      "substitutions": ["inverted_row"]
+    },
+    {
+      "id": "triceps_pushdown",
+      "name_key": "plan.exercise.tricepsPushdown",
+      "equipment": ["full_gym"],
+      "muscles_primary": ["triceps"],
+      "muscles_secondary": [],
+      "movement": "isolation",
+      "loads_area": ["elbow_wrist"],
+      "substitutions": ["overhead_triceps_extension", "diamond_push_up"]
+    },
+    {
+      "id": "overhead_triceps_extension",
+      "name_key": "plan.exercise.overheadTricepsExtension",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["triceps"],
+      "muscles_secondary": [],
+      "movement": "isolation",
+      "loads_area": ["elbow_wrist", "shoulder"],
+      "substitutions": ["diamond_push_up", "triceps_pushdown"]
+    },
+    {
+      "id": "diamond_push_up",
+      "name_key": "plan.exercise.diamondPushUp",
+      "equipment": ["bodyweight"],
+      "muscles_primary": ["triceps"],
+      "muscles_secondary": ["chest"],
+      "movement": "isolation",
+      "loads_area": ["elbow_wrist", "shoulder"],
+      "substitutions": ["overhead_triceps_extension", "dip"]
+    },
+    {
+      "id": "lateral_raise",
+      "name_key": "plan.exercise.lateralRaise",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["delts_side"],
+      "muscles_secondary": [],
+      "movement": "isolation",
+      "loads_area": ["shoulder"],
+      "substitutions": ["dumbbell_shoulder_press"]
+    },
+    {
+      "id": "face_pull",
+      "name_key": "plan.exercise.facePull",
+      "equipment": ["full_gym"],
+      "muscles_primary": ["delts_rear"],
+      "muscles_secondary": ["back_upper"],
+      "movement": "isolation",
+      "loads_area": ["shoulder", "elbow_wrist"],
+      "substitutions": ["rear_delt_fly", "inverted_row"]
+    },
+    {
+      "id": "rear_delt_fly",
+      "name_key": "plan.exercise.rearDeltFly",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["delts_rear"],
+      "muscles_secondary": [],
+      "movement": "isolation",
+      "loads_area": ["shoulder"],
+      "substitutions": ["face_pull", "inverted_row"]
+    },
+    {
+      "id": "leg_extension",
+      "name_key": "plan.exercise.legExtension",
+      "equipment": ["full_gym"],
+      "muscles_primary": ["quads"],
+      "muscles_secondary": [],
+      "movement": "isolation",
+      "loads_area": ["knee"],
+      "substitutions": ["goblet_squat", "lunge"]
+    },
+    {
+      "id": "lying_leg_curl",
+      "name_key": "plan.exercise.lyingLegCurl",
+      "equipment": ["full_gym"],
+      "muscles_primary": ["hamstrings"],
+      "muscles_secondary": [],
+      "movement": "isolation",
+      "loads_area": ["knee", "hip"],
+      "substitutions": ["dumbbell_rdl", "glute_bridge"]
+    },
+    {
+      "id": "standing_calf_raise",
+      "name_key": "plan.exercise.standingCalfRaise",
+      "equipment": ["full_gym", "home_dumbbells", "bodyweight"],
+      "muscles_primary": ["calves"],
+      "muscles_secondary": [],
+      "movement": "isolation",
+      "loads_area": ["ankle"],
+      "substitutions": []
+    },
+    {
+      "id": "plank",
+      "name_key": "plan.exercise.plank",
+      "equipment": ["full_gym", "home_dumbbells", "bodyweight"],
+      "muscles_primary": ["abs"],
+      "muscles_secondary": [],
+      "movement": "carry_core",
+      "loads_area": ["lower_back"],
+      "substitutions": ["dead_bug"]
+    },
+    {
+      "id": "farmer_carry",
+      "name_key": "plan.exercise.farmerCarry",
+      "equipment": ["full_gym", "home_dumbbells"],
+      "muscles_primary": ["forearms", "abs"],
+      "muscles_secondary": ["lower_back"],
+      "movement": "carry_core",
+      "loads_area": ["elbow_wrist", "lower_back"],
+      "substitutions": ["plank", "dead_bug"]
+    },
+    {
+      "id": "dead_bug",
+      "name_key": "plan.exercise.deadBug",
+      "equipment": ["full_gym", "home_dumbbells", "bodyweight"],
+      "muscles_primary": ["abs"],
+      "muscles_secondary": [],
+      "movement": "carry_core",
+      "loads_area": [],
+      "substitutions": ["plank"]
+    }
+  ],
+  "session_blueprints": {
+    "plan.session.fullBodyA": {
+      "slots": [
+        { "movement": "squat", "optional": false },
+        { "movement": "h_push", "optional": false },
+        { "movement": "v_pull", "optional": false },
+        { "movement": "hinge", "optional": false },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["delts_side"] },
+        { "movement": "carry_core", "optional": true }
+      ]
+    },
+    "plan.session.fullBodyB": {
+      "slots": [
+        { "movement": "squat", "optional": false },
+        { "movement": "h_pull", "optional": false },
+        { "movement": "v_push", "optional": false },
+        { "movement": "hinge", "optional": false },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["biceps"] },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["calves"] }
+      ]
+    },
+    "plan.session.fullBodyC": {
+      "slots": [
+        { "movement": "squat", "optional": false },
+        { "movement": "h_push", "optional": false },
+        { "movement": "h_pull", "optional": false },
+        { "movement": "hinge", "optional": false },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["triceps"] },
+        { "movement": "carry_core", "optional": true }
+      ]
+    },
+    "plan.session.upperA": {
+      "slots": [
+        { "movement": "h_push", "optional": false },
+        { "movement": "v_pull", "optional": false },
+        { "movement": "v_push", "optional": false },
+        { "movement": "h_pull", "optional": false },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["delts_side"] },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["biceps"] },
+        { "movement": "carry_core", "optional": true }
+      ]
+    },
+    "plan.session.upperB": {
+      "slots": [
+        { "movement": "h_push", "optional": false },
+        { "movement": "h_pull", "optional": false },
+        { "movement": "v_pull", "optional": false },
+        { "movement": "v_push", "optional": false },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["triceps"] },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["delts_rear"] },
+        { "movement": "carry_core", "optional": true }
+      ]
+    },
+    "plan.session.lowerA": {
+      "slots": [
+        { "movement": "squat", "optional": false },
+        { "movement": "hinge", "optional": false },
+        { "movement": "squat", "optional": true },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["hamstrings"] },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["calves"] },
+        { "movement": "carry_core", "optional": true }
+      ]
+    },
+    "plan.session.lowerB": {
+      "slots": [
+        { "movement": "squat", "optional": false },
+        { "movement": "hinge", "optional": false },
+        { "movement": "squat", "optional": true },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["quads"] },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["calves"] },
+        { "movement": "carry_core", "optional": true }
+      ]
+    },
+    "plan.session.push": {
+      "slots": [
+        { "movement": "h_push", "optional": false },
+        { "movement": "v_push", "optional": false },
+        { "movement": "h_push", "optional": true },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["delts_side"] },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["triceps"] },
+        { "movement": "carry_core", "optional": true }
+      ]
+    },
+    "plan.session.pull": {
+      "slots": [
+        { "movement": "v_pull", "optional": false },
+        { "movement": "h_pull", "optional": false },
+        { "movement": "h_pull", "optional": true },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["biceps"] },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["delts_rear"] },
+        { "movement": "carry_core", "optional": true }
+      ]
+    },
+    "plan.session.legs": {
+      "slots": [
+        { "movement": "squat", "optional": false },
+        { "movement": "hinge", "optional": false },
+        { "movement": "squat", "optional": true },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["hamstrings"] },
+        { "movement": "isolation", "optional": true, "prefer_muscles": ["calves"] },
+        { "movement": "carry_core", "optional": true }
+      ]
+    }
+  },
+  "volume_by_status": {
+    "novice": {
+      "compound": { "sets": 2, "sets_with_recurring": 2, "rir": [2, 3] },
+      "isolation": { "sets": 2, "sets_with_recurring": 2, "rir": [2, 3] }
+    },
+    "intermediate": {
+      "compound": { "sets": 3, "sets_with_recurring": 2, "rir": [1, 2] },
+      "isolation": { "sets": 2, "sets_with_recurring": 2, "rir": [1, 2] }
+    },
+    "advanced": {
+      "compound": { "sets": 3, "sets_with_recurring": 3, "rir": [1, 2] },
+      "isolation": { "sets": 3, "sets_with_recurring": 2, "rir": [0, 2] }
+    }
+  },
+  "minutes_budget": {
+    "30": 3,
+    "45": 4,
+    "60": 6,
+    "75": 7
+  },
+  "rep_zones_by_goal": {
+    "build_muscle": {
+      "compound": [6, 12],
+      "isolation": [8, 12]
+    },
+    "recomposition": {
+      "compound": [6, 12],
+      "isolation": [8, 12]
+    },
+    "fat_loss": {
+      "compound": [6, 12],
+      "isolation": [8, 12]
+    },
+    "health": {
+      "compound": [8, 12],
+      "isolation": [8, 12],
+      "rir_add": 1
+    },
+    "performance": {
+      "compound": [6, 12],
+      "isolation": [8, 12],
+      "strength_slot": {
+        "apply_to_first_matching_movement": ["squat", "hinge", "h_push", "v_push"],
+        "reps": [4, 6]
+      }
+    }
+  },
+  "deload": {
+    "when": "last_mesocycle_week",
+    "set_reduction_pct": 40,
+    "rir_min": 3,
+    "keep_moderate_loads": true,
+    "session_kind": "deload",
+    "session_name_key": "plan.session.deload"
+  },
+  "band_adjustments": {
+    "green": {
+      "high": {
+        "mode": "as_planned",
+        "progression_allowed": true
+      },
+      "medium": {
+        "mode": "as_planned",
+        "progression_allowed": true
+      },
+      "low": {
+        "mode": "as_planned",
+        "progression_allowed": false,
+        "no_top_sets": true
+      }
+    },
+    "yellow": {
+      "high": {
+        "mode": "trim",
+        "keep_loads": true,
+        "set_reduction_pct": 33,
+        "rir_add": 1,
+        "rir_floor": 2,
+        "allow_failure": false,
+        "intervals_to_easy_cardio": true
+      },
+      "medium": {
+        "mode": "trim",
+        "keep_loads": true,
+        "set_reduction_pct": 33,
+        "rir_add": 1,
+        "rir_floor": 2,
+        "allow_failure": false,
+        "intervals_to_easy_cardio": true
+      },
+      "low": {
+        "mode": "trim",
+        "keep_loads": true,
+        "set_reduction_pct": 33,
+        "rir_add": 1,
+        "rir_floor": 2,
+        "allow_failure": false,
+        "intervals_to_easy_cardio": true
+      }
+    },
+    "red": {
+      "high": {
+        "mode": "recovery",
+        "minutes_min": 20,
+        "minutes_max": 40,
+        "volume_pct_max": 50,
+        "rir_min": 4,
+        "session_name_key": "plan.session.recovery"
+      },
+      "medium": {
+        "mode": "recovery",
+        "minutes_min": 20,
+        "minutes_max": 40,
+        "volume_pct_max": 50,
+        "rir_min": 4,
+        "session_name_key": "plan.session.recovery"
+      },
+      "low": {
+        "mode": "light_or_rest",
+        "gather_information": true,
+        "session_name_key": "plan.session.recovery"
+      }
+    }
+  },
+  "proposal_validation": {
+    "secondary_muscle_fraction": 0.5,
+    "max_sets_per_exercise": 6,
+    "max_fractional_sets_increase_per_muscle_per_week": 2,
+    "max_fractional_sets_per_muscle_per_week": {
+      "novice": 20,
+      "intermediate": 24,
+      "advanced": 28
+    }
+  },
+  "recurring_rules": {
+    "no_hard_lower_day_before_hard_activity": true,
+    "hard_effort": "hard",
+    "hard_lower_session_name_keys": [
+      "plan.session.lowerA",
+      "plan.session.lowerB",
+      "plan.session.legs"
+    ],
+    "hard_lower_movements": ["squat", "hinge"],
+    "on_conflict_named_lower": "swap",
+    "swap_to_session_name_key": "plan.session.upperA",
+    "on_conflict_full_body": "drop_hard_lower_movements",
+    "volume_when_any_recurring": "low_end"
+  }
+}

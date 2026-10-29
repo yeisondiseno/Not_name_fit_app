@@ -19,6 +19,7 @@ help:
 	@echo "  make test-parity  - run ruleset parity on both sides"
 	@echo "  make lint         - ruff + eslint + typechecks"
 	@echo "  make migrate      - alembic upgrade head (Postgres required)"
+	@echo "  QA checklist      - planing/qa-mvp-checklist.md (MVP slices A–E)"
 	@if [ -z "$(COMPOSE)" ]; then \
 		echo ""; \
 		echo "Postgres: instala un runtime de contenedores, p. ej.:"; \

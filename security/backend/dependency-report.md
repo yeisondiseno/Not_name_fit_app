@@ -1,41 +1,20 @@
-# Dependency Report
+# Dependency report — Slice A backend
 
-## Scope
+Canonical: [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md)
 
-Backend manifest: `back/pyproject.toml` + `back/uv.lock`
+## Manifest
 
-## Scan status
+- `back/pyproject.toml` lower bounds: FastAPI ≥0.115, cryptography ≥50.0.2, PyJWT ≥2.10, SQLAlchemy ≥2.0.36, pydantic-settings ≥2.6, structlog, Alembic, asyncpg, uvicorn.
+- Lockfile: `back/uv.lock`.
+- `sentry_sdk` is optional (imported if `SENTRY_DSN` is set); not a declared dependency.
 
-| Tool | Result |
-| ---- | ------ |
-| `uv pip audit` | Not available in environment |
-| `pip audit` | Not available |
-| Manual review | Key deps at recent versions |
+## Scan
 
-## Direct dependencies
+**Not run.** `.github/workflows/backend.yml` has ruff, mypy, pytest only. No `pip-audit` / OSV / `uv pip audit`.
 
-| Package | Declared | Notes |
-| ------- | -------- | ----- |
-| fastapi | >=0.115.0 | Resolved 0.140.x in venv |
-| sqlalchemy | >=2.0.36 | 2.0.x — good async support |
-| pyjwt | >=2.10.0 | Algorithm whitelist used in decode |
-| asyncpg | >=0.30.0 | Binary protocol driver |
-| alembic | >=1.14.0 | Migration tooling |
-| structlog | >=24.4.0 | Logging |
-| pydantic-settings | >=2.6.0 | Config |
-| uvicorn | >=0.32.0 | ASGI server |
+Finding **BSEC-A-010 (Medium):** add an audit step that fails on High/Critical advisories.
 
-## Findings
+## Notes
 
-| ID | Severity | Finding |
-| --- | --- | --- |
-| BSEC-DEP-001 | **Medium** | No automated CVE gate in CI for Python lockfile |
-| BSEC-DEP-002 | **Low** | `sentry_sdk` optional import — not pinned in pyproject (only if DSN set) |
-
-## Recommendations
-
-1. Add CI step: `pip-audit -r requirements.txt` or `uv pip audit` when supported
-2. Pin optional runtime deps (`sentry-sdk`) if used in production
-3. Enable Dependabot/Renovate for `back/pyproject.toml`
-
-**Gate:** No unmitigated Critical/High CVE identified in manual review; **automated scan BLOCKED** (tooling missing).
+- `cryptography` AESGCM is the correct primitive for TRD §8.
+- Pin algorithms in PyJWT usage (related Low: BSEC-A-013).

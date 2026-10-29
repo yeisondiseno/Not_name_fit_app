@@ -1,0 +1,41 @@
+# Under-18 link on consent routes to Blocked with no further navigation.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-start
+    timeout: 30000
+- tapOn:
+    id: welcome-start
+- tapOn:
+    id: identify-identifier
+- inputText: ${TEST_EMAIL}
+- hideKeyboard
+- tapOn:
+    id: identify-continue
+- extendedWaitUntil:
+    visible:
+      id: verify-code
+    timeout: 15000
+- tapOn:
+    id: verify-code
+- inputText: "123456"
+- hideKeyboard
+- tapOn:
+    id: verify-continue
+- extendedWaitUntil:
+    visible:
+      id: consent-under18
+    timeout: 15000
+- tapOn:
+    id: consent-under18
+- extendedWaitUntil:
+    visible:
+      id: blocked-signout
+    timeout: 15000
+- assertVisible:
+    id: blocked-delete
+- assertNotVisible:
+    id: tab-today

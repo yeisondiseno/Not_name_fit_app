@@ -1,0 +1,16 @@
+{
+  "questionnaire_version": "parq7.v1",
+  "description": "Answers must be booleans, not strings or numbers",
+  "answers": {
+    "q1": false,
+    "q2": "no",
+    "q3": 0,
+    "q4": false,
+    "q5": false,
+    "q6": false,
+    "q7": false
+  },
+  "expected": {
+    "error": "invalid_answers"
+  }
+}

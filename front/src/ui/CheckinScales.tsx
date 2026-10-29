@@ -24,14 +24,25 @@ type CheckinScalesProps = {
   onChange: (values: CheckinValues) => void;
   onSubmit: () => void;
   loading?: boolean;
+  /** When false, Save stays in the AT tree with submitHint (pain + scales gate). */
+  canSubmit?: boolean;
+  submitHint?: string;
 };
 
-export const CheckinScales = ({ values, onChange, onSubmit, loading }: CheckinScalesProps) => {
+export const CheckinScales = ({
+  values,
+  onChange,
+  onSubmit,
+  loading,
+  canSubmit,
+  submitHint,
+}: CheckinScalesProps) => {
   const { t } = useTranslation("checkin");
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const answered = Object.values(values).filter((value) => value !== null).length;
-  const complete = answered === 3;
+  const scalesComplete = answered === 3;
+  const ready = canSubmit ?? scalesComplete;
 
   return (
     <View style={styles.wrap}>
@@ -66,7 +77,7 @@ export const CheckinScales = ({ values, onChange, onSubmit, loading }: CheckinSc
         onChange={(soreness) => onChange({ ...values, soreness })}
       />
       <View style={styles.footer}>
-        {!complete ? (
+        {!scalesComplete ? (
           <Text variant="meta" muted accessibilityLiveRegion="polite">
             {t("progress", { count: answered })}
           </Text>
@@ -76,7 +87,9 @@ export const CheckinScales = ({ values, onChange, onSubmit, loading }: CheckinSc
           testID="checkin-submit"
           onPress={onSubmit}
           loading={loading}
-          disabled={!complete}
+          disabled={!ready}
+          keepAccessible={Boolean(submitHint)}
+          accessibilityHint={!ready ? submitHint : undefined}
           fullWidth
         />
       </View>

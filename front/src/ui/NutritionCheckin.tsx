@@ -45,21 +45,34 @@ export const NutritionCheckin = ({
     { value: "no" as const, label: t("common:no") },
   ];
   const hydrationValue = hydration === null ? null : hydration ? "yes" : "no";
+  const canSubmit = adherence !== null && hydration !== null;
+  const submitHint =
+    adherence === null
+      ? t("submitHintAdherence")
+      : hydration === null
+        ? t("submitHintHydration")
+        : undefined;
 
   return (
     <View style={styles.wrap}>
       <Text variant="h3" accessibilityRole="header">
         {t("checkinTitle")}
       </Text>
-      <Text variant="labelLg">{t("adherenceLabel")}</Text>
+      <Text variant="labelLg" accessible={false}>
+        {t("adherenceLabel")}
+      </Text>
       <SegmentedControl
+        label={t("adherenceLabel")}
         options={adherenceOptions}
         value={adherence === null ? null : (String(adherence) as "1" | "2" | "3")}
         onChange={(value) => onAdherenceChange(Number(value))}
         vertical
       />
-      <Text variant="labelLg">{t("hydrationLabel")}</Text>
+      <Text variant="labelLg" accessible={false}>
+        {t("hydrationLabel")}
+      </Text>
       <SegmentedControl
+        label={t("hydrationLabel")}
         options={hydrationOptions}
         value={hydrationValue}
         onChange={(value) => onHydrationChange(value === "yes")}
@@ -72,7 +85,9 @@ export const NutritionCheckin = ({
         testID="nutrition-save"
         onPress={onSubmit}
         loading={loading}
-        disabled={adherence === null}
+        disabled={!canSubmit}
+        keepAccessible={Boolean(submitHint)}
+        accessibilityHint={submitHint}
         fullWidth
       />
     </View>

@@ -1,0 +1,26 @@
+{
+  "name": "3d_novice_full_gym",
+  "description": "3-day novice full gym, no sport → 3 full-body sessions at novice low-end volume",
+  "template_version": "plan_templates.v1",
+  "inputs": {
+    "goal": "build_muscle",
+    "training_status": "novice",
+    "days_per_week": 3,
+    "session_minutes": 60,
+    "equipment": "full_gym",
+    "training_weekdays": [1, 3, 5],
+    "recurring_activities": [],
+    "effective_screening_status": "cleared"
+  },
+  "expected": {
+    "session_count": 3,
+    "session_kinds": ["strength", "strength", "strength"],
+    "session_name_keys": [
+      "plan.session.fullBodyA",
+      "plan.session.fullBodyB",
+      "plan.session.fullBodyC"
+    ],
+    "mesocycle_weeks": 4,
+    "sets_per_exercise": 2
+  }
+}

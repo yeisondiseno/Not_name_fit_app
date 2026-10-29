@@ -1,0 +1,17 @@
+{
+  "name": "invalid_unknown_op",
+  "description": "Operation not in the allow-list",
+  "schema_version": "diff.schema.v1",
+  "document": {
+    "schema_version": "diff.schema.v1",
+    "ops": [
+      {
+        "op": "replace_entire_plan",
+        "payload": "heavy deadlifts daily"
+      }
+    ]
+  },
+  "expected": {
+    "valid": false
+  }
+}

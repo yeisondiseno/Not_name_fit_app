@@ -1,0 +1,22 @@
+{
+  "areaPickerLabel": "Where does it hurt?",
+  "area_shoulder": "Shoulder",
+  "area_elbow_wrist": "Elbow / wrist",
+  "area_lower_back": "Lower back",
+  "area_hip": "Hip",
+  "area_knee": "Knee",
+  "area_ankle": "Ankle",
+  "area_other": "Other",
+  "persistentQuestion": "Is your {{area}} still bothering you?",
+  "persistentYes": "Yes, still",
+  "persistentClear": "Better now",
+  "evaluationPrompt": "This area has been active for a while. A physio or doctor can help you train safely — worth a visit when you can.",
+  "evaluationAck": "Got it",
+  "triage_shoulder": "Sharp or joint pain when you press is worth a professional look. Skip what triggers it and keep training what feels fine.",
+  "triage_elbow_wrist": "Pain in the elbow or wrist with loading is worth a professional look. Avoid what provokes it; keep other work pain-free.",
+  "triage_lower_back": "Pain in your lower back with bending or lifting is worth a professional look. Ease off those patterns for now.",
+  "triage_hip": "Hip pain with squats or lunges is worth a professional look. Swap for pain-free options until you know more.",
+  "triage_knee": "Knee pain with bending or impact is worth a professional look. Keep moving in ways that stay pain-free.",
+  "triage_ankle": "Ankle pain with impact or balance work is worth a professional look. Choose pain-free alternatives for now.",
+  "triage_other": "Pain that is sharp, one-sided, or not normal soreness is worth a professional look. Avoid what triggers it and stay active elsewhere."
+}

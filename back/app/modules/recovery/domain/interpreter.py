@@ -44,6 +44,14 @@ def _parse_date(value: str) -> date:
     return date.fromisoformat(value)
 
 
+# TRD §13.1: skipped/replaced sessions do not count toward load. `source` does not.
+_LOAD_EXCLUDED_OUTCOMES = frozenset({"skipped", "replaced"})
+
+
+def _counts_toward_load(workout: Mapping[str, Any]) -> bool:
+    return workout.get("outcome") not in _LOAD_EXCLUDED_OUTCOMES
+
+
 def _daily_loads(
     workouts: list[Mapping[str, Any]],
     end: date,
@@ -52,6 +60,8 @@ def _daily_loads(
     # index 0 = end date, higher index = older days
     loads = [0.0] * window_days
     for workout in workouts:
+        if not _counts_toward_load(workout):
+            continue
         day = _parse_date(str(workout["date"]))
         offset = (end - day).days
         if 0 <= offset < window_days:

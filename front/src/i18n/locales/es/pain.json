@@ -1,0 +1,22 @@
+{
+  "areaPickerLabel": "¿Dónde te duele?",
+  "area_shoulder": "Hombro",
+  "area_elbow_wrist": "Codo / muñeca",
+  "area_lower_back": "Espalda baja",
+  "area_hip": "Cadera",
+  "area_knee": "Rodilla",
+  "area_ankle": "Tobillo",
+  "area_other": "Otro",
+  "persistentQuestion": "¿Tu {{area}} sigue molestando?",
+  "persistentYes": "Sí, sigue",
+  "persistentClear": "Ya mejor",
+  "evaluationPrompt": "Llevas tiempo con esta zona activa. Un fisio o médico puede ayudarte a entrenar seguro — vale la pena cuando puedas.",
+  "evaluationAck": "Entendido",
+  "triage_shoulder": "Un dolor punzante en el hombro al empujar merece revisión profesional. Evita lo que lo provoca y sigue con lo que no duele.",
+  "triage_elbow_wrist": "Dolor en codo o muñeca con carga merece revisión profesional. Evita lo que lo provoca; el resto sin dolor.",
+  "triage_lower_back": "Dolor en la espalda baja al flexionarte o cargar merece revisión profesional. Alivia esos patrones por ahora.",
+  "triage_hip": "Dolor de cadera en sentadillas o zancadas merece revisión profesional. Cambia a opciones sin dolor.",
+  "triage_knee": "Dolor de rodilla al flexionar o impactar merece revisión profesional. Muévete en lo que no duele.",
+  "triage_ankle": "Dolor de tobillo con impacto o equilibrio merece revisión profesional. Elige alternativas sin dolor.",
+  "triage_other": "Dolor punzante, de un lado o que no es agujetas normal merece revisión profesional. Evita lo que lo dispara y sigue activo en lo demás."
+}

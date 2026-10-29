@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 // Libraries
+import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Hooks
@@ -36,6 +37,7 @@ const accentKey = {
 
 /** Global, Material-style transient feedback. Sits above the tab bar and safe area. */
 export const Snackbar = () => {
+  const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(theme, insets.bottom), [theme, insets.bottom]);
@@ -56,7 +58,8 @@ export const Snackbar = () => {
       easing: Easing.out(Easing.exp),
       useNativeDriver: true,
     }).start();
-    AccessibilityInfo.announceForAccessibility(snackbar.message);
+    const announced = snackbar.message ?? (snackbar.messageKey ? t(snackbar.messageKey) : "");
+    AccessibilityInfo.announceForAccessibility(announced);
 
     const timer = setTimeout(
       () => {
@@ -97,7 +100,9 @@ export const Snackbar = () => {
     >
       <View style={styles.bar} accessibilityLiveRegion="polite" testID="snackbar">
         <View style={[styles.accent, { backgroundColor: theme.colors[accentKey[snackbar.tone]] }]} />
-        <Text style={styles.message}>{snackbar.message}</Text>
+        <Text style={styles.message}>
+          {snackbar.message ?? (snackbar.messageKey ? t(snackbar.messageKey) : "")}
+        </Text>
         {snackbar.actionLabel ? (
           <Pressable
             accessibilityRole="button"

@@ -15,6 +15,7 @@ type CheckinRow = {
   energy: number;
   mood: number;
   soreness: number;
+  pain_reported: number;
   updated_at: string;
   deleted_at: string | null;
 };
@@ -38,6 +39,7 @@ const mapCheckin = (row: CheckinRow): DailyCheckin => ({
   energy: row.energy,
   mood: row.mood,
   soreness: row.soreness,
+  painReported: row.pain_reported === 1,
   updatedAt: row.updated_at,
   deletedAt: row.deleted_at,
 });
@@ -59,6 +61,7 @@ export const upsertDailyCheckin = async (
   energy: number,
   mood: number,
   soreness: number,
+  painReported = false,
 ): Promise<DailyCheckin> => {
   const db = await getDatabase();
   const existing = await db.getFirstAsync<CheckinRow>(
@@ -68,17 +71,18 @@ export const upsertDailyCheckin = async (
   const now = isoNow();
   const id = existing?.id ?? randomId();
   const clientId = existing?.client_id ?? Crypto.randomUUID();
+  const painValue = painReported ? 1 : 0;
 
   if (existing) {
     await db.runAsync(
-      "UPDATE daily_checkins SET energy = ?, mood = ?, soreness = ?, updated_at = ? WHERE id = ?;",
-      [energy, mood, soreness, now, id],
+      "UPDATE daily_checkins SET energy = ?, mood = ?, soreness = ?, pain_reported = ?, updated_at = ? WHERE id = ?;",
+      [energy, mood, soreness, painValue, now, id],
     );
   } else {
     await db.runAsync(
-      `INSERT INTO daily_checkins (id, user_id, client_id, date, energy, mood, soreness, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL);`,
-      [id, userId, clientId, date, energy, mood, soreness, now],
+      `INSERT INTO daily_checkins (id, user_id, client_id, date, energy, mood, soreness, pain_reported, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL);`,
+      [id, userId, clientId, date, energy, mood, soreness, painValue, now],
     );
   }
 

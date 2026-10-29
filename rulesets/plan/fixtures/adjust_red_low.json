@@ -1,0 +1,38 @@
+{
+  "name": "adjust_red_low",
+  "description": "Red low → light or rest, gather information",
+  "template_version": "plan_templates.v1",
+  "band": "red",
+  "confidence": "low",
+  "pain_areas": [],
+  "session": {
+    "day_index": 1,
+    "weekday": 1,
+    "kind": "strength",
+    "name_key": "plan.session.fullBodyA",
+    "planned_minutes": 60,
+    "recurring_activity_kind": null,
+    "exercises": [
+      {
+        "id": "barbell_back_squat",
+        "name_key": "plan.exercise.barbellBackSquat",
+        "movement": "squat",
+        "muscles_primary": ["quads"],
+        "muscles_secondary": ["glutes", "adductors", "lower_back"],
+        "sets": 3,
+        "rep_min": 6,
+        "rep_max": 12,
+        "rir_min": 1,
+        "rir_max": 2,
+        "optional": false
+      }
+    ]
+  },
+  "expected": {
+    "adjustment_key": "light_or_rest",
+    "kind": "recovery",
+    "name_key": "plan.session.recovery",
+    "exercise_count": 0,
+    "gather_information": true
+  }
+}

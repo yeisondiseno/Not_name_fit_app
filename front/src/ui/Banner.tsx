@@ -16,6 +16,8 @@ type BannerVariant = "offline" | "info" | "warning";
 type BannerProps = {
   message: string;
   variant?: BannerVariant;
+  /** When true, announce as a live status (referral). Static hints stay silent. */
+  live?: boolean;
 };
 
 // Constants
@@ -29,15 +31,26 @@ const variantStyle = {
 >;
 
 /** Persistent, non-blocking status line that sits under the screen header. */
-export const Banner = ({ message, variant = "offline" }: BannerProps) => {
+export const Banner = ({ message, variant = "offline", live = false }: BannerProps) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { icon, tone } = variantStyle[variant];
 
   return (
-    <View style={styles.wrap} accessibilityRole="alert" accessibilityLiveRegion="polite">
-      <Icon icon={AppIcons[icon]} size={18} color={theme.colors[tone]} />
-      <Text variant="label" style={styles.text}>
+    <View
+      style={styles.wrap}
+      accessible
+      accessibilityRole={variant === "warning" ? "alert" : "text"}
+      accessibilityLabel={message}
+      accessibilityLiveRegion={live ? "polite" : undefined}
+    >
+      <Icon
+        icon={AppIcons[icon]}
+        size={18}
+        color={theme.colors[tone]}
+        accessibilityLabel={undefined}
+      />
+      <Text variant="label" accessible={false} style={styles.text}>
         {message}
       </Text>
     </View>
