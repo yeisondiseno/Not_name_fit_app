@@ -20,9 +20,21 @@ class RateLimiter:
         return True
 
 
+    def reset(self) -> None:
+        self._events.clear()
+
+
+# In-process limiters: valid for a single instance only (TRD T12).
 coach_rate_limiter = RateLimiter(max_calls=20, window_seconds=60)
 auth_rate_limiter = RateLimiter(max_calls=10, window_seconds=60)
 verify_rate_limiter = RateLimiter(max_calls=10, window_seconds=300)
+export_rate_limiter = RateLimiter(max_calls=3, window_seconds=24 * 3600)
+
+ALL_LIMITERS = (coach_rate_limiter, auth_rate_limiter, verify_rate_limiter, export_rate_limiter)
+
+
+def check_export_rate(user_id: UUID) -> bool:
+    return export_rate_limiter.allow(str(user_id))
 
 
 def check_coach_rate(user_id: UUID) -> bool:

@@ -1,57 +1,33 @@
-# Attack Surface Map
+# Attack surface — Slice A backend
 
-## Public routes (no JWT)
+Canonical: [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md)
 
-| Method | Path | Notes |
-| ------ | ---- | ----- |
-| GET | `/health` | Liveness probe |
-| GET | `/docs`, `/redoc`, `/openapi.json` | Swagger UI always enabled |
-| POST | `/api/v1/auth/register` | Rate limited (10/min per identifier) |
-| POST | `/api/v1/auth/login` | Rate limited |
-| POST | `/api/v1/auth/verify` | **No rate limit** |
-| POST | `/api/v1/auth/refresh` | **No rate limit** |
-| GET | `/api/v1/config/ruleset` | Public; side-effect: may insert active ruleset |
-| POST | `/api/v1/internal/run-reminders` | **Unauthenticated** — returns push tokens |
+## New / changed routes
 
-## Authenticated routes (JWT Bearer)
+| Method | Path | Auth | Notes |
+| ------ | ---- | ---- | ----- |
+| POST | `/api/v1/auth/start` | public | Uniform `code_sent`; `dev_code` in development only |
+| POST | `/api/v1/auth/verify` | public | Tokens + `account_state`; no consent write |
+| POST | `/api/v1/auth/register`, `/login` | public | Deprecated aliases of start |
+| GET | `/api/v1/onboarding` | JWT | Blocked allowed; screening **status** only |
+| POST | `/api/v1/onboarding/consent` | JWT | Age gate; not blocked |
+| PATCH | `/api/v1/onboarding` | JWT | Per-screen values; age gate |
+| POST | `/api/v1/onboarding/complete` | JWT | |
+| POST | `/api/v1/health-screenings` | JWT | Answers in; `{status}` out |
+| GET | `/api/v1/health-screenings/current` | JWT | Flagged ids, not answers |
+| POST | `/api/v1/health-screenings/current/clearance` | JWT | |
+| GET/PUT | `/api/v1/recurring-activities` | JWT | |
+| PATCH/DELETE | `/api/v1/recurring-activities/{id}` | JWT | Foreign id → 404 |
+| GET/PATCH | `/api/v1/profile` | JWT | PUT v1 alias |
+| GET | `/api/v1/account/export` | JWT | Blocked allowed; decrypted answers |
+| DELETE | `/api/v1/account` | JWT | Blocked allowed; hard delete |
+| GET | `/api/v1/config/flags` | public | |
 
-| Method | Path | AuthZ model |
-| ------ | ---- | ----------- |
-| GET/PUT | `/api/v1/profile` | `user_id` from token |
-| POST | `/api/v1/sync/push` | Scoped to token user |
-| GET | `/api/v1/sync/pull` | Scoped to token user |
-| GET | `/api/v1/recovery/scores` | Scoped to token user |
-| DELETE | `/api/v1/account` | Self-delete only |
-| GET/PUT | `/api/v1/notifications/preferences` | Self only |
-| GET/POST | `/api/v1/coach/messages` | Self + coach rate limit |
+## Pre-existing (still live)
 
-## Background / jobs
+`/auth/refresh`, `/config/ruleset` (public + DB write), `/sync/*`, `/recovery/scores`, `/notifications/*`, `/coach/*`, `/internal/run-reminders`, `/health`, `/docs`, `/redoc`.
 
-| Component | Privilege | Trigger |
-| --------- | --------- | ------- |
-| `process_due_notifications` | Reads all due `scheduled_notifications`, all push tokens | HTTP POST `/internal/run-reminders` |
-| `schedule_checkin_reminder` | Inserts per-user rows | User updates notification prefs |
-| `maybe_schedule_band_alert_after_score` | Inserts band alert jobs | Recovery recompute after sync |
-| `ensure_active_ruleset` | Inserts ruleset row | App startup + public GET ruleset |
-| `publish_ruleset.py` | CLI, full DB write access | Operator shell |
+## Jobs / crypto
 
-## Database touchpoints
-
-- Alembic migration `0001_initial` — full schema, no RLS policies
-- All queries reviewed: SQLAlchemy ORM/insert with bound parameters (no string-concat SQL found)
-- App DB user assumed same as migration user (no least-privilege split documented)
-
-## Webhooks / third-party
-
-- None inbound in this diff
-- Expo push: delivery payloads built server-side but **not sent** by API; returned to HTTP caller
-
-## Secrets & config
-
-| Secret | Location | Default |
-| ------ | -------- | ------- |
-| `JWT_SECRET` | `.env` / `config.py` | `change-me-in-dev` |
-| `DATABASE_URL` | `.env` / `config.py` | `fit:fit@localhost` |
-| `CRON_SECRET` | `config.py` | Defined but **unused** |
-| `DEV_VERIFICATION_CODE` | `config.py` | `123456` (accepted in verify in all envs) |
-| `SENTRY_DSN` | optional env | — |
+- Cron: `POST /internal/run-reminders` also runs `purge_expired` (superseded screenings 365 d, blocked accounts 30 d).
+- Health encryption: `back/app/shared/crypto.py` AES-256-GCM envelope, AAD bound to user+row+version.

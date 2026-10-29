@@ -1,20 +1,17 @@
-# ASVS 4.0 Level 2 — Sample Matrix
+# ASVS 4.0 Level 2 sample — Slice A
 
-Sample of chapters relevant to this delivery. Full L2 audit not executed.
+Canonical: [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md)
 
-| ASVS | Requirement | Result | Ref |
-| ---- | ----------- | ------ | --- |
-| V2.2.1 | Anti-automation on auth endpoints | **Fail** | Verify unbounded (BSEC-004) |
-| V2.7.1 | OTP out-of-band delivery | **Fail** | Code in API body (BSEC-002) |
-| V2.8.1 | No credentials in URLs/responses | **Fail** | dev_code in JSON |
-| V4.1.1 | Access control enforced server-side | **Partial** | App-layer OK; no RLS |
-| V4.1.3 | Admin functions protected | **Fail** | Internal cron open (BSEC-001) |
-| V5.1.1 | Input validation | **Partial** | Sync uses raw dicts; notification time unvalidated |
-| V6.2.1 | Secrets not in source | **Fail** | Default jwt_secret in code |
-| V7.4.1 | Generic error messages | **Pass** | HTTPException details reasonable |
-| V9.1.1 | TLS for communications | **N/A** | Deploy concern |
-| V13.1.1 | RESTful auth on all endpoints | **Fail** | Internal route |
-| V14.3.1 | Secrets from secure storage | **Partial** | pydantic-settings; weak defaults |
-| V14.4.1 | CORS restrictive | **Fail** | BSEC-005 |
-
-**Level 2 readiness:** **Not met** until Critical/High findings remediated.
+| Chapter | Result | Notes |
+| ------- | ------ | ----- |
+| V1 Architecture | Partial | Trust boundaries documented; RLS absent |
+| V2 Authentication | Pass | OTP HMAC (A-002 closed); lockout/rate limit Pass |
+| V3 Session | Pass | Refresh rotation; 30 min access; no logout (pre-existing) |
+| V4 Access | Pass (app) | JWT `sub` only; RLS missing (A-006) |
+| V5 Validation | Pass | Strict models; 422 field names on sensitive paths |
+| V6 Crypto | Pass | AES-256-GCM + OTP HMAC |
+| V7 Errors | Pass | Sensitive 422 + Sentry scrubber |
+| V8 Data protection | Pass | API minimization; Sentry High closed |
+| V9 Communication | N/A (static) | TLS is hosting; not verified here |
+| V13 API | Pass | New routes match TRD authZ matrix |
+| V14 Config | Partial | Startup checks Pass; default env and docs Fail |

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 // React Native
 import { Alert } from "react-native";
 // Libraries
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 
 // Components
@@ -11,49 +13,40 @@ import { NotificationSettingsCard } from "@/components/NotificationSettingsCard"
 import { ProgressiveProfilingPrompt } from "@/components/ProgressiveProfilingPrompt";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
+import { ListRow } from "@/ui/ListRow";
 import { SegmentedControl } from "@/ui/SegmentedControl";
-import { Slider } from "@/ui/Slider";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
 import { Text } from "@/ui/Text";
+import { AppIcons } from "@/ui/icons";
 
 // Utils
 import { setAppLocale, type AppLocale } from "@/i18n";
-import {
-  fetchNotificationPrefs,
-  updateNotificationPrefs,
-  updateRemoteProfile,
-} from "@/api/profileApi";
-import { queryClient } from "@/queryClient";
-import { clearTokens } from "@/api/tokenStore";
-import { deleteAllUsers, getActiveUser, updateUserProfile } from "@/repositories/userRepository";
-import { runFullSync } from "@/sync/engine";
+import { fetchNotificationPrefs, updateNotificationPrefs } from "@/api/profileApi";
+import { getActiveUser, updateUserProfile } from "@/repositories/userRepository";
 import { useLocaleStore, useSessionStore, useThemeStore } from "@/stores/appStores";
 import { useFeedbackStore } from "@/stores/feedbackStore";
+import { wipeLocalData } from "@/session/wipeLocalData";
 
 // Types
-import type { UserGoal } from "@/domain/types";
+import type { TodayStackParamList } from "@/navigation/types";
 
 export const ProfileScreen = () => {
   const { t, i18n } = useTranslation(["profile", "common"]);
+  const navigation = useNavigation<NativeStackNavigationProp<TodayStackParamList, "Profile">>();
   const showSnackbar = useFeedbackStore((state) => state.showSnackbar);
   const userId = useSessionStore((state) => state.userId);
-  const clearSession = useSessionStore((state) => state.clearSession);
+  const identifier = useSessionStore((state) => state.identifier);
   const localeOverride = useLocaleStore((state) => state.localeOverride);
   const setLocaleOverride = useLocaleStore((state) => state.setLocaleOverride);
   const themeOverride = useThemeStore((state) => state.themeOverride);
   const setThemeOverride = useThemeStore((state) => state.setThemeOverride);
 
-  const [goal, setGoal] = useState<UserGoal>("performance");
-  const [trainingDays, setTrainingDays] = useState(4);
-  const [sleepHours, setSleepHours] = useState(8);
-  // The language actually on screen, which may be the device's rather than a saved choice.
   const [locale, setLocale] = useState<AppLocale>(i18n.language.startsWith("en") ? "en" : "es");
   const [theme, setTheme] = useState<"system" | "light" | "dark">("dark");
   const [reminderEnabled, setReminderEnabled] = useState(true);
   const [reminderTime, setReminderTime] = useState("20:00");
   const [bandAlerts, setBandAlerts] = useState(true);
-  const [loading, setLoading] = useState(false);
   const [createdAt, setCreatedAt] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,9 +55,6 @@ export const ProfileScreen = () => {
       if (!user) {
         return;
       }
-      setGoal(user.goal);
-      setTrainingDays(user.trainingDaysPerWeek);
-      setSleepHours(user.targetSleepHours);
       if (localeOverride) {
         setLocale(localeOverride);
       }
@@ -79,76 +69,39 @@ export const ProfileScreen = () => {
         // Offline — keep defaults
       }
     })();
-  }, []);
+  }, [localeOverride]);
 
-  const saveProfile = async (): Promise<void> => {
+  const persistPrefs = async (): Promise<void> => {
     if (!userId) {
       return;
     }
-    setLoading(true);
-    try {
-      await updateUserProfile(userId, {
-        goal,
-        trainingDaysPerWeek: trainingDays,
-        targetSleepHours: sleepHours,
-        locale,
-        themeOverride: theme,
-      });
-    } catch {
-      showSnackbar({ tone: "error", message: t("common:saveFailed") });
-      setLoading(false);
-      return;
-    }
+    await updateUserProfile(userId, { locale, themeOverride: theme });
     setLocaleOverride(locale);
     setAppLocale(locale);
     setThemeOverride(theme);
     try {
-      await updateRemoteProfile({
-        goal,
-        training_days_per_week: trainingDays,
-        target_sleep_hours: sleepHours,
-        locale,
-      });
       await updateNotificationPrefs({
         checkin_reminder_enabled: reminderEnabled,
         checkin_reminder_time: reminderTime,
         band_alerts_enabled: bandAlerts,
       });
-      await runFullSync();
       showSnackbar({ tone: "success", message: t("saved") });
     } catch {
       showSnackbar({ tone: "info", message: t("savedLocalOnly") });
-    } finally {
-      setLoading(false);
     }
   };
 
-  const logout = async (): Promise<void> => {
-    await deleteAllUsers();
-    await clearTokens();
-    queryClient.clear();
-    clearSession();
-  };
-
-  // Logging out wipes local data, so it asks first (native dialog, Cancel as the default).
   const handleLogout = (): void => {
     Alert.alert(t("logoutConfirmTitle"), t("logoutConfirmBody"), [
       { text: t("common:cancel"), style: "cancel" },
-      { text: t("logoutConfirm"), style: "destructive", onPress: () => void logout() },
+      { text: t("logoutConfirm"), style: "destructive", onPress: () => void wipeLocalData() },
     ]);
   };
-
-  const goalOptions = [
-    { value: "performance" as const, label: t("goalPerformance", { ns: "onboarding" }) },
-    { value: "health" as const, label: t("goalHealth", { ns: "onboarding" }) },
-    { value: "fat_loss" as const, label: t("goalFatLoss", { ns: "onboarding" }) },
-  ];
 
   const localeOptions = [
     { value: "es" as const, label: t("languageEs") },
     { value: "en" as const, label: t("languageEn") },
   ];
-
   const themeOptions = [
     { value: "system" as const, label: t("themeSystem") },
     { value: "light" as const, label: t("themeLight") },
@@ -162,24 +115,44 @@ export const ProfileScreen = () => {
           {t("title")}
         </Text>
         <Card>
-          <Stack gap="md">
-            <Text variant="labelLg">{t("goalSection")}</Text>
-            <SegmentedControl options={goalOptions} value={goal} onChange={setGoal} vertical />
-            <Slider
-              label={t("trainingDaysSection")}
-              min={1}
-              max={7}
-              value={trainingDays}
-              onChange={setTrainingDays}
-            />
-            <Slider
-              label={t("sleepSection")}
-              min={5}
-              max={10}
-              value={sleepHours}
-              onChange={setSleepHours}
-            />
-          </Stack>
+          <ListRow
+            icon={AppIcons.profile}
+            title={t("aboutYou")}
+            onPress={() => navigation.navigate("ProfileAboutYou")}
+            testID="profile-about-you"
+          />
+          <ListRow
+            icon={AppIcons.check}
+            title={t("healthCheck")}
+            divider
+            onPress={() => navigation.navigate("ProfileHealthCheck")}
+            testID="profile-health-check"
+          />
+          <ListRow
+            icon={AppIcons.exercise}
+            title={t("goalTraining")}
+            divider
+            onPress={() => navigation.navigate("ProfileGoalTraining")}
+          />
+          <ListRow
+            icon={AppIcons.calendar}
+            title={t("recurringActivities")}
+            divider
+            onPress={() => navigation.navigate("ProfileRecurringActivities")}
+          />
+          <ListRow
+            icon={AppIcons.sleep}
+            title={t("sleep")}
+            divider
+            onPress={() => navigation.navigate("ProfileSleep")}
+          />
+          <ListRow
+            icon={AppIcons.profile}
+            title={t("privacy")}
+            divider
+            onPress={() => navigation.navigate("ProfilePrivacyData")}
+            testID="profile-privacy"
+          />
         </Card>
         <Card>
           <Stack gap="md">
@@ -214,7 +187,12 @@ export const ProfileScreen = () => {
         />
         {createdAt ? <ProgressiveProfilingPrompt accountCreatedAt={createdAt} /> : null}
         <BetaFeedbackCard />
-        <Button label={t("save", { ns: "common" })} onPress={() => void saveProfile()} loading={loading} fullWidth />
+        {identifier ? (
+          <Text variant="meta" muted>
+            {identifier}
+          </Text>
+        ) : null}
+        <Button label={t("save", { ns: "common" })} onPress={() => void persistPrefs()} fullWidth />
         <Button label={t("logout")} variant="secondary" onPress={handleLogout} fullWidth />
       </Stack>
     </ScreenScroll>

@@ -31,6 +31,8 @@ type ButtonProps = PressableProps & {
   fullWidth?: boolean;
   icon?: ReactNode;
   testID?: string;
+  /** Keep the control in the AT tree when disabled (WCAG 2.4.3 / A11Y-007). */
+  keepAccessible?: boolean;
 };
 
 export const Button = ({
@@ -39,9 +41,12 @@ export const Button = ({
   loading = false,
   fullWidth = false,
   disabled,
+  keepAccessible = false,
   icon,
   style,
   testID,
+  onPress,
+  accessibilityHint,
   ...rest
 }: ButtonProps) => {
   const theme = useTheme();
@@ -62,9 +67,11 @@ export const Button = ({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       testID={testID}
-      disabled={isDisabled}
+      disabled={isDisabled && !keepAccessible}
+      onPress={isDisabled ? undefined : onPress}
       android_ripple={{ color: theme.colors.border }}
       style={({ pressed }) => [
         ...containerStyle,

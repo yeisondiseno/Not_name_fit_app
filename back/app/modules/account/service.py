@@ -1,0 +1,240 @@
+"""Account lifecycle: block (age gate), export, delete, retention purge (TRD §6.6, §7.7)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import (
+    BiologicalSex,
+    CoachMessage,
+    Consent,
+    DailyCheckin,
+    HealthScreening,
+    NotificationPreferences,
+    NutritionCheckin,
+    RecoveryScore,
+    RecurringActivity,
+    SleepLog,
+    User,
+    UserGoal,
+    UserProfile,
+    WorkoutLog,
+)
+from app.modules.onboarding.domain.state import effective_screening_status
+from app.shared.crypto import decrypt_json, health_screening_aad
+
+EXPORT_FORMAT_VERSION = 1
+SUPERSEDED_SCREENING_RETENTION = timedelta(days=365)
+BLOCKED_ACCOUNT_RETENTION = timedelta(days=30)
+
+
+async def block_account(session: AsyncSession, profile: UserProfile, now: datetime) -> None:
+    """Age gate failed: keep only the user row so the person can sign in and delete."""
+    user_id = profile.user_id
+    profile.blocked_at = now
+    profile.onboarding_completed_at = None
+    profile.age_confirmed_at = None
+    profile.birth_year = None
+    profile.biological_sex = BiologicalSex.unspecified
+    profile.weight_kg = None
+    profile.height_cm = None
+    profile.goal = UserGoal.health
+    profile.training_experience = None
+    profile.training_days_per_week = 3
+    profile.training_weekdays = None
+    profile.session_minutes = None
+    profile.equipment = None
+    profile.target_sleep_hours = Decimal("7.0")
+    profile.weight_tracking_enabled = False
+    profile.display_name = None
+    profile.updated_at = now
+    await session.execute(delete(Consent).where(Consent.user_id == user_id))
+    await session.execute(delete(HealthScreening).where(HealthScreening.user_id == user_id))
+    await session.execute(delete(RecurringActivity).where(RecurringActivity.user_id == user_id))
+
+
+async def delete_account(session: AsyncSession, user_id: UUID) -> None:
+    # ON DELETE CASCADE removes every child row, incl. screenings and refresh tokens.
+    await session.execute(delete(User).where(User.id == user_id))
+    await session.commit()
+
+
+async def purge_expired(session: AsyncSession, now: datetime | None = None) -> dict[str, int]:
+    """Retention jobs run from the cron endpoint. Caller commits."""
+    now = now or datetime.now(UTC)
+    screenings = await session.execute(
+        delete(HealthScreening)
+        .where(
+            HealthScreening.superseded_at.is_not(None),
+            HealthScreening.superseded_at < now - SUPERSEDED_SCREENING_RETENTION,
+        )
+        .returning(HealthScreening.id)
+    )
+    blocked_ids = select(UserProfile.user_id).where(
+        UserProfile.blocked_at.is_not(None),
+        UserProfile.blocked_at < now - BLOCKED_ACCOUNT_RETENTION,
+    )
+    users = await session.execute(
+        delete(User).where(User.id.in_(blocked_ids)).returning(User.id)
+    )
+    return {
+        "superseded_screenings": len(screenings.all()),
+        "blocked_accounts": len(users.all()),
+    }
+
+
+def _iso(value: datetime | None) -> str | None:
+    return value.isoformat() if value is not None else None
+
+
+def _screening_export(row: HealthScreening) -> dict[str, Any]:
+    envelope = decrypt_json(
+        row.answers_ciphertext,
+        row.encryption_key_id,
+        aad=health_screening_aad(row.user_id, row.id, row.questionnaire_version),
+    )
+    return {
+        "questionnaire_version": row.questionnaire_version,
+        "answers": envelope["answers"],
+        "flagged_questions": envelope["flagged"],
+        "requires_obstetric_clearance": envelope["obstetric"],
+        "status": row.status.value,
+        "effective_status": effective_screening_status(
+            row.status.value, row.clearance_confirmed_at
+        ),
+        "answered_at": _iso(row.answered_at),
+        "clearance": (
+            {
+                "kind": row.clearance_kind.value if row.clearance_kind else None,
+                "confirmed_at": _iso(row.clearance_confirmed_at),
+                "wording": envelope.get("clearance_wording", []),
+            }
+            if row.clearance_confirmed_at is not None
+            else None
+        ),
+        "superseded_at": _iso(row.superseded_at),
+        "created_at": _iso(row.created_at),
+    }
+
+
+async def build_export(
+    session: AsyncSession, user: User, profile_v2: dict[str, Any]
+) -> dict[str, Any]:
+    uid = user.id
+
+    async def rows(model: Any) -> list[Any]:
+        return list((await session.scalars(select(model).where(model.user_id == uid))).all())
+
+    consents = await rows(Consent)
+    screenings = sorted(await rows(HealthScreening), key=lambda r: r.created_at)
+    activities = await rows(RecurringActivity)
+    sleep = await rows(SleepLog)
+    workouts = await rows(WorkoutLog)
+    checkins = await rows(DailyCheckin)
+    nutrition = await rows(NutritionCheckin)
+    scores = await rows(RecoveryScore)
+    coach = sorted(await rows(CoachMessage), key=lambda r: r.created_at)
+    prefs = await session.get(NotificationPreferences, uid)
+
+    return {
+        "generated_at": datetime.now(UTC).isoformat(),
+        "format_version": EXPORT_FORMAT_VERSION,
+        "account": {"identifier": user.identifier, "created_at": _iso(user.created_at)},
+        "profile": profile_v2,
+        "consents": [
+            {
+                "type": c.type.value,
+                "version": c.version,
+                "policy_locale": c.policy_locale.value if c.policy_locale else None,
+                "granted_at": _iso(c.granted_at),
+                "revoked_at": _iso(c.revoked_at),
+            }
+            for c in consents
+        ],
+        "health_screenings": [_screening_export(s) for s in screenings],
+        "recurring_activities": [
+            {
+                "client_id": str(a.client_id),
+                "kind": a.kind.value,
+                "weekdays": list(a.weekdays),
+                "minutes": a.minutes,
+                "effort": a.effort.value,
+                "updated_at": _iso(a.updated_at),
+                "deleted_at": _iso(a.deleted_at),
+            }
+            for a in activities
+        ],
+        "sleep_logs": [
+            {
+                "client_id": str(s.client_id),
+                "date": s.date.isoformat(),
+                "hours": float(s.hours),
+                "quality": s.quality,
+                "deleted_at": _iso(s.deleted_at),
+            }
+            for s in sleep
+        ],
+        "workout_logs": [
+            {
+                "client_id": str(w.client_id),
+                "date": w.date.isoformat(),
+                "type": w.type.value,
+                "duration_min": w.duration_min,
+                "rpe": w.rpe,
+                "deleted_at": _iso(w.deleted_at),
+            }
+            for w in workouts
+        ],
+        "daily_checkins": [
+            {
+                "client_id": str(c.client_id),
+                "date": c.date.isoformat(),
+                "energy": c.energy,
+                "mood": c.mood,
+                "soreness": c.soreness,
+                "deleted_at": _iso(c.deleted_at),
+            }
+            for c in checkins
+        ],
+        "nutrition_checkins": [
+            {
+                "client_id": str(n.client_id),
+                "date": n.date.isoformat(),
+                "adherence": n.adherence,
+                "hydration": n.hydration,
+                "deleted_at": _iso(n.deleted_at),
+            }
+            for n in nutrition
+        ],
+        "recovery_scores": [
+            {
+                "date": r.date.isoformat(),
+                "value": r.value,
+                "band": r.band.value,
+                "confidence": r.confidence.value,
+                "factors": r.factors,
+                "ruleset_version": r.ruleset_version,
+            }
+            for r in scores
+        ],
+        "coach_messages": [
+            {"role": m.role.value, "content": m.content, "created_at": _iso(m.created_at)}
+            for m in coach
+        ],
+        "notification_preferences": (
+            {
+                "checkin_reminder_enabled": prefs.checkin_reminder_enabled,
+                "checkin_reminder_time": prefs.checkin_reminder_time.strftime("%H:%M"),
+                "band_alerts_enabled": prefs.band_alerts_enabled,
+                "timezone": prefs.timezone,
+            }
+            if prefs
+            else None
+        ),
+    }

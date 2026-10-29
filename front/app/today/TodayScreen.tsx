@@ -55,7 +55,7 @@ export const TodayScreen = () => {
 
   useFocusEffect(
     useCallback(() => {
-      trackEvent("index_viewed", { screen: "today" });
+      trackEvent("index_viewed");
       setRefreshKey((value) => value + 1);
       refresh();
     }, [refresh]),

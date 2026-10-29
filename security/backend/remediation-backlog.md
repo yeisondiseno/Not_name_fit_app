@@ -1,36 +1,54 @@
-# Remediation Backlog
+# Remediation Backlog — Slice A (Agent 17)
+
+Canonical detail: [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md)
 
 | ID | Severity | Owner | Task | Effort |
 | --- | --- | --- | --- | --- |
-| BSEC-001 | High | Agent 14 | Protect `/internal/run-reminders` with `X-Cron-Secret`; send push server-side; never return tokens in HTTP body | S |
-| BSEC-002 | Critical | Agent 14 | Remove `dev_code` from register/login responses in non-dev environments | S |
-| BSEC-003 | Critical | Agent 14 | Restrict `dev_verification_code` acceptance to `environment == development` only | S |
-| BSEC-004 | High | Agent 14 | Rate limit `/auth/verify`; max 5 attempts per code then invalidate | M |
-| BSEC-005 | Medium | Agent 14 | Production CORS allowlist; reject `*` with credentials | S |
-| BSEC-006 | Medium | Agent 14 | Startup validation: fail if default secrets in staging/prod | S |
-| BSEC-007 | Medium | Agent 14 | Redis/DB-backed rate limiter for multi-worker deploy | M |
-| BSEC-008 | Medium | Agent 13 | Postgres RLS on tenant tables | L |
-| BSEC-009 | Low | Agent 14 | Disable `/docs` in production | S |
-| BSEC-010 | Low | Agent 13 | Unique partial index on `users.identifier` | S |
-| BSEC-011 | Low | Agent 14 | Extend `security-smoke.sh` for internal route | S |
-| BSEC-012 | Low | Agent 14 | Sentry PII scrubbing / lower trace sample | S |
-| BSEC-DEP-001 | Medium | Ops | Add `pip-audit` or OSV scan to CI | S |
+| BSEC-A-001 | High | Agent 14 | **Closed 2026-10-29** — Sentry scrubber + no locals | — |
+| BSEC-A-002 | High | Agent 14 | **Closed 2026-10-29** — HMAC-pepper OTPs | — |
+| BSEC-A-003 | Medium | Agent 14 | Shared (Redis/Postgres) rate limiter before multi-instance | M |
+| BSEC-A-004 | Medium | Agent 13 | Partial unique index `users.identifier WHERE deleted_at IS NULL` | S |
+| BSEC-A-005 | Medium | Agent 14 | Fail closed if `ENVIRONMENT` unset (do not default to development) | S |
+| BSEC-A-006 | Medium | Agent 13 | RLS on user-scoped tables | L |
+| BSEC-A-007 | Medium | Agent 14 | `docs_url=None` outside development | S |
+| BSEC-A-008 | Medium | Agent 14 | Step-up auth before `GET /account/export` | M |
+| BSEC-A-009 | Medium | Agent 14 | Rate-limit normalized identifier + IP | S |
+| BSEC-A-010 | Medium | Ops | `pip-audit` / OSV in `.github/workflows/backend.yml` | S |
+| BSEC-A-011 | Low | Agent 14 | Constant-time cron secret compare | S |
+| BSEC-A-012 | Low | Agent 14 | `Cache-Control: no-store` on `/recurring-activities` | S |
+| BSEC-A-013 | Low | Agent 14 | Pin JWT algorithm to HS256 | S |
+| BSEC-A-014 | Low | Agent 14 | **Closed** with A-002 (`compare_digest`) | — |
+| BSEC-A-015 | Low | Agent 14 | `onboarding_incomplete` on `PUT /profile` | S |
+| BSEC-A-016 | Low | Agent 14 | Field-names-only 422 on all `/api/v1/*` | S |
+| BSEC-A-017 | Info | Agent 14 | Coach query must not load `answers_ciphertext` | S |
 
-## Priority order (sprint)
+## Closed (prior audit + this retest)
 
-1. **BSEC-002 + BSEC-003** — same PR, auth hotfix (Critical)
-2. **BSEC-001** — internal endpoint + cron secret wiring (High)
-3. **BSEC-004** — verify brute-force protection (High)
-4. BSEC-005, BSEC-006, BSEC-007 — hardening before prod traffic
-5. BSEC-008, BSEC-010 — schema hardening (Agent 13)
+| ID | Notes |
+| --- | --- |
+| BSEC-001 | Cron requires secret outside development; HTTP body is counts only |
+| BSEC-002 | `dev_code` only when `environment == development` |
+| BSEC-003 | Static `123456` only in development |
+| BSEC-004 | Verify limiter + 5-attempt lockout |
+| BSEC-005 | CORS default `[]`; `*` rejected outside development |
+| BSEC-006 | JWT default and health-dev-key rejected outside development |
+| BSEC-A-001 | Sentry scrubber (retest 2026-10-29) |
+| BSEC-A-002 | HMAC OTP (retest 2026-10-29) |
+| BSEC-A-014 | `compare_digest` with A-002 |
+
+## Priority (non-blocking)
+
+1. A-005, A-007 — misconfiguration
+2. A-004, A-003, A-009, A-008 — identity and export
+3. A-006, A-010 — depth and supply chain
 
 ## Release gate
 
 | Condition | Status |
 | --------- | ------ |
-| Critical findings = 0 | **Open (2)** |
-| High findings = 0 | **Open (2)** |
-| Security smoke in CI | Partial |
-| Frontend security (Agent 16) | Not in scope |
+| Critical findings = 0 | **Met** |
+| High findings = 0 | **Met** (A-001, A-002 closed 2026-10-29) |
+| Security smoke in CI | Partial (pytest coverage; no DAST) |
+| Frontend security (Agent 16) | Not in this engagement |
 
-**Decision: DO NOT MERGE / DO NOT RELEASE** until BSEC-001 through BSEC-004 are fixed and retested.
+**Decision: SHIP-WITH-MEDIUM.** Eight Medium items remain and do not block per policy.

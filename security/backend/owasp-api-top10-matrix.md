@@ -1,16 +1,16 @@
-# OWASP API Security Top 10 (2023) — Matrix
+# OWASP API Security Top 10 (2023) — Slice A
 
-| ID | Risk | Result | Findings |
-| --- | --- | --- | --- |
-| API1 | Broken Object Level Authorization | **Pass** | Authenticated routes scope by JWT `user_id` |
-| API2 | Broken Authentication | **Fail** | BSEC-002, BSEC-003, BSEC-004 |
-| API3 | Broken Object Property Level Authorization | **Pass** | Profile/update models whitelist fields; no role escalation fields |
-| API4 | Unrestricted Resource Consumption | **Fail** | In-memory limits; verify unbounded (BSEC-004, BSEC-007) |
-| API5 | Broken Function Level Authorization | **Fail** | BSEC-001 internal endpoint |
-| API6 | Unrestricted Access to Sensitive Business Flows | **Fail** | OTP verify brute force (BSEC-004) |
-| API7 | Server Side Request Forgery | **Pass** | N/A in scope |
-| API8 | Security Misconfiguration | **Fail** | CORS, Swagger, defaults (BSEC-005, BSEC-006, BSEC-009) |
-| API9 | Improper Inventory Management | **Partial** | Internal route on public router prefix |
-| API10 | Unsafe Consumption of APIs | **Pass** | No third-party response trust issues in scope |
+Canonical: [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md)
 
-**Overall:** **FAIL** — API2, API4, API5, API6, API8 blocking.
+| ID | Result | Notes |
+| -- | ------ | ----- |
+| API1 BOLA | **Pass** | Recurring-activities foreign id → 404; screening/export have no object id |
+| API2 Broken Auth | **Pass** | BSEC-A-002 closed (HMAC-SHA256 OTP) |
+| API3 Property-level | **Pass** | `extra=forbid`; screening POST returns status only |
+| API4 Resource consumption | **Partial** | Limiters exist; in-process (A-003); phone key not normalized (A-009) |
+| API5 Function-level | **Pass** | Cron secret outside development; no admin API |
+| API6 Sensitive business flows | **Partial** | Export without step-up (A-008) |
+| API7 SSRF | **Pass** | |
+| API8 Misconfig | **Partial** | Sentry High closed; `/docs` still public (A-007) |
+| API9 Inventory | **Partial** | Public OpenAPI; deprecated auth aliases |
+| API10 Unsafe consumption | **Pass** | LLM sees screening **status** only |

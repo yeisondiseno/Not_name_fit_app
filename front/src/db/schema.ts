@@ -1,9 +1,9 @@
 /**
- * Local SQLite schema (Slice 1).
+ * Local SQLite schema.
  * Structured for future WatermelonDB migration — table/column names mirror back-schema.md.
  */
 export const DB_NAME = "not_name_fit.db";
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const MIGRATION_V1_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -88,6 +88,33 @@ export const MIGRATION_V1_STATEMENTS = [
     value TEXT NOT NULL
   );`,
 ] as const;
+
+export const MIGRATION_V2_STATEMENTS = [
+  `ALTER TABLE users ADD COLUMN account_state TEXT NOT NULL DEFAULT 'signed_out';`,
+  `ALTER TABLE users ADD COLUMN onboarding_step INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE users ADD COLUMN onboarding_completed_at TEXT;`,
+  `ALTER TABLE users ADD COLUMN onboarding_variant TEXT NOT NULL DEFAULT 'full';`,
+  `ALTER TABLE users ADD COLUMN analytics_id TEXT;`,
+  `ALTER TABLE users ADD COLUMN profile_json TEXT;`,
+  `ALTER TABLE users ADD COLUMN server_fetched_at TEXT;`,
+  `UPDATE users SET account_state = 'active', onboarding_completed_at = updated_at
+    WHERE onboarding_complete = 1 AND onboarding_completed_at IS NULL;`,
+  `CREATE TABLE IF NOT EXISTS onboarding_outbox (
+    id TEXT PRIMARY KEY NOT NULL,
+    seq INTEGER NOT NULL,
+    op TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error_code TEXT,
+    created_at TEXT NOT NULL
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_onboarding_outbox_seq ON onboarding_outbox (seq);`,
+] as const;
+
+export const MIGRATIONS: Record<number, readonly string[]> = {
+  1: MIGRATION_V1_STATEMENTS,
+  2: MIGRATION_V2_STATEMENTS,
+};
 
 // Must exist before any migration-version check runs, so it is created
 // outside MIGRATION_V1_STATEMENTS rather than as part of the versioned batch.

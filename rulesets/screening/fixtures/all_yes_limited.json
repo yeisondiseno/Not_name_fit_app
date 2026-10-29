@@ -1,0 +1,26 @@
+{
+  "questionnaire_version": "parq7.v1",
+  "description": "All seven answered Yes",
+  "answers": {
+    "q1": true,
+    "q2": true,
+    "q3": true,
+    "q4": true,
+    "q5": true,
+    "q6": true,
+    "q7": true
+  },
+  "expected": {
+    "status": "limited",
+    "flagged": [
+      "q1",
+      "q2",
+      "q3",
+      "q4",
+      "q5",
+      "q6",
+      "q7"
+    ],
+    "requires_obstetric_clearance": true
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "version": "parq7.v1",
+  "questions": [
+    { "id": "q1", "flag": "general" },
+    { "id": "q2", "flag": "general" },
+    { "id": "q3", "flag": "general" },
+    { "id": "q4", "flag": "general" },
+    { "id": "q5", "flag": "general" },
+    { "id": "q6", "flag": "obstetric" },
+    { "id": "q7", "flag": "general" }
+  ],
+  "rule": "any_true_is_limited"
+}

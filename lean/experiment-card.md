@@ -263,8 +263,8 @@ cycle 1. A + B + C can reach users in mid-January 2027 if G1 passes on schedule.
 | 1 | **Staged ruling overridden.** Slices A–E are built now as the MVP; the gates are revisited once user personas validate it | Build proceeds **outside the learning gate**. Agent 26 must log the override in `learning-log.md`. Pre-registered thresholds (§4–§6) and guardrails (§8) still apply and are read at the first review |
 | 2 | **Concierge operator:** the founder, **in person** (not WhatsApp) | EXP-002 runs face to face; the founder records follow / not-follow per yellow and red day with the same definitions as §3 |
 | 3 | **No waitlist arm** while the product is private and validated in person | §7 randomized arm dropped for now. Decisions rely on the absolute thresholds anchored to the concierge result; the arm is reconsidered at public launch |
-| 4 | Analytics provider: **PostHog Cloud** | Key configured in `front/.env` (gitignored). Autocapture and session replay off, event allow-list only (NFR-04), opaque user id, no health values. SDK wiring is part of the instrumentation slice |
-| 5 | Age verification | Pending (see PRD Q1) |
+| 4 | Analytics provider: **PostHog Cloud US** (`https://us.i.posthog.com`) | Key in `front/.env` (gitignored). Autocapture and session replay off, event allow-list only (NFR-04), opaque user id, no health values. SDK wiring is part of Slice A instrumentation |
+| 5 | Age: **18+ self-declared** checkbox on consent, no verification; minimum age not lowered | PRD Q1 resolved; FR-A05 updated |
 
 ---
 

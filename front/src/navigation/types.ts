@@ -1,18 +1,31 @@
+import type { NavigatorScreenParams } from "@react-navigation/native";
+
 export type RootStackParamList = {
+  Auth: undefined;
   Onboarding: undefined;
+  Blocked: undefined;
   Main: undefined;
 };
 
-export type OnboardingStackParamList = {
+export type AuthStackParamList = {
   Welcome: undefined;
-  Register: { purpose?: "register" | "login" } | undefined;
-  Verify: { identifier: string; purpose?: "register" | "login" };
-  Consent: { purpose?: "register" | "login" } | undefined;
-  OnboardingSteps: undefined;
+  Identify: undefined;
+  Verify: { identifier: string; devCode?: string };
+};
+
+export type OnboardingStackParamList = {
+  Consent: undefined;
+  AboutYou: undefined;
+  HealthCheck: { mode: "onboarding" | "redo" } | undefined;
+  Body: undefined;
+  Goal: undefined;
+  Week: undefined;
+  SleepBaseline: undefined;
+  PlanReveal: undefined;
 };
 
 export type MainTabParamList = {
-  Today: undefined;
+  Today: NavigatorScreenParams<TodayStackParamList> | undefined;
   Sleep: undefined;
   Exercise: undefined;
   Nutrition: undefined;
@@ -23,4 +36,13 @@ export type TodayStackParamList = {
   Profile: undefined;
   Coach: undefined;
   CheckIn: undefined;
+  ProfileHealthCheck: undefined;
+  ProfileClearance: undefined;
+  ProfileRedoHealthCheck: { mode: "redo" };
+  ProfileAboutYou: undefined;
+  ProfileBody: undefined;
+  ProfileGoalTraining: undefined;
+  ProfileRecurringActivities: undefined;
+  ProfileSleep: undefined;
+  ProfilePrivacyData: undefined;
 };

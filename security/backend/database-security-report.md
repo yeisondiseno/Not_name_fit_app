@@ -1,42 +1,25 @@
-# Database Security Report
+# Database security — Slice A (`0002_slice_a_onboarding`)
 
-## Migration review — `0001_initial`
+Canonical: [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md)
 
-| Check | Status | Detail |
-| ----- | ------ | ------ |
-| Secrets in migration | **Pass** | Static DDL only |
-| Destructive ops | **Pass** | Clean initial migration; downgrade defined |
-| Parameterized execution | **Pass** | Alembic `op.create_table` / static SQL |
-| Least-privilege DB roles | **Fail** | Single `DATABASE_URL`; no separate migration vs app role |
-| RLS policies | **Fail** | Not enabled on any table |
-| Sensitive column protection | **Partial** | `code_hash`, `token_hash` hashed; identifiers plaintext (expected) |
-| Indexes for auth lookups | **Partial** | No unique on `users.identifier` |
-| FK cascades on delete | **Pass** | User delete cascades to child tables |
-| pgcrypto extension | **Pass** | `gen_random_uuid()` for PKs |
+## Passed
 
-## Schema — notification tables (new in scope)
+- No secrets in the migration.
+- Parameterized ORM in Agent 14; migration is static DDL.
+- `health_screenings.answers_ciphertext` BYTEA NOT NULL; app-level AES-256-GCM (TRD §8).
+- Unique `(user_id, client_id)` on screenings and activities; partial unique current screening; partial unique active `(user_id, kind)` on activities.
+- FK `ON DELETE CASCADE` from `users` — account delete wipes screenings.
+- Check constraints on clearance pair, weekdays, minutes, onboarding step, blocked vs completed.
+- Downgrade is documented as lossy (drops encrypted answers).
 
-| Table | Sensitivity | App access pattern |
-| ----- | ----------- | ------------------ |
-| `notification_preferences` | Medium | User-scoped GET/PUT |
-| `push_tokens` | **High** | User registers token; **bulk read via internal job** |
-| `scheduled_notifications` | Medium | Written by scheduler; read by internal job globally |
+## Open
 
-**Risk:** `process_due_notifications` selects all due rows without tenant filter — acceptable for batch job **only if** job trigger is strongly authenticated.
+| ID | Issue |
+| -- | ----- |
+| BSEC-A-004 | No partial unique on `users.identifier` (specified in `planing/back-schema.md`, missing in 0001/0002) |
+| BSEC-A-006 | No RLS; app role can `SELECT` all tenants’ plaintext status/PII and ciphertext |
 
-## Query patterns (Agent 14)
+## T6 / T7
 
-- **Recovery recompute:** `insert().on_conflict_do_update` with bound values — safe
-- **Sync upserts:** ORM/Core with UUID/date parsing — no SQLi; validation gaps possible (type errors)
-- **Scheduler:** Standard `select().where(user_id=...)` for band alerts
-
-## Recommendations (Agent 13)
-
-1. Add partial unique index: `CREATE UNIQUE INDEX uq_users_identifier_active ON users (identifier) WHERE deleted_at IS NULL`
-2. Enable RLS on `sleep_logs`, `workout_logs`, `daily_checkins`, `nutrition_checkins`, `recovery_scores`, `push_tokens`, `notification_preferences`, `coach_messages`
-3. Separate DB roles: `fit_app` (DML only) vs `fit_migrate` (DDL)
-4. Audit table optional for ruleset activation (`publish_ruleset.py`)
-
-## Backup / PITR
-
-Not in repo scope — flag for ops: health data requires encrypted backups and tested restore.
+- `status` and `clearance_kind` / `clearance_confirmed_at` remain plaintext — **accepted** (gating). Never log.
+- Flagged ids live only inside the encrypted envelope, returned owner-only on GET current — **accepted**.

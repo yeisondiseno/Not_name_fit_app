@@ -11,6 +11,25 @@ from app.db.models import (
     UserProfile,
     WorkoutLog,
 )
+from app.modules.onboarding.domain.state import effective_screening_status
+from app.modules.screening.service import get_current_screening
+
+SCREENING_LINE = {
+    "es": {
+        "cleared": "- Evaluación de salud: apta",
+        "limited": (
+            "- Evaluación de salud: limitada (solo actividad ligera; derivar a un profesional "
+            "antes de subir la intensidad)"
+        ),
+    },
+    "en": {
+        "cleared": "- Screening: cleared",
+        "limited": (
+            "- Screening: limited (light activity only; refer to a professional before "
+            "raising intensity)"
+        ),
+    },
+}
 
 
 async def build_grounding_context(session: AsyncSession, user_id: UUID, locale: str) -> str:
@@ -56,11 +75,21 @@ async def build_grounding_context(session: AsyncSession, user_id: UUID, locale: 
         )
     ).all()
 
+    # Status only: never the answers, flagged question ids or clearance kind (NFR-03).
+    screening = await get_current_screening(session, user_id)
+    screening_status = (
+        effective_screening_status(screening.status.value, screening.clearance_confirmed_at)
+        if screening is not None
+        else None
+    )
+    limited = screening_status != "cleared"
+
     lang = "en" if locale.startswith("en") else "es"
     lines: list[str] = []
 
     if lang == "es":
         lines.append("Contexto del usuario (solo para orientar, no repetir literalmente):")
+        lines.append(SCREENING_LINE["es"]["limited" if limited else "cleared"])
         if profile:
             lines.append(
                 f"- Objetivo: {profile.goal.value}; entrena {profile.training_days_per_week} d/sem; "
@@ -88,6 +117,7 @@ async def build_grounding_context(session: AsyncSession, user_id: UUID, locale: 
             lines.append(f"- Promedio sueño 7d: {avg:.1f}h")
     else:
         lines.append("User context (for guidance only, do not repeat verbatim):")
+        lines.append(SCREENING_LINE["en"]["limited" if limited else "cleared"])
         if profile:
             lines.append(
                 f"- Goal: {profile.goal.value}; trains {profile.training_days_per_week} d/wk; "

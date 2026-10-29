@@ -13,6 +13,15 @@ import { AppIcons } from "@/ui/icons";
 // Screens
 import { CheckInScreen } from "@/app/today/CheckInScreen";
 import { CoachScreen } from "@/app/coach/CoachScreen";
+import { AboutYouEditScreen } from "@/app/onboarding/AboutYouScreen";
+import { BodyEditScreen } from "@/app/onboarding/BodyScreen";
+import { GoalTrainingEditScreen } from "@/app/onboarding/GoalScreen";
+import { RecurringActivitiesEditScreen } from "@/app/onboarding/WeekScreen";
+import { SleepEditScreen } from "@/app/onboarding/SleepBaselineScreen";
+import { HealthCheckScreen } from "@/app/onboarding/HealthCheckScreen";
+import { ClearanceScreen } from "@/app/profile/ClearanceScreen";
+import { HealthCheckStatusScreen } from "@/app/profile/HealthCheckStatusScreen";
+import { PrivacyDataScreen } from "@/app/profile/PrivacyDataScreen";
 import { ProfileScreen } from "@/app/profile/ProfileScreen";
 import { TodayScreen } from "@/app/today/TodayScreen";
 
@@ -58,9 +67,26 @@ export const TodayStack = () => {
       <Stack.Screen
         name="CheckIn"
         component={CheckInScreen}
-        // The screen carries its own h1; an empty title avoids leaking the route name.
         options={{ presentation: "modal", title: "" }}
       />
+      <Stack.Screen name="ProfileHealthCheck" component={HealthCheckStatusScreen} options={{ title: "" }} />
+      <Stack.Screen name="ProfileClearance" component={ClearanceScreen} options={{ title: "" }} />
+      <Stack.Screen
+        name="ProfileRedoHealthCheck"
+        component={HealthCheckScreen}
+        initialParams={{ mode: "redo" }}
+        options={{ title: "" }}
+      />
+      <Stack.Screen name="ProfileAboutYou" component={AboutYouEditScreen} options={{ title: "" }} />
+      <Stack.Screen name="ProfileBody" component={BodyEditScreen} options={{ title: "" }} />
+      <Stack.Screen name="ProfileGoalTraining" component={GoalTrainingEditScreen} options={{ title: "" }} />
+      <Stack.Screen
+        name="ProfileRecurringActivities"
+        component={RecurringActivitiesEditScreen}
+        options={{ title: "" }}
+      />
+      <Stack.Screen name="ProfileSleep" component={SleepEditScreen} options={{ title: "" }} />
+      <Stack.Screen name="ProfilePrivacyData" component={PrivacyDataScreen} options={{ title: "" }} />
     </Stack.Navigator>
   );
 };

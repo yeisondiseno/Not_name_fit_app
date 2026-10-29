@@ -1,47 +1,44 @@
-# Threat Model — Backend (Slice 2 delivery)
+# Threat Model — Backend (Slice A)
 
 ## Engagement
 
 | Field | Value |
 | ----- | ----- |
-| **Target** | `back/` FastAPI API (`/api/v1/*`, `/health`, `/docs`) |
-| **Stack** | Python 3.12, FastAPI, SQLAlchemy 2 async, PostgreSQL, Alembic |
-| **Data classes** | PII (email/phone identifiers), health/fitness logs, push tokens, JWT refresh tokens |
-| **Auth** | Passwordless OTP (6-digit code) → JWT access + refresh (HS256) |
+| **Target** | `back/` FastAPI (`/api/v1/*`, `/health`, `/docs`) |
+| **Stack** | Python 3.12, FastAPI, SQLAlchemy 2 async, PostgreSQL, Alembic, AES-256-GCM |
+| **Data classes** | Special-category health (PAR-Q answers, flagged ids, obstetric flag, clearance wording); health-derived status; PII (identifier, birth year, sex, weight, height, schedule); OTP hashes; JWT/refresh; `analytics_id` |
+| **Auth** | 6-digit OTP → JWT access (HS256, 30 min) + opaque refresh (30 d) |
 | **Conformance** | OWASP ASVS L2 + API Top 10 (2023) + Top 10 2021 |
-| **Assumptions** | Static review only; no staging DAST executed in this audit |
+| **Assumptions** | Static review only; no staging DAST |
 
 ## Trust boundaries
 
 ```
-[Mobile client] --HTTPS--> [FastAPI API] --TLS--> [PostgreSQL]
+[Mobile client] --TLS--> [FastAPI API] --TLS--> [PostgreSQL]
                               |
-                              +--> [Expo Push] (payloads returned to caller of internal job)
-                              +--> [Sentry] (optional, traces_sample_rate=0.2)
-                              +--> [Cron caller] (intended: /internal/run-reminders)
+                              +--> [Sentry] (optional DSN; scrubber + no locals; traces dropped on health paths)
+                              +--> [LLM] (coach grounding: screening status only)
+                              +--> [Cron] (X-Cron-Secret outside development)
+                              +--> [Secret manager] (JWT_SECRET, HEALTH_DATA_KEYS)
 ```
 
 ## Threat actors
 
 | Actor | Goal |
 | ----- | ---- |
-| Anonymous internet user | Auth bypass, enumerate users, harvest push tokens |
-| Authenticated user | Horizontal IDOR on another user's data |
-| Insider / misconfigured cron | Trigger mass notification processing |
-| Dependency attacker | Exploit known CVE in server packages |
+| Anonymous internet user | OTP brute force, user enumeration, cron abuse |
+| Authenticated user | Horizontal IDOR (recurring activities, screening, export) |
+| Stolen bearer / device | Full account export of decrypted health data |
+| DB-only attacker (backup, replica, SQLi later) | Crack OTP hashes → export oracle; read plaintext status/PII |
+| Operator misconfig | Deploy with `ENVIRONMENT` unset → development shortcuts |
+| Telemetry processor | Receive PAR-Q answers via exception locals |
 
 ## Assets at risk
 
-- User identifiers (email/phone)
-- Health logs (sleep, workouts, check-ins, nutrition)
-- Recovery scores and coach messages
-- Expo push tokens (device targeting)
-- JWT secrets and refresh token hashes
-- Ruleset configuration (business logic)
+- PAR-Q answers (ciphertext at rest; plaintext in process, export, and currently Sentry locals)
+- Screening status / clearance kind (plaintext by design, T6 accepted)
+- Identifiers, birth year, weight, height, schedule
+- OTP hashes, refresh token hashes, JWT secret, health-data keys
+- Expo push tokens (no longer returned on the cron HTTP body)
 
-## Key design decisions reviewed
-
-- App-layer authorization via `current_user_id` JWT dependency (no Postgres RLS)
-- In-process memory rate limiters (not shared across workers)
-- Internal cron endpoint exposed on same router as public API
-- OTP codes hashed at rest; delivery channel not implemented (dev_code returned in API)
+Full findings: [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md)

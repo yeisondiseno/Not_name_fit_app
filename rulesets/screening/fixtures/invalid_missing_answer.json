@@ -1,0 +1,15 @@
+{
+  "questionnaire_version": "parq7.v1",
+  "description": "Q4 missing: all 7 answers are required",
+  "answers": {
+    "q1": false,
+    "q2": false,
+    "q3": false,
+    "q5": false,
+    "q6": false,
+    "q7": false
+  },
+  "expected": {
+    "error": "invalid_answers"
+  }
+}
