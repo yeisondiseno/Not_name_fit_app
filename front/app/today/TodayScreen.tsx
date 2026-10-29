@@ -27,6 +27,7 @@ import { trackEvent } from "@/analytics/index";
 import { fetchCoachMessages } from "@/api/coachApi";
 import { todayIsoDate } from "@/db/database";
 import { useRecoveryIndex } from "@/recovery/useRecoveryIndex";
+import { useFlag } from "@/flags/useFlag";
 import { useLocaleStore, useSessionStore } from "@/stores/appStores";
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
@@ -40,6 +41,7 @@ type TodayNav = CompositeNavigationProp<
 
 export const TodayScreen = () => {
   const { t, i18n } = useTranslation(["today", "coach", "common", "exercise", "nutrition", "onboarding"]);
+  const guided = useFlag("slice_b_guided_plan");
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const navigation = useNavigation<TodayNav>();
@@ -120,7 +122,7 @@ export const TodayScreen = () => {
           />
           <ListRow
             icon={AppIcons.exercise}
-            title={t("exerciseShortcut")}
+            title={guided ? t("trainingShortcut") : t("exerciseShortcut")}
             supporting={
               workout
                 ? t("exerciseDone", {

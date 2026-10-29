@@ -1,0 +1,39 @@
+{
+  "name": "adjust_green_low",
+  "description": "Green low → as planned, no top-set attempts",
+  "template_version": "plan_templates.v1",
+  "band": "green",
+  "confidence": "low",
+  "pain_areas": [],
+  "session": {
+    "day_index": 1,
+    "weekday": 1,
+    "kind": "strength",
+    "name_key": "plan.session.fullBodyA",
+    "planned_minutes": 60,
+    "recurring_activity_kind": null,
+    "exercises": [
+      {
+        "id": "barbell_back_squat",
+        "name_key": "plan.exercise.barbellBackSquat",
+        "movement": "squat",
+        "muscles_primary": ["quads"],
+        "muscles_secondary": ["glutes", "adductors", "lower_back"],
+        "sets": 3,
+        "rep_min": 6,
+        "rep_max": 12,
+        "rir_min": 1,
+        "rir_max": 2,
+        "optional": false
+      }
+    ]
+  },
+  "expected": {
+    "adjustment_key": "as_planned",
+    "kind": "strength",
+    "name_key": "plan.session.fullBodyA",
+    "sets": 3,
+    "no_top_sets": true,
+    "progression_allowed": false
+  }
+}

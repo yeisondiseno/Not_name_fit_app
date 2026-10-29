@@ -17,6 +17,7 @@ from app.db.models import (
     ConsentType,
     HealthScreening,
     LocaleCode,
+    RecurringActivity,
     User,
     UserProfile,
     UserStatus,
@@ -50,7 +51,13 @@ from app.modules.onboarding.schemas import (
     WeekValues,
     parse_model,
 )
-from app.modules.profile.service import apply_profile_values, build_profile_v2, replace_activities
+from app.modules.plan.service import create_initial_plan
+from app.modules.profile.service import (
+    active_activities,
+    apply_profile_values,
+    build_profile_v2,
+    replace_activities,
+)
 from app.modules.screening.service import get_current_screening
 from app.shared.errors import ConflictError, UnprocessableError
 
@@ -311,4 +318,48 @@ async def complete_onboarding(
     now = datetime.now(UTC)
     profile.onboarding_completed_at = now
     profile.updated_at = now
+
+    if get_flags()["slice_b_guided_plan"] and cleared:
+        await _create_first_plan(session, ctx, body, now)
+
     await session.commit()
+
+
+async def _create_first_plan(
+    session: AsyncSession,
+    ctx: UserContext,
+    body: OnboardingCompleteRequest,
+    now: datetime,
+) -> None:
+    profile = ctx.profile
+    activities: list[RecurringActivity] = await active_activities(session, ctx.user_id)
+    activity_id_by_kind = {row.kind.value: row.id for row in activities}
+    inputs = {
+        "goal": profile.goal.value,
+        "training_status": (
+            profile.training_experience.value if profile.training_experience else "novice"
+        ),
+        "days_per_week": profile.training_days_per_week,
+        "session_minutes": profile.session_minutes or 60,
+        "equipment": profile.equipment.value if profile.equipment else "full_gym",
+        "training_weekdays": list(profile.training_weekdays or []),
+        "recurring_activities": [
+            {
+                "kind": row.kind.value,
+                "weekdays": list(row.weekdays),
+                "minutes": row.minutes,
+                "effort": row.effort.value,
+                "id": str(row.id),
+            }
+            for row in activities
+        ],
+        "effective_screening_status": "cleared",
+    }
+    await create_initial_plan(
+        session,
+        user_id=ctx.user_id,
+        inputs=inputs,
+        plan_client_id=body.plan_client_id,
+        activity_id_by_kind=activity_id_by_kind,
+        now=now,
+    )

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExerciseScreen } from "@/app/exercise/ExerciseScreen";
 import { NutritionScreen } from "@/app/nutrition/NutritionScreen";
 import { SleepScreen } from "@/app/sleep/SleepScreen";
+import { TrainingStack } from "@/navigation/TrainingStack";
 
 // Components
 import { Icon } from "@/ui/Icon";
@@ -17,6 +18,7 @@ import { TodayStack } from "@/navigation/TodayStack";
 
 // Utils
 import { getCompactHeaderOptions } from "@/navigation/headerOptions";
+import { useFlag } from "@/flags/useFlag";
 import { useTheme } from "@/ui/theme/ThemeProvider";
 
 // Types
@@ -25,7 +27,8 @@ import type { MainTabParamList } from "@/navigation/types";
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export const MainTabs = () => {
-  const { t } = useTranslation(["today", "sleep", "exercise", "nutrition"]);
+  const { t } = useTranslation(["today", "sleep", "exercise", "nutrition", "training"]);
+  const guided = useFlag("slice_b_guided_plan");
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const tabBarBottomInset = Math.max(insets.bottom, 0);
@@ -75,11 +78,12 @@ export const MainTabs = () => {
       />
       <Tab.Screen
         name="Exercise"
-        component={ExerciseScreen}
+        component={guided ? TrainingStack : ExerciseScreen}
         options={{
-          title: t("exercise:title"),
+          title: guided ? t("training:title") : t("exercise:title"),
+          tabBarLabel: guided ? t("training:title") : t("exercise:title"),
           tabBarButtonTestID: "tab-exercise",
-          headerShown: true,
+          headerShown: !guided,
           tabBarIcon: ({ color, size }) => (
             <Icon icon={AppIcons.exercise} color={color} size={size} />
           ),

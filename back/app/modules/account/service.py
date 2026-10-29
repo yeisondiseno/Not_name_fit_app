@@ -15,12 +15,15 @@ from app.db.models import (
     CoachMessage,
     Consent,
     DailyCheckin,
+    ExerciseLog,
     HealthScreening,
     NotificationPreferences,
     NutritionCheckin,
+    PlanSession,
     RecoveryScore,
     RecurringActivity,
     SleepLog,
+    TrainingPlan,
     User,
     UserGoal,
     UserProfile,
@@ -139,8 +142,12 @@ async def build_export(
     checkins = await rows(DailyCheckin)
     nutrition = await rows(NutritionCheckin)
     scores = await rows(RecoveryScore)
+    plans = await rows(TrainingPlan)
+    plan_sessions = await rows(PlanSession)
+    exercise_logs = await rows(ExerciseLog)
     coach = sorted(await rows(CoachMessage), key=lambda r: r.created_at)
     prefs = await session.get(NotificationPreferences, uid)
+    plan_id_to_client = {p.id: p.client_id for p in plans}
 
     return {
         "generated_at": datetime.now(UTC).isoformat(),
@@ -187,9 +194,61 @@ async def build_export(
                 "type": w.type.value,
                 "duration_min": w.duration_min,
                 "rpe": w.rpe,
+                "plan_session_client_id": (
+                    str(w.plan_session_client_id) if w.plan_session_client_id else None
+                ),
+                "outcome": w.outcome.value if w.outcome else None,
+                "band_applied": w.band_applied,
+                "source": w.source.value,
                 "deleted_at": _iso(w.deleted_at),
             }
             for w in workouts
+        ],
+        "training_plans": [
+            {
+                "client_id": str(p.client_id),
+                "version": p.version,
+                "status": p.status.value,
+                "template_version": p.template_version,
+                "generator_version": p.generator_version,
+                "inputs_snapshot": p.inputs_snapshot,
+                "inputs_hash": p.inputs_hash,
+                "output_hash": p.output_hash,
+                "mesocycle_weeks": p.mesocycle_weeks,
+                "starts_on": p.starts_on.isoformat(),
+                "ends_on": p.ends_on.isoformat(),
+                "deleted_at": _iso(p.deleted_at),
+            }
+            for p in plans
+        ],
+        "plan_sessions": [
+            {
+                "client_id": str(s.client_id),
+                "plan_client_id": str(plan_id_to_client.get(s.plan_id, s.plan_id)),
+                "week_index": s.week_index,
+                "day_index": s.day_index,
+                "weekday": s.weekday,
+                "scheduled_on": s.scheduled_on.isoformat(),
+                "kind": s.kind.value,
+                "name_key": s.name_key,
+                "planned_minutes": s.planned_minutes,
+                "exercises": s.exercises,
+                "deleted_at": _iso(s.deleted_at),
+            }
+            for s in plan_sessions
+        ],
+        "exercise_logs": [
+            {
+                "client_id": str(e.client_id),
+                "workout_log_client_id": str(e.workout_log_client_id),
+                "exercise_id": e.exercise_id,
+                "set_index": e.set_index,
+                "load_kg": float(e.load_kg) if e.load_kg is not None else None,
+                "reps": e.reps,
+                "rir": e.rir,
+                "deleted_at": _iso(e.deleted_at),
+            }
+            for e in exercise_logs
         ],
         "daily_checkins": [
             {

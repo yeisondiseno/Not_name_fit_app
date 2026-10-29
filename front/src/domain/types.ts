@@ -43,6 +43,11 @@ export type SleepLog = {
   deletedAt: string | null;
 };
 
+export type SessionOutcome = "done" | "adjusted" | "skipped" | "replaced";
+export type WorkoutSource = "free" | "plan" | "recurring";
+export type PlanStatus = "active" | "superseded";
+export type SessionKind = "strength" | "cardio" | "recovery" | "recurring_block" | "deload";
+
 export type WorkoutLog = {
   id: string;
   userId: string;
@@ -51,9 +56,67 @@ export type WorkoutLog = {
   type: WorkoutType;
   durationMin: number;
   rpe: number;
+  planSessionClientId: string | null;
+  outcome: SessionOutcome | null;
+  bandApplied: "green" | "yellow" | "red" | null;
+  source: WorkoutSource;
   updatedAt: string;
   deletedAt: string | null;
 };
+
+export type LocalTrainingPlan = {
+  id: string;
+  userId: string;
+  clientId: string;
+  version: number;
+  status: PlanStatus;
+  templateVersion: string;
+  generatorVersion: string;
+  inputsSnapshot: string;
+  inputsHash: string;
+  outputHash: string;
+  mesocycleWeeks: number;
+  startsOn: string;
+  endsOn: string;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+export type LocalPlanSession = {
+  id: string;
+  planId: string;
+  userId: string;
+  clientId: string;
+  weekIndex: number;
+  dayIndex: number;
+  weekday: number;
+  scheduledOn: string;
+  kind: SessionKind;
+  nameKey: string;
+  plannedMinutes: number;
+  exercises: string;
+  recurringActivityId: string | null;
+  priority: boolean;
+  movedFrom: string | null;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+export type LocalExerciseLog = {
+  id: string;
+  userId: string;
+  clientId: string;
+  workoutLogClientId: string;
+  exerciseId: string;
+  setIndex: number;
+  loadKg: number | null;
+  reps: number | null;
+  rir: number | null;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+export const LOAD_EXCLUDED_OUTCOMES: readonly SessionOutcome[] = ["skipped", "replaced"];
 
 export type DailyCheckin = {
   id: string;

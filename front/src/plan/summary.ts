@@ -1,5 +1,6 @@
 // Types
 import type { EquipmentAccess, TrainingExperience, UserGoal } from "@/domain/types";
+import type { TrainingPlanV0 } from "@/plan/types";
 
 import bundled from "../../assets/rulesets/plan/plan_templates.v1.json";
 
@@ -116,5 +117,27 @@ export const buildPlanSummary = (input: {
     })),
     whyKey: split?.why_key ?? "plan.why.twicePerMuscle",
     assumptionKeys: assumptionKeysFor(input.equipment, false),
+  };
+};
+
+export const summaryFromGeneratedPlan = (
+  plan: TrainingPlanV0,
+  equipment: EquipmentAccess | null,
+  limited: boolean,
+): PlanSummary => {
+  const week1 = plan.weeks[0]?.sessions ?? [];
+  const lightOnly = limited || week1.every((session) => session.kind === "recovery");
+  return {
+    planNameKey: plan.plan_name_key,
+    daysPerWeek: plan.days_per_week,
+    mesocycleWeeks: plan.mesocycle_weeks,
+    phaseKey: plan.phase_key,
+    week: week1.map((session) => ({
+      weekday: lightOnly ? 0 : session.weekday,
+      sessionNameKey: session.name_key,
+      minutes: session.planned_minutes,
+    })),
+    whyKey: plan.why_key,
+    assumptionKeys: assumptionKeysFor(equipment, limited),
   };
 };

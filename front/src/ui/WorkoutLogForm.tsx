@@ -53,7 +53,12 @@ export const WorkoutLogForm = ({
 
   return (
     <View style={styles.wrap}>
-      <SegmentedControl options={typeOptions} value={type} onChange={onTypeChange} />
+      <SegmentedControl
+        label={t("typeLabel")}
+        options={typeOptions}
+        value={type}
+        onChange={onTypeChange}
+      />
       <TextField
         label={t("durationLabel")}
         value={duration}
@@ -76,6 +81,8 @@ export const WorkoutLogForm = ({
         onPress={onSubmit}
         loading={loading}
         disabled={rpe === null}
+        keepAccessible
+        accessibilityHint={rpe === null ? t("logHint") : undefined}
         fullWidth
       />
     </View>

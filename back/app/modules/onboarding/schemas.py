@@ -162,3 +162,4 @@ class OnboardingPatchRequest(StrictModel):
 class OnboardingCompleteRequest(StrictModel):
     training_weekdays: Weekdays | None = None
     client_completed_at: datetime | None = None
+    plan_client_id: UUID | None = None

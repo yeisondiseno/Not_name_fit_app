@@ -136,6 +136,7 @@ export const WeekScreen = ({ mode = "onboarding" }: WeekScreenProps) => {
         session_minutes: minutes,
         equipment,
         other_activities: selectedKinds,
+        recurring_activities: activities,
       },
       fromScreen: SCREEN_WEEK,
     });

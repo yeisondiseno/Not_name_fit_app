@@ -1,0 +1,35 @@
+{
+  "name": "3d_football_thursday_hard",
+  "description": "3-day novice full gym + football Thursday hard → no hard lower-body Wednesday (FR-B02); volume at low end",
+  "template_version": "plan_templates.v1",
+  "inputs": {
+    "goal": "performance",
+    "training_status": "novice",
+    "days_per_week": 3,
+    "session_minutes": 60,
+    "equipment": "full_gym",
+    "training_weekdays": [1, 3, 5],
+    "recurring_activities": [
+      {
+        "kind": "team_sport",
+        "weekdays": [4],
+        "minutes": 90,
+        "effort": "hard"
+      }
+    ],
+    "effective_screening_status": "cleared"
+  },
+  "expected": {
+    "session_count": 3,
+    "session_kinds": ["strength", "strength", "strength"],
+    "session_name_keys": [
+      "plan.session.fullBodyA",
+      "plan.session.fullBodyB",
+      "plan.session.fullBodyC"
+    ],
+    "no_lower_before_weekday": 3,
+    "recurring_block_weekday": 4,
+    "mesocycle_weeks": 4,
+    "sets_per_exercise": 2
+  }
+}

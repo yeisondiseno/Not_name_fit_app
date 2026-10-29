@@ -1,0 +1,25 @@
+{
+  "name": "2d_bodyweight",
+  "description": "2-day bodyweight novice → full-body A/B from the bodyweight catalog",
+  "template_version": "plan_templates.v1",
+  "inputs": {
+    "goal": "health",
+    "training_status": "novice",
+    "days_per_week": 2,
+    "session_minutes": 45,
+    "equipment": "bodyweight",
+    "training_weekdays": [1, 4],
+    "recurring_activities": [],
+    "effective_screening_status": "cleared"
+  },
+  "expected": {
+    "session_count": 2,
+    "session_kinds": ["strength", "strength"],
+    "session_name_keys": [
+      "plan.session.fullBodyA",
+      "plan.session.fullBodyB"
+    ],
+    "mesocycle_weeks": 4,
+    "sets_per_exercise": 2
+  }
+}

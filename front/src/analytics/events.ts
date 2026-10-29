@@ -22,6 +22,11 @@ export const EVENT_SCHEMA = {
   coach_message_sent: {},
   beta_feedback_submitted: {},
   profile_prompt_shown: {},
+  plan_generated: {},
+  session_logged: {
+    outcome: ["done", "adjusted", "skipped", "replaced"],
+    band: ["green", "yellow", "red"],
+  },
 } as const;
 
 export type AnalyticsEvent = keyof typeof EVENT_SCHEMA;

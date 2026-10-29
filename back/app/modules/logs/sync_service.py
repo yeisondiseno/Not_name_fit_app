@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime
-from typing import Any
+from decimal import Decimal
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import select
@@ -8,13 +9,31 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
     DailyCheckin,
+    ExerciseLog,
     NutritionCheckin,
+    PlanSession,
+    PlanStatus,
     RecoveryScore,
+    RecurringActivity,
+    SessionKind,
+    SessionOutcome,
     SleepLog,
+    TrainingPlan,
     WorkoutLog,
+    WorkoutSource,
     WorkoutType,
 )
+from app.logging_config import get_logger
 from app.modules.recovery.recompute import recompute_dates
+from app.shared.errors import UnprocessableError
+
+logger = get_logger(__name__)
+
+_OUTCOMES = {item.value for item in SessionOutcome}
+_SOURCES = {item.value for item in WorkoutSource}
+_BANDS = {"green", "yellow", "red"}
+_PLAN_STATUSES = {item.value for item in PlanStatus}
+_SESSION_KINDS = {item.value for item in SessionKind}
 
 
 def parse_dt(value: str) -> datetime:
@@ -22,6 +41,22 @@ def parse_dt(value: str) -> datetime:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=UTC)
     return dt
+
+
+def _optional_uuid(value: Any) -> UUID | None:
+    if value is None or value == "":
+        return None
+    try:
+        return UUID(str(value))
+    except (ValueError, TypeError) as exc:
+        raise UnprocessableError("Invalid id", fields=["client_id"]) from exc
+
+
+def _required_uuid(value: Any, field: str) -> UUID:
+    parsed = _optional_uuid(value)
+    if parsed is None:
+        raise UnprocessableError("Invalid id", fields=[field])
+    return parsed
 
 
 async def upsert_sleep(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> date:
@@ -52,6 +87,31 @@ async def upsert_sleep(session: AsyncSession, user_id: UUID, record: dict[str, A
     return date.fromisoformat(record["date"])
 
 
+def _workout_source(record: dict[str, Any]) -> WorkoutSource:
+    raw = record.get("source") or WorkoutSource.free.value
+    if raw not in _SOURCES:
+        raise UnprocessableError("Invalid source", fields=["source"])
+    return WorkoutSource(raw)
+
+
+def _workout_outcome(record: dict[str, Any]) -> SessionOutcome | None:
+    raw = record.get("outcome")
+    if raw is None or raw == "":
+        return None
+    if raw not in _OUTCOMES:
+        raise UnprocessableError("Invalid outcome", fields=["outcome"])
+    return SessionOutcome(raw)
+
+
+def _band_applied(record: dict[str, Any]) -> str | None:
+    raw = record.get("band_applied")
+    if raw is None or raw == "":
+        return None
+    if raw not in _BANDS:
+        raise UnprocessableError("Invalid band", fields=["band_applied"])
+    return str(raw)
+
+
 async def upsert_workout(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> date:
     now = datetime.now(UTC)
     workout_type = WorkoutType(record["type"])
@@ -62,6 +122,10 @@ async def upsert_workout(session: AsyncSession, user_id: UUID, record: dict[str,
         type=workout_type,
         duration_min=record["duration_min"],
         rpe=record["rpe"],
+        plan_session_client_id=_optional_uuid(record.get("plan_session_client_id")),
+        outcome=_workout_outcome(record),
+        band_applied=_band_applied(record),
+        source=_workout_source(record),
         updated_at=parse_dt(record["updated_at"]),
         deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
         server_updated_at=now,
@@ -73,6 +137,10 @@ async def upsert_workout(session: AsyncSession, user_id: UUID, record: dict[str,
             "type": stmt.excluded.type,
             "duration_min": stmt.excluded.duration_min,
             "rpe": stmt.excluded.rpe,
+            "plan_session_client_id": stmt.excluded.plan_session_client_id,
+            "outcome": stmt.excluded.outcome,
+            "band_applied": stmt.excluded.band_applied,
+            "source": stmt.excluded.source,
             "updated_at": stmt.excluded.updated_at,
             "deleted_at": stmt.excluded.deleted_at,
             "server_updated_at": stmt.excluded.server_updated_at,
@@ -142,6 +210,225 @@ async def upsert_nutrition(session: AsyncSession, user_id: UUID, record: dict[st
     return date.fromisoformat(record["date"])
 
 
+async def _active_plan(session: AsyncSession, user_id: UUID) -> TrainingPlan | None:
+    return cast(
+        TrainingPlan | None,
+        await session.scalar(
+            select(TrainingPlan).where(
+                TrainingPlan.user_id == user_id,
+                TrainingPlan.status == PlanStatus.active,
+                TrainingPlan.deleted_at.is_(None),
+            )
+        ),
+    )
+
+
+async def _plan_by_client(
+    session: AsyncSession, user_id: UUID, client_id: UUID
+) -> TrainingPlan | None:
+    return cast(
+        TrainingPlan | None,
+        await session.scalar(
+            select(TrainingPlan).where(
+                TrainingPlan.user_id == user_id,
+                TrainingPlan.client_id == client_id,
+            )
+        ),
+    )
+
+
+async def _owned_recurring_id(
+    session: AsyncSession, user_id: UUID, raw: Any
+) -> UUID | None:
+    """Foreign ids become null (never 403). Tries server id then client_id."""
+    if raw is None or raw == "":
+        return None
+    try:
+        ident = UUID(str(raw))
+    except (ValueError, TypeError):
+        return None
+    row = await session.scalar(
+        select(RecurringActivity).where(
+            RecurringActivity.user_id == user_id,
+            RecurringActivity.id == ident,
+        )
+    )
+    if row is not None:
+        return row.id
+    row = await session.scalar(
+        select(RecurringActivity).where(
+            RecurringActivity.user_id == user_id,
+            RecurringActivity.client_id == ident,
+        )
+    )
+    return row.id if row is not None else None
+
+
+async def upsert_plan(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> None:
+    now = datetime.now(UTC)
+    client_id = _required_uuid(record.get("client_id"), "client_id")
+    inputs_hash = str(record["inputs_hash"])
+    output_hash = str(record["output_hash"])
+    active = await _active_plan(session, user_id)
+    if active is not None and active.client_id != client_id and active.inputs_hash == inputs_hash:
+        if active.output_hash != output_hash:
+            # No payload: no hashes, no snapshot, no health.
+            logger.error("plan_parity_mismatch")
+        return
+    if (
+        active is not None
+        and active.client_id == client_id
+        and active.inputs_hash == inputs_hash
+        and active.output_hash != output_hash
+    ):
+        logger.error("plan_parity_mismatch")
+        return
+
+    status_raw = record.get("status", PlanStatus.active.value)
+    if status_raw not in _PLAN_STATUSES:
+        raise UnprocessableError("Invalid status", fields=["status"])
+    incoming_active = (
+        status_raw == PlanStatus.active.value and not record.get("deleted_at")
+    )
+    if incoming_active and active is not None and active.client_id != client_id:
+        active.status = PlanStatus.superseded
+        active.server_updated_at = now
+        await session.flush()
+
+    stmt = insert(TrainingPlan).values(
+        user_id=user_id,
+        client_id=client_id,
+        version=int(record["version"]),
+        status=PlanStatus(status_raw),
+        template_version=str(record["template_version"]),
+        generator_version=str(record["generator_version"]),
+        inputs_snapshot=record.get("inputs_snapshot") or {},
+        inputs_hash=inputs_hash,
+        output_hash=output_hash,
+        mesocycle_weeks=int(record["mesocycle_weeks"]),
+        starts_on=date.fromisoformat(record["starts_on"]),
+        ends_on=date.fromisoformat(record["ends_on"]),
+        updated_at=parse_dt(record["updated_at"]),
+        deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
+        server_updated_at=now,
+    )
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["user_id", "client_id"],
+        set_={
+            "version": stmt.excluded.version,
+            "status": stmt.excluded.status,
+            "template_version": stmt.excluded.template_version,
+            "generator_version": stmt.excluded.generator_version,
+            "inputs_snapshot": stmt.excluded.inputs_snapshot,
+            "inputs_hash": stmt.excluded.inputs_hash,
+            "output_hash": stmt.excluded.output_hash,
+            "mesocycle_weeks": stmt.excluded.mesocycle_weeks,
+            "starts_on": stmt.excluded.starts_on,
+            "ends_on": stmt.excluded.ends_on,
+            "updated_at": stmt.excluded.updated_at,
+            "deleted_at": stmt.excluded.deleted_at,
+            "server_updated_at": stmt.excluded.server_updated_at,
+        },
+        where=TrainingPlan.updated_at <= stmt.excluded.updated_at,
+    )
+    await session.execute(stmt)
+
+
+async def upsert_plan_session(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> None:
+    now = datetime.now(UTC)
+    plan_client_id = _required_uuid(
+        record.get("plan_client_id") or record.get("plan_id"), "plan_client_id"
+    )
+    plan = await _plan_by_client(session, user_id, plan_client_id)
+    if plan is None:
+        plan = await session.scalar(
+            select(TrainingPlan).where(TrainingPlan.user_id == user_id, TrainingPlan.id == plan_client_id)
+        )
+    if plan is None:
+        return
+    kind_raw = record["kind"]
+    if kind_raw not in _SESSION_KINDS:
+        raise UnprocessableError("Invalid kind", fields=["kind"])
+    recurring_id = await _owned_recurring_id(session, user_id, record.get("recurring_activity_id"))
+    stmt = insert(PlanSession).values(
+        user_id=user_id,
+        plan_id=plan.id,
+        client_id=_required_uuid(record.get("client_id"), "client_id"),
+        week_index=int(record["week_index"]),
+        day_index=int(record["day_index"]),
+        weekday=int(record["weekday"]),
+        scheduled_on=date.fromisoformat(record["scheduled_on"]),
+        kind=SessionKind(kind_raw),
+        name_key=str(record["name_key"]),
+        planned_minutes=int(record["planned_minutes"]),
+        exercises=list(record.get("exercises") or []),
+        recurring_activity_id=recurring_id,
+        priority=bool(record.get("priority", False)),
+        moved_from=_optional_uuid(record.get("moved_from")),
+        updated_at=parse_dt(record["updated_at"]),
+        deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
+        server_updated_at=now,
+    )
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["user_id", "client_id"],
+        set_={
+            "plan_id": stmt.excluded.plan_id,
+            "week_index": stmt.excluded.week_index,
+            "day_index": stmt.excluded.day_index,
+            "weekday": stmt.excluded.weekday,
+            "scheduled_on": stmt.excluded.scheduled_on,
+            "kind": stmt.excluded.kind,
+            "name_key": stmt.excluded.name_key,
+            "planned_minutes": stmt.excluded.planned_minutes,
+            "exercises": stmt.excluded.exercises,
+            "recurring_activity_id": stmt.excluded.recurring_activity_id,
+            "priority": stmt.excluded.priority,
+            "moved_from": stmt.excluded.moved_from,
+            "updated_at": stmt.excluded.updated_at,
+            "deleted_at": stmt.excluded.deleted_at,
+            "server_updated_at": stmt.excluded.server_updated_at,
+        },
+        where=PlanSession.updated_at <= stmt.excluded.updated_at,
+    )
+    await session.execute(stmt)
+
+
+async def upsert_exercise_log(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> None:
+    now = datetime.now(UTC)
+    load = record.get("load_kg")
+    stmt = insert(ExerciseLog).values(
+        user_id=user_id,
+        client_id=_required_uuid(record.get("client_id"), "client_id"),
+        workout_log_client_id=_required_uuid(
+            record.get("workout_log_client_id"), "workout_log_client_id"
+        ),
+        exercise_id=str(record["exercise_id"]),
+        set_index=int(record["set_index"]),
+        load_kg=Decimal(str(load)) if load is not None else None,
+        reps=record.get("reps"),
+        rir=record.get("rir"),
+        updated_at=parse_dt(record["updated_at"]),
+        deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
+        server_updated_at=now,
+    )
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["user_id", "client_id"],
+        set_={
+            "workout_log_client_id": stmt.excluded.workout_log_client_id,
+            "exercise_id": stmt.excluded.exercise_id,
+            "set_index": stmt.excluded.set_index,
+            "load_kg": stmt.excluded.load_kg,
+            "reps": stmt.excluded.reps,
+            "rir": stmt.excluded.rir,
+            "updated_at": stmt.excluded.updated_at,
+            "deleted_at": stmt.excluded.deleted_at,
+            "server_updated_at": stmt.excluded.server_updated_at,
+        },
+        where=ExerciseLog.updated_at <= stmt.excluded.updated_at,
+    )
+    await session.execute(stmt)
+
+
 def score_to_dict(row: RecoveryScore) -> dict[str, Any]:
     return {
         "date": row.date.isoformat(),
@@ -154,8 +441,16 @@ def score_to_dict(row: RecoveryScore) -> dict[str, Any]:
     }
 
 
+def _iso(value: datetime | None) -> str | None:
+    return value.isoformat() if value is not None else None
+
+
 async def apply_push(session: AsyncSession, user_id: UUID, payload: dict[str, Any]) -> dict[str, Any]:
     touched: set[date] = set()
+    for record in payload.get("training_plans", []):
+        await upsert_plan(session, user_id, record)
+    for record in payload.get("plan_sessions", []):
+        await upsert_plan_session(session, user_id, record)
     for record in payload.get("sleep_logs", []):
         touched.add(await upsert_sleep(session, user_id, record))
     for record in payload.get("workout_logs", []):
@@ -164,6 +459,8 @@ async def apply_push(session: AsyncSession, user_id: UUID, payload: dict[str, An
         touched.add(await upsert_checkin(session, user_id, record))
     for record in payload.get("nutrition_checkins", []):
         touched.add(await upsert_nutrition(session, user_id, record))
+    for record in payload.get("exercise_logs", []):
+        await upsert_exercise_log(session, user_id, record)
 
     scores = await recompute_dates(session, user_id, touched)
     await session.commit()
@@ -223,22 +520,72 @@ async def pull_changes(
             )
         )
     ).all()
+    plan_rows = (
+        await session.scalars(
+            select(TrainingPlan).where(
+                TrainingPlan.user_id == user_id,
+                TrainingPlan.server_updated_at > since_dt,
+            )
+        )
+    ).all()
+    session_rows = (
+        await session.scalars(
+            select(PlanSession).where(
+                PlanSession.user_id == user_id,
+                PlanSession.server_updated_at > since_dt,
+            )
+        )
+    ).all()
+    exercise_rows = (
+        await session.scalars(
+            select(ExerciseLog).where(
+                ExerciseLog.user_id == user_id,
+                ExerciseLog.server_updated_at > since_dt,
+            )
+        )
+    ).all()
 
-    def sleep_dict(row: SleepLog) -> dict[str, Any]:
-        bump(row.server_updated_at)
-        return {
-            "client_id": str(row.client_id),
-            "date": row.date.isoformat(),
-            "hours": float(row.hours),
-            "quality": row.quality,
-            "updated_at": row.updated_at.isoformat(),
-            "deleted_at": row.deleted_at.isoformat() if row.deleted_at else None,
-            "server_updated_at": row.server_updated_at.isoformat(),
-        }
+    plan_id_to_client = {row.id: row.client_id for row in plan_rows}
+    missing_plan_ids = {row.plan_id for row in session_rows if row.plan_id not in plan_id_to_client}
+    if missing_plan_ids:
+        extra_plans = (
+            await session.scalars(
+                select(TrainingPlan).where(
+                    TrainingPlan.user_id == user_id,
+                    TrainingPlan.id.in_(missing_plan_ids),
+                )
+            )
+        ).all()
+        for extra in extra_plans:
+            plan_id_to_client[extra.id] = extra.client_id
+
+    for group in (
+        sleep_rows,
+        workout_rows,
+        checkin_rows,
+        nutrition_rows,
+        score_rows,
+        plan_rows,
+        session_rows,
+        exercise_rows,
+    ):
+        for row in group:
+            bump(row.server_updated_at)
 
     return {
         "cursor": cursor.isoformat(),
-        "sleep_logs": [sleep_dict(r) for r in sleep_rows],
+        "sleep_logs": [
+            {
+                "client_id": str(r.client_id),
+                "date": r.date.isoformat(),
+                "hours": float(r.hours),
+                "quality": r.quality,
+                "updated_at": r.updated_at.isoformat(),
+                "deleted_at": _iso(r.deleted_at),
+                "server_updated_at": r.server_updated_at.isoformat(),
+            }
+            for r in sleep_rows
+        ],
         "workout_logs": [
             {
                 "client_id": str(r.client_id),
@@ -246,8 +593,14 @@ async def pull_changes(
                 "type": r.type.value,
                 "duration_min": r.duration_min,
                 "rpe": r.rpe,
+                "plan_session_client_id": (
+                    str(r.plan_session_client_id) if r.plan_session_client_id else None
+                ),
+                "outcome": r.outcome.value if r.outcome else None,
+                "band_applied": r.band_applied,
+                "source": r.source.value,
                 "updated_at": r.updated_at.isoformat(),
-                "deleted_at": r.deleted_at.isoformat() if r.deleted_at else None,
+                "deleted_at": _iso(r.deleted_at),
                 "server_updated_at": r.server_updated_at.isoformat(),
             }
             for r in workout_rows
@@ -260,7 +613,7 @@ async def pull_changes(
                 "mood": r.mood,
                 "soreness": r.soreness,
                 "updated_at": r.updated_at.isoformat(),
-                "deleted_at": r.deleted_at.isoformat() if r.deleted_at else None,
+                "deleted_at": _iso(r.deleted_at),
                 "server_updated_at": r.server_updated_at.isoformat(),
             }
             for r in checkin_rows
@@ -272,10 +625,67 @@ async def pull_changes(
                 "adherence": r.adherence,
                 "hydration": r.hydration,
                 "updated_at": r.updated_at.isoformat(),
-                "deleted_at": r.deleted_at.isoformat() if r.deleted_at else None,
+                "deleted_at": _iso(r.deleted_at),
                 "server_updated_at": r.server_updated_at.isoformat(),
             }
             for r in nutrition_rows
         ],
         "recovery_scores": [score_to_dict(r) for r in score_rows],
+        "training_plans": [
+            {
+                "client_id": str(r.client_id),
+                "version": r.version,
+                "status": r.status.value,
+                "template_version": r.template_version,
+                "generator_version": r.generator_version,
+                "inputs_snapshot": r.inputs_snapshot,
+                "inputs_hash": r.inputs_hash,
+                "output_hash": r.output_hash,
+                "mesocycle_weeks": r.mesocycle_weeks,
+                "starts_on": r.starts_on.isoformat(),
+                "ends_on": r.ends_on.isoformat(),
+                "updated_at": r.updated_at.isoformat(),
+                "deleted_at": _iso(r.deleted_at),
+                "server_updated_at": r.server_updated_at.isoformat(),
+            }
+            for r in plan_rows
+        ],
+        "plan_sessions": [
+            {
+                "client_id": str(r.client_id),
+                "plan_client_id": str(plan_id_to_client.get(r.plan_id, r.plan_id)),
+                "week_index": r.week_index,
+                "day_index": r.day_index,
+                "weekday": r.weekday,
+                "scheduled_on": r.scheduled_on.isoformat(),
+                "kind": r.kind.value,
+                "name_key": r.name_key,
+                "planned_minutes": r.planned_minutes,
+                "exercises": r.exercises,
+                "recurring_activity_id": (
+                    str(r.recurring_activity_id) if r.recurring_activity_id else None
+                ),
+                "priority": r.priority,
+                "moved_from": str(r.moved_from) if r.moved_from else None,
+                "updated_at": r.updated_at.isoformat(),
+                "deleted_at": _iso(r.deleted_at),
+                "server_updated_at": r.server_updated_at.isoformat(),
+            }
+            for r in session_rows
+        ],
+        "exercise_logs": [
+            {
+                "client_id": str(r.client_id),
+                "workout_log_client_id": str(r.workout_log_client_id),
+                "exercise_id": r.exercise_id,
+                "set_index": r.set_index,
+                "load_kg": float(r.load_kg) if r.load_kg is not None else None,
+                "reps": r.reps,
+                "rir": r.rir,
+                "updated_at": r.updated_at.isoformat(),
+                "deleted_at": _iso(r.deleted_at),
+                "server_updated_at": r.server_updated_at.isoformat(),
+            }
+            for r in exercise_rows
+        ],
     }

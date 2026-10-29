@@ -9,12 +9,18 @@ import { Text } from "@/ui/Text";
 // Utils
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
-type SegmentedOption<T extends string> = { value: T; label: string };
+type SegmentedOption<T extends string> = {
+  value: T;
+  label: string;
+  accessibilityHint?: string;
+};
 
 type SegmentedControlProps<T extends string> = {
   options: SegmentedOption<T>[];
   value: T | null;
   onChange: (value: T) => void;
+  /** Accessible name for the radiogroup (visible legend may be a sibling). */
+  label?: string;
   /** Stacks options as full-width rows; use when labels are long or there are 3+ words. */
   vertical?: boolean;
 };
@@ -23,19 +29,26 @@ export const SegmentedControl = <T extends string>({
   options,
   value,
   onChange,
+  label,
   vertical = false,
 }: SegmentedControlProps<T>) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
-    <View style={[styles.row, vertical ? styles.column : null]} accessibilityRole="radiogroup">
+    <View
+      style={[styles.row, vertical ? styles.column : null]}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+    >
       {options.map((option) => {
         const selected = option.value === value;
         return (
           <Pressable
             key={option.value}
             accessibilityRole="radio"
+            accessibilityLabel={option.label}
+            accessibilityHint={option.accessibilityHint}
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(option.value)}
             style={[
@@ -44,7 +57,11 @@ export const SegmentedControl = <T extends string>({
               selected ? styles.selected : null,
             ]}
           >
-            <Text variant="label" style={selected ? styles.selectedText : styles.text}>
+            <Text
+              variant="label"
+              accessible={false}
+              style={selected ? styles.selectedText : styles.text}
+            >
               {option.label}
             </Text>
           </Pressable>
@@ -65,7 +82,7 @@ const makeStyles = (theme: Theme) =>
     },
     item: {
       flex: 1,
-      minHeight: theme.layout.touchTarget - theme.spacing.sm,
+      minHeight: theme.layout.touchTarget,
       alignItems: "center",
       justifyContent: "center",
       borderRadius: theme.radius.sm,
@@ -80,8 +97,8 @@ const makeStyles = (theme: Theme) =>
     },
     selected: {
       backgroundColor: theme.colors.card,
-      borderWidth: 1,
-      borderColor: theme.colors.borderStrong,
+      borderWidth: 2,
+      borderColor: theme.colors.primaryOnSurface,
     },
     text: { color: theme.colors.foregroundMuted },
     selectedText: { color: theme.colors.foreground },

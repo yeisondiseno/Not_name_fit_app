@@ -1,0 +1,40 @@
+{
+  "name": "adjust_red_high",
+  "description": "Red high → recovery session, ≤50% volume, RIR ≥ 4, 20–40 min",
+  "template_version": "plan_templates.v1",
+  "band": "red",
+  "confidence": "high",
+  "pain_areas": [],
+  "session": {
+    "day_index": 1,
+    "weekday": 1,
+    "kind": "strength",
+    "name_key": "plan.session.fullBodyA",
+    "planned_minutes": 60,
+    "recurring_activity_kind": null,
+    "exercises": [
+      {
+        "id": "barbell_back_squat",
+        "name_key": "plan.exercise.barbellBackSquat",
+        "movement": "squat",
+        "muscles_primary": ["quads"],
+        "muscles_secondary": ["glutes", "adductors", "lower_back"],
+        "sets": 3,
+        "rep_min": 6,
+        "rep_max": 12,
+        "rir_min": 1,
+        "rir_max": 2,
+        "optional": false
+      }
+    ]
+  },
+  "expected": {
+    "adjustment_key": "recovery",
+    "kind": "recovery",
+    "name_key": "plan.session.recovery",
+    "sets": 2,
+    "rir_min": 4,
+    "rir_max": 4,
+    "planned_minutes": 40
+  }
+}

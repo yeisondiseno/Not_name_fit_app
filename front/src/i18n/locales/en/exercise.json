@@ -19,5 +19,6 @@
   "rpeMax": "All-out",
   "noTrainSaved": "Rest day logged",
   "historyItem": "{{date}} · {{type}} · {{minutes}} min · effort {{rpe}}/10",
-  "durationError": "Enter minutes between 1 and 600"
+  "durationError": "Enter minutes between 1 and 600",
+  "logHint": "Set perceived effort first"
 }

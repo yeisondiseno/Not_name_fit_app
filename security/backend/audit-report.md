@@ -1,29 +1,34 @@
-# Backend Security Audit Report — Slice A
+# Backend Security Audit Report — Slice B
 
-**Canonical write-up:** [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md)
+**Canonical write-up:** [`planing/security-review-backend-slice-b.md`](../../planing/security-review-backend-slice-b.md)
 
-**Date:** 2026-10-29 (retest of A-001 / A-002)
-**Scope:** Uncommitted Slice A backend (Agent 14)
-**Method:** Static review + unit retest of High patches
-**Gate:** **SHIP-WITH-MEDIUM** — 0 Critical, **0 High** open, 8 Medium remain
+**Date:** 2026-10-29
+**Scope:** Agent 13 migration `0003_slice_b_plan` + Agent 14 Slice B plan API
+**Method:** Static review (existing unit tests read as evidence; no DAST)
+**Gate:** **BLOCK** — 0 Critical, **3 High** open
 
-## Counts
+Slice A canonical: [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md) (SHIP-WITH-MEDIUM; A-001/A-002 remain closed).
+
+## Counts (Slice B delta)
 
 | Critical | High | Medium | Low | Info |
 | -------- | ---- | ------ | --- | ---- |
-| 0 | 0 | 8 | 5 | 5 |
+| 0 | 3 | 3 new (+ 8 residual A-003…A-010) | 4 | 3 |
 
-## High retest (closed)
+## Open High (block merge)
 
-### BSEC-A-001 — Sentry locals — **Closed**
+### BSEC-B-001 — ActiveLimited can persist a strength plan via `/sync/push`
 
-`back/app/shared/sentry.py` + `main.py`: `send_default_pii=False`, `include_local_variables=False`, `max_request_body_size="never"`, `before_send` / `before_send_transaction`. `pytest tests/shared/test_sentry_scrubber.py` — 3 passed.
+`upsert_plan` never reads server screening status. Complete path correctly inserts 0 rows for limited users. Sync `active_user_id` allows `onboarding` and `active_limited`.
 
-### BSEC-A-002 — Unsalted SHA-256 OTPs — **Closed**
+### BSEC-B-002 — Limited/blocked transition does not revoke an active plan
 
-HMAC-SHA256 with `OTP_PEPPER` or `JWT_SECRET`; `hmac.compare_digest`. Refresh tokens remain SHA-256 of high-entropy secrets. `pytest tests/auth/test_otp_hash.py` — 4 passed; raw SHA-256 of the 6-digit space does not match stored hashes. **A-014** closed with this patch.
+`submit_screening` after complete and `block_account` leave `training_plans.status=active`. Pull keeps serving strength sessions.
 
-## Accepted residuals
+### BSEC-B-003 — Unallowlisted `inputs_snapshot` JSONB
 
-- **T6** plaintext `status` / clearance kind — accept (gating column).
-- **T7** flagged question ids on `GET /health-screenings/current` — accept (owner-only, no answers, no-store).
+Sync copies the client object verbatim. PAR-Q answers can land in plaintext JSONB, pull, export, and backups, bypassing AES-GCM.
+
+## Residual Slice A
+
+A-001 (Sentry) and A-002 (OTP HMAC) **closed** — not re-opened. Medium A-003…A-010 still open, non-blocking.

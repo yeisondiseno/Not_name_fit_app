@@ -50,6 +50,11 @@ export const sendOutboxEntry = async (entry: OutboxEntry): Promise<void> => {
         : undefined,
       client_completed_at: String(payload.client_completed_at),
     });
+    const { getFlag } = await import("@/flags/flags");
+    if (getFlag("slice_b_guided_plan")) {
+      const { runFullSync } = await import("@/sync/engine");
+      await runFullSync().catch(() => undefined);
+    }
     return;
   }
   const clientId = String(payload.client_id);

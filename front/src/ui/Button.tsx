@@ -47,6 +47,7 @@ export const Button = ({
   testID,
   onPress,
   accessibilityHint,
+  accessibilityState,
   ...rest
 }: ButtonProps) => {
   const theme = useTheme();
@@ -68,7 +69,7 @@ export const Button = ({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      accessibilityState={{ disabled: isDisabled, busy: loading, ...accessibilityState }}
       testID={testID}
       disabled={isDisabled && !keepAccessible}
       onPress={isDisabled ? undefined : onPress}
@@ -80,12 +81,16 @@ export const Button = ({
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator color={theme.colors[contentColorKey[variant]]} />
+        <ActivityIndicator
+          accessible={false}
+          color={theme.colors[contentColorKey[variant]]}
+        />
       ) : (
         <>
           {icon}
           <Text
             variant="labelLg"
+            accessible={false}
             style={{
               color: isDisabled ? theme.colors.foregroundFaint : theme.colors[contentColorKey[variant]],
             }}

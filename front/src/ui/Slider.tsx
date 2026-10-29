@@ -81,6 +81,7 @@ export const Slider = ({
                 >
                   <Text
                     variant="labelLg"
+                    accessible={false}
                     style={selected ? styles.stepTextSelected : styles.stepText}
                   >
                     {step}
@@ -127,7 +128,8 @@ const makeStyles = (theme: Theme) =>
     },
     stepSelected: {
       backgroundColor: theme.colors.primary,
-      borderColor: theme.colors.primary,
+      borderColor: theme.colors.primaryOnSurface,
+      borderWidth: 2,
     },
     stepText: { color: theme.colors.foregroundMuted },
     stepTextSelected: { color: theme.colors.onPrimary },

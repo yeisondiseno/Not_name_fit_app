@@ -72,11 +72,13 @@ export const computeAndPersistRecoveryIndex = async (
     nutrition: nutrition
       ? { adherence: nutrition.adherence, hydration: nutrition.hydration ?? undefined }
       : null,
-    workouts: workouts.map((w) => ({
-      date: w.date,
-      duration_min: w.durationMin,
-      rpe: w.rpe,
-    })),
+    workouts: workouts
+      .filter((w) => !w.outcome || !["skipped", "replaced"].includes(w.outcome))
+      .map((w) => ({
+        date: w.date,
+        duration_min: w.durationMin,
+        rpe: w.rpe,
+      })),
   };
   const score = computeScore(inputs, ruleset);
 

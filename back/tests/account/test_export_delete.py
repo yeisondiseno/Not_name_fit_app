@@ -47,8 +47,27 @@ async def test_export_contains_decrypted_answers_and_no_store(client) -> None:
         "recovery_scores",
         "coach_messages",
         "notification_preferences",
+        "training_plans",
+        "plan_sessions",
+        "exercise_logs",
     ):
         assert key in body
+
+
+async def test_export_includes_plan_tables_for_cleared_user(client) -> None:
+    tokens = await walk_onboarding(client, answers=PARQ_CLEARED, weekdays=[1, 3, 5])
+    response = await client.get(
+        f"{API}/account/export", headers=bearer(tokens["access_token"])
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["training_plans"]
+    assert body["plan_sessions"]
+    plan = body["training_plans"][0]
+    assert plan["status"] == "active"
+    assert plan["version"] == 1
+    assert isinstance(body["workout_logs"], list)
+    assert isinstance(body["exercise_logs"], list)
 
 
 async def test_export_rate_limited(client) -> None:

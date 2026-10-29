@@ -9,18 +9,22 @@ import commonEn from "./locales/en/common.json";
 import exerciseEn from "./locales/en/exercise.json";
 import nutritionEn from "./locales/en/nutrition.json";
 import onboardingEn from "./locales/en/onboarding.json";
+import planEn from "./locales/en/plan.json";
 import profileEn from "./locales/en/profile.json";
 import sleepEn from "./locales/en/sleep.json";
 import todayEn from "./locales/en/today.json";
+import trainingEn from "./locales/en/training.json";
 import checkinEs from "./locales/es/checkin.json";
 import coachEs from "./locales/es/coach.json";
 import commonEs from "./locales/es/common.json";
 import exerciseEs from "./locales/es/exercise.json";
 import nutritionEs from "./locales/es/nutrition.json";
 import onboardingEs from "./locales/es/onboarding.json";
+import planEs from "./locales/es/plan.json";
 import profileEs from "./locales/es/profile.json";
 import sleepEs from "./locales/es/sleep.json";
 import todayEs from "./locales/es/today.json";
+import trainingEs from "./locales/es/training.json";
 
 export type AppLocale = "es" | "en";
 
@@ -39,6 +43,8 @@ void i18n.use(initReactI18next).init({
       coach: coachEs,
       profile: profileEs,
       checkin: checkinEs,
+      plan: planEs,
+      training: trainingEs,
     },
     en: {
       common: commonEn,
@@ -50,6 +56,8 @@ void i18n.use(initReactI18next).init({
       coach: coachEn,
       profile: profileEn,
       checkin: checkinEn,
+      plan: planEn,
+      training: trainingEn,
     },
   },
   lng: fallbackLocale,

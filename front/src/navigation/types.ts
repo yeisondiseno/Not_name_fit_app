@@ -24,10 +24,19 @@ export type OnboardingStackParamList = {
   PlanReveal: undefined;
 };
 
+export type TrainingStackParamList = {
+  TrainingHome: undefined;
+  TrainingSession: { sessionClientId: string };
+  TrainingWeek: undefined;
+  TrainingPlan: undefined;
+  TrainingHistory: undefined;
+  TrainingLogAnother: undefined;
+};
+
 export type MainTabParamList = {
   Today: NavigatorScreenParams<TodayStackParamList> | undefined;
   Sleep: undefined;
-  Exercise: undefined;
+  Exercise: NavigatorScreenParams<TrainingStackParamList> | undefined;
   Nutrition: undefined;
 };
 

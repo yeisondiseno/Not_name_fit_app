@@ -9,6 +9,8 @@ import {
   SCHEMA_VERSION,
 } from "./schema";
 
+// SCHEMA_VERSION 3 (Slice B) is applied by the loop below via MIGRATIONS[3].
+
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 const runMigrations = async (db: SQLite.SQLiteDatabase): Promise<void> => {

@@ -2,9 +2,9 @@
 import { getDatabase } from "@/db/database";
 import { getActiveUser } from "@/repositories/userRepository";
 import { getSleepLogsRange } from "@/repositories/sleepRepository";
-import { getWorkoutLogsRange } from "@/repositories/workoutRepository";
 import { getNutritionCheckinsRange } from "@/repositories/checkinRepository";
 import { upsertRecoveryScore } from "@/repositories/recoveryScoreRepository";
+import { applyPlanPull, collectPlanPush } from "@/sync/planSync";
 import type { ScoreOutput } from "@/recovery/types";
 
 const CURSOR_KEY = "sync.cursor";
@@ -32,9 +32,9 @@ export const setSyncCursor = async (cursor: string): Promise<void> => {
 export const collectPushPayload = async (userId: string) => {
   const from = "1970-01-01";
   const to = "2999-12-31";
-  const [sleep, workouts] = await Promise.all([
+  const [sleep, planPush] = await Promise.all([
     getSleepLogsRange(userId, from, to),
-    getWorkoutLogsRange(userId, from, to),
+    collectPlanPush(userId),
   ]);
 
   const db = await getDatabase();
@@ -61,15 +61,10 @@ export const collectPushPayload = async (userId: string) => {
       updated_at: row.updatedAt,
       deleted_at: row.deletedAt,
     })),
-    workout_logs: workouts.map((row) => ({
-      client_id: row.clientId,
-      date: row.date,
-      type: row.type === "mixed" ? "sport" : row.type,
-      duration_min: row.durationMin,
-      rpe: row.rpe,
-      updated_at: row.updatedAt,
-      deleted_at: row.deletedAt,
-    })),
+    workout_logs: planPush.workout_logs,
+    training_plans: planPush.training_plans,
+    plan_sessions: planPush.plan_sessions,
+    exercise_logs: planPush.exercise_logs,
     daily_checkins: checkins.map((row) => ({
       client_id: row.client_id,
       date: row.date,
@@ -121,33 +116,7 @@ export const applyPullPayload = async (userId: string, payload: Record<string, u
     );
   }
 
-  const workoutRecords = (payload.workout_logs as PullRecord[]) ?? [];
-  for (const record of workoutRecords) {
-    const type = record.type === "sport" ? "mixed" : str(record.type);
-    if (record.deleted_at) {
-      await db.runAsync(
-        "UPDATE workout_logs SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND client_id = ?;",
-        [str(record.deleted_at), str(record.updated_at), userId, str(record.client_id)],
-      );
-      continue;
-    }
-    await db.runAsync(
-      `INSERT INTO workout_logs (id, user_id, client_id, date, type, duration_min, rpe, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
-       ON CONFLICT(user_id, date) DO UPDATE SET
-         type = excluded.type, duration_min = excluded.duration_min, rpe = excluded.rpe, updated_at = excluded.updated_at;`,
-      [
-        `${str(record.client_id)}-workout`,
-        userId,
-        str(record.client_id),
-        str(record.date),
-        type,
-        num(record.duration_min),
-        num(record.rpe),
-        str(record.updated_at),
-      ],
-    );
-  }
+  await applyPlanPull(userId, payload);
 
   const checkinRecords = (payload.daily_checkins as PullRecord[]) ?? [];
   for (const record of checkinRecords) {

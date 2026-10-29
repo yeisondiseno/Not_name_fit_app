@@ -1,44 +1,41 @@
-# Threat Model — Backend (Slice A)
+# Threat Model — Backend (Slice B addendum)
+
+Canonical: [`planing/security-review-backend-slice-b.md`](../../planing/security-review-backend-slice-b.md)
 
 ## Engagement
 
 | Field | Value |
 | ----- | ----- |
-| **Target** | `back/` FastAPI (`/api/v1/*`, `/health`, `/docs`) |
-| **Stack** | Python 3.12, FastAPI, SQLAlchemy 2 async, PostgreSQL, Alembic, AES-256-GCM |
-| **Data classes** | Special-category health (PAR-Q answers, flagged ids, obstetric flag, clearance wording); health-derived status; PII (identifier, birth year, sex, weight, height, schedule); OTP hashes; JWT/refresh; `analytics_id` |
-| **Auth** | 6-digit OTP → JWT access (HS256, 30 min) + opaque refresh (30 d) |
+| **Target** | `back/` FastAPI — Slice B delta on plans/sync/export |
+| **Stack** | Python 3.12, FastAPI, SQLAlchemy 2 async, PostgreSQL, Alembic |
+| **Data classes** | Plans/sessions/exercise logs; `inputs_snapshot` (must be status-only); special-category health still in `health_screenings` |
+| **Auth** | JWT `sub` (unchanged) |
 | **Conformance** | OWASP ASVS L2 + API Top 10 (2023) + Top 10 2021 |
-| **Assumptions** | Static review only; no staging DAST |
+| **Assumptions** | Static review; no staging DAST |
 
 ## Trust boundaries
 
 ```
 [Mobile client] --TLS--> [FastAPI API] --TLS--> [PostgreSQL]
                               |
-                              +--> [Sentry] (optional DSN; scrubber + no locals; traces dropped on health paths)
-                              +--> [LLM] (coach grounding: screening status only)
-                              +--> [Cron] (X-Cron-Secret outside development)
-                              +--> [Secret manager] (JWT_SECRET, HEALTH_DATA_KEYS)
+                              +--> [Sentry] (A-001 scrubber; /sync traces still sampled)
+                              +--> [LLM] (status only; plan not grounded)
+                              +--> [Cron]
+                              +--> [Secret manager] (no new Slice B secrets)
 ```
 
-## Threat actors
+## Slice B threat actors (added)
 
 | Actor | Goal |
 | ----- | ---- |
-| Anonymous internet user | OTP brute force, user enumeration, cron abuse |
-| Authenticated user | Horizontal IDOR (recurring activities, screening, export) |
-| Stolen bearer / device | Full account export of decrypted health data |
-| DB-only attacker (backup, replica, SQLi later) | Crack OTP hashes → export oracle; read plaintext status/PII |
-| Operator misconfig | Deploy with `ENVIRONMENT` unset → development shortcuts |
-| Telemetry processor | Receive PAR-Q answers via exception locals |
+| ActiveLimited user / modified client | Persist a strength plan via `/sync/push` despite no plan row at complete (B-001) |
+| Cleared user who re-screens Yes | Keep serving the old active plan (B-002) |
+| Stolen bearer | Mass-assign PAR-Q answers into plaintext `inputs_snapshot` (B-003); inflate JSONB (B-005) |
+| Peer tenant | Overwrite another user's plan by `client_id` — **mitigated** by unique `(user_id, client_id)` |
 
-## Assets at risk
+## Assets at risk (added)
 
-- PAR-Q answers (ciphertext at rest; plaintext in process, export, and currently Sentry locals)
-- Screening status / clearance kind (plaintext by design, T6 accepted)
-- Identifiers, birth year, weight, height, schedule
-- OTP hashes, refresh token hashes, JWT secret, health-data keys
-- Expo push tokens (no longer returned on the cron HTTP body)
-
-Full findings: [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md)
+- Active strength mesocycle for a health-flagged user (safety gate)
+- `inputs_snapshot` JSONB (must not contain PAR-Q answers)
+- Plan session `exercises` JSONB
+- Workout outcome/source used by recovery load

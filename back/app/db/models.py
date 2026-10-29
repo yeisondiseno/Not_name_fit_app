@@ -111,6 +111,32 @@ class WorkoutType(str, enum.Enum):
     other = "other"
 
 
+class PlanStatus(str, enum.Enum):
+    active = "active"
+    superseded = "superseded"
+
+
+class SessionKind(str, enum.Enum):
+    strength = "strength"
+    cardio = "cardio"
+    recovery = "recovery"
+    recurring_block = "recurring_block"
+    deload = "deload"
+
+
+class SessionOutcome(str, enum.Enum):
+    done = "done"
+    adjusted = "adjusted"
+    skipped = "skipped"
+    replaced = "replaced"
+
+
+class WorkoutSource(str, enum.Enum):
+    free = "free"
+    plan = "plan"
+    recurring = "recurring"
+
+
 class RecoveryBand(str, enum.Enum):
     green = "green"
     yellow = "yellow"
@@ -394,6 +420,88 @@ class RecurringActivity(Base):
     )
 
 
+class TrainingPlan(Base):
+    __tablename__ = "training_plans"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[PlanStatus] = mapped_column(Enum(PlanStatus, name="plan_status"), nullable=False)
+    template_version: Mapped[str] = mapped_column(Text, nullable=False)
+    generator_version: Mapped[str] = mapped_column(Text, nullable=False)
+    inputs_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    inputs_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    output_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    mesocycle_weeks: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+    ends_on: Mapped[date] = mapped_column(Date, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    server_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("uq_training_plans_client", "user_id", "client_id", unique=True),
+        Index(
+            "uq_training_plans_active",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'active' AND deleted_at IS NULL"),
+        ),
+        Index("ix_training_plans_pull", "user_id", "server_updated_at"),
+    )
+
+
+class PlanSession(Base):
+    __tablename__ = "plan_sessions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    plan_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("training_plans.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    week_index: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    day_index: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    weekday: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    scheduled_on: Mapped[date] = mapped_column(Date, nullable=False)
+    kind: Mapped[SessionKind] = mapped_column(Enum(SessionKind, name="session_kind"), nullable=False)
+    name_key: Mapped[str] = mapped_column(Text, nullable=False)
+    planned_minutes: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    exercises: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    recurring_activity_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("recurring_activities.id", ondelete="SET NULL"), nullable=True
+    )
+    priority: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    moved_from: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    server_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("weekday BETWEEN 1 AND 7", name="weekday"),
+        Index("uq_plan_sessions_client", "user_id", "client_id", unique=True),
+        Index("ix_plan_sessions_user_scheduled", "user_id", "scheduled_on"),
+        Index("ix_plan_sessions_pull", "user_id", "server_updated_at"),
+    )
+
+
 class SleepLog(Base):
     __tablename__ = "sleep_logs"
 
@@ -427,6 +535,17 @@ class WorkoutLog(Base):
     type: Mapped[WorkoutType] = mapped_column(Enum(WorkoutType, name="workout_type"), nullable=False)
     duration_min: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     rpe: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    plan_session_client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    outcome: Mapped[SessionOutcome | None] = mapped_column(
+        Enum(SessionOutcome, name="session_outcome"), nullable=True
+    )
+    band_applied: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source: Mapped[WorkoutSource] = mapped_column(
+        Enum(WorkoutSource, name="workout_source"),
+        nullable=False,
+        default=WorkoutSource.free,
+        server_default=WorkoutSource.free.value,
+    )
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     server_updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
@@ -435,9 +554,42 @@ class WorkoutLog(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
+        CheckConstraint(
+            "band_applied IS NULL OR band_applied IN ('green', 'yellow', 'red')",
+            name="band_applied",
+        ),
         Index("uq_workout_logs_client", "user_id", "client_id", unique=True),
         Index("ix_workout_logs_user_date", "user_id", date.desc()),
         Index("ix_workout_logs_pull", "user_id", "server_updated_at"),
+    )
+
+
+class ExerciseLog(Base):
+    __tablename__ = "exercise_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    workout_log_client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    exercise_id: Mapped[str] = mapped_column(Text, nullable=False)
+    set_index: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    load_kg: Mapped[Decimal | None] = mapped_column(Numeric(5, 1), nullable=True)
+    reps: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    rir: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    server_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("uq_exercise_logs_client", "user_id", "client_id", unique=True),
+        Index("ix_exercise_logs_workout", "user_id", "workout_log_client_id"),
     )
 
 

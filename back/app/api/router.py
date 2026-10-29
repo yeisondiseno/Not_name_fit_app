@@ -72,6 +72,9 @@ class SyncPushRequest(BaseModel):
     workout_logs: list[dict[str, Any]] = Field(default_factory=list)
     daily_checkins: list[dict[str, Any]] = Field(default_factory=list)
     nutrition_checkins: list[dict[str, Any]] = Field(default_factory=list)
+    training_plans: list[dict[str, Any]] = Field(default_factory=list)
+    plan_sessions: list[dict[str, Any]] = Field(default_factory=list)
+    exercise_logs: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class NotificationPrefsResponse(BaseModel):

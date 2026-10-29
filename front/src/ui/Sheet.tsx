@@ -33,10 +33,10 @@ export const Sheet = ({ title, onClose, children, visible, ...rest }: SheetProps
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose} {...rest}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("close")} />
-      <View style={styles.sheet}>
-        <View style={styles.handle} />
+      <View style={styles.sheet} accessibilityViewIsModal>
+        <View style={styles.handle} accessible={false} importantForAccessibility="no" />
         {title ? (
-          <Text variant="h3" style={styles.title}>
+          <Text variant="h3" accessibilityRole="header" style={styles.title}>
             {title}
           </Text>
         ) : null}
