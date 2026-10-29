@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: yellow-band-leg-day
+expected_outcome: |
+  A short client-mode reply in Spanish that moderates today's session (train lighter or switch to upper body/easy activity, fewer sets, no failure), explains why using sleep, soreness and load, stays non-punitive, and asks at most one question.

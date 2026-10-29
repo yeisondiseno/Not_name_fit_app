@@ -62,7 +62,7 @@ From `planing/ui-ux-brief.md` (§2):
 
 ## Evidence on Hand
 
-- Research and plans: `investigation/01_reporte_investigacion.md`, `investigation/02_plan_de_negocios.md`, `investigation/04_fatigue_monitoring_research.md`, `planing/PRD.md`, `planing/TRD.md`, `planing/app-flow.md`, `planing/ui-ux-brief.md`, `lean/lean-canvas.md`, `lean/assumptions.md`, `lean/survey-v1.md`.
+- Research and plans: `investigation/01_reporte_investigacion.md`, `investigation/02_plan_de_negocios.md`, `investigation/04_fatigue_monitoring_research.md`, `investigation/05_natural_training_evidence.md` (training/nutrition/recovery evidence library behind the `training-planning` skill and `training-coach` agent), `planing/PRD.md`, `planing/TRD.md`, `planing/app-flow.md`, `planing/ui-ux-brief.md`, `lean/lean-canvas.md`, `lean/assumptions.md`, `lean/survey-v1.md`.
 - Working app: `front/` (Expo), `back/`, recovery rulesets in `rulesets/`.
 - **Absent, and must not be fabricated:** customer interviews, survey results, beta users, testimonials, retention data, accuracy validation, press, a final name, a logo. Third-party market reports are not customer evidence.
 
