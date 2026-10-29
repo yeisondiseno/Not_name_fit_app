@@ -17,14 +17,13 @@ import { Text } from "@/ui/Text";
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
 // Types
-import type { OnboardingStackParamList } from "@/navigation/types";
+import type { AuthStackParamList } from "@/navigation/types";
 
 export const WelcomeScreen = () => {
   const { t } = useTranslation("onboarding");
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const navigation =
-    useNavigation<NativeStackNavigationProp<OnboardingStackParamList, "Welcome">>();
+  const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList, "Welcome">>();
 
   return (
     <ScreenScroll safeAreaEdges={["top", "left", "right"]}>
@@ -36,16 +35,9 @@ export const WelcomeScreen = () => {
       </View>
       <Stack>
         <Button
-          label={t("register")}
-          testID="welcome-register"
-          onPress={() => navigation.navigate("Register", { purpose: "register" })}
-          fullWidth
-        />
-        <Button
-          label={t("login")}
-          variant="secondary"
-          testID="welcome-login"
-          onPress={() => navigation.navigate("Register", { purpose: "login" })}
+          label={t("welcomeStart")}
+          testID="welcome-start"
+          onPress={() => navigation.navigate("Identify")}
           fullWidth
         />
       </Stack>

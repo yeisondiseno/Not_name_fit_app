@@ -72,8 +72,10 @@ as the thin-slice MVP only after the concierge pilot shows that users respond to
 recommendation. The recovery ruleset can be reused immediately to compute the concierge pilot's
 daily recommendations by hand or script.
 
-**Gate status:** build agents (03, 11, 12, 13, 14) remain **blocked** until `assumptions.md` and an
-`experiment-card.md` with a pre-registered threshold exist.
+**Gate status (2026-10-29):** see [`experiment-card.md`](experiment-card.md) §0. Only the A-core
+slice (auth, consent, age gate, health screening, onboarding state) and analytics instrumentation are
+unblocked, with a ≤ 10 dev-day ceiling. Guided plan, Today, Food and coach proposals stay blocked until
+the survey and concierge pilot pass Gate G1 / G2.
 
 ---
 
@@ -82,3 +84,4 @@ daily recommendations by hand or script.
 | Date | Cycle | Change |
 | ---- | ----- | ------ |
 | 2026-10-19 | 1 | Initial canvas from desk research. All boxes `[assumed]`. |
+| 2026-10-29 | 1 | Gate ruling on PRD v2 risk R1 recorded in `experiment-card.md`; freeze lifted only for A-core + instrumentation. Canvas boxes unchanged (still `[assumed]`). |

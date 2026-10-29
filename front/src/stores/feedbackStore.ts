@@ -5,7 +5,8 @@ export type SnackbarTone = "success" | "error" | "info";
 
 export type SnackbarMessage = {
   id: number;
-  message: string;
+  message?: string;
+  messageKey?: string;
   tone: SnackbarTone;
   actionLabel?: string;
   onAction?: () => void;

@@ -3,12 +3,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
 
+from app.api.handlers import NoStoreCacheMiddleware, register_exception_handlers
 from app.api.router import router as api_router
 from app.config import get_settings
-from app.db.base import Base
-from app.db.session import SessionLocal, engine
+from app.db.session import SessionLocal
 from app.logging_config import RequestContextMiddleware, configure_logging, get_logger
 from app.modules.recovery.recompute import ensure_active_ruleset
 
@@ -24,18 +23,30 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         try:
             import sentry_sdk  # type: ignore[import-not-found]
 
-            sentry_sdk.init(
-                dsn=settings.sentry_dsn,
-                environment=settings.environment,
-                traces_sample_rate=0.2,
-            )
+            from app.shared.sentry import drop_sensitive_transaction, scrub_sentry_event
+
+            try:
+                sentry_sdk.init(
+                    dsn=settings.sentry_dsn,
+                    environment=settings.environment,
+                    send_default_pii=False,
+                    include_local_variables=False,
+                    traces_sample_rate=0.2,
+                    before_send=scrub_sentry_event,
+                    before_send_transaction=drop_sensitive_transaction,
+                    max_request_body_size="never",
+                )
+            except TypeError:
+                sentry_sdk.init(
+                    dsn=settings.sentry_dsn,
+                    environment=settings.environment,
+                    send_default_pii=False,
+                    traces_sample_rate=0.2,
+                    before_send=scrub_sentry_event,
+                    before_send_transaction=drop_sensitive_transaction,
+                )
         except ImportError:
             logger.warning("sentry_sdk_not_installed")
-
-    if settings.environment == "development":
-        async with engine.begin() as conn:
-            await conn.execute(text('CREATE EXTENSION IF NOT EXISTS "pgcrypto"'))
-            await conn.run_sync(Base.metadata.create_all)
 
     async with SessionLocal() as session:
         await ensure_active_ruleset(session)
@@ -61,6 +72,8 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(NoStoreCacheMiddleware)
+    register_exception_handlers(app)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

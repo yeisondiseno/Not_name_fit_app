@@ -1,0 +1,38 @@
+{
+  "name": "adjust_yellow_pain_lower_back",
+  "description": "Pain swap before band math: RDL (loads lower_back) → glute_bridge, then yellow trim",
+  "template_version": "plan_templates.v1",
+  "band": "yellow",
+  "confidence": "high",
+  "pain_areas": ["lower_back"],
+  "session": {
+    "day_index": 1,
+    "weekday": 1,
+    "kind": "strength",
+    "name_key": "plan.session.fullBodyA",
+    "planned_minutes": 60,
+    "recurring_activity_kind": null,
+    "exercises": [
+      {
+        "id": "romanian_deadlift",
+        "name_key": "plan.exercise.romanianDeadlift",
+        "movement": "hinge",
+        "muscles_primary": ["hamstrings", "glutes"],
+        "muscles_secondary": ["lower_back"],
+        "sets": 3,
+        "rep_min": 6,
+        "rep_max": 12,
+        "rir_min": 1,
+        "rir_max": 2,
+        "optional": false
+      }
+    ]
+  },
+  "expected": {
+    "adjustment_key": "trim",
+    "exercise_id": "glute_bridge",
+    "sets": 2,
+    "rir_min": 2,
+    "rir_max": 3
+  }
+}

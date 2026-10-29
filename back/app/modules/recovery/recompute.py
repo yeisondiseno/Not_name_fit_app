@@ -142,7 +142,12 @@ async def recompute_score_for_date(
                 else None
             ),
             "workouts": [
-                {"date": w.date.isoformat(), "duration_min": w.duration_min, "rpe": w.rpe}
+                {
+                    "date": w.date.isoformat(),
+                    "duration_min": w.duration_min,
+                    "rpe": w.rpe,
+                    "outcome": w.outcome.value if w.outcome is not None else None,
+                }
                 for w in workouts
             ],
         },

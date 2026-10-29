@@ -50,7 +50,9 @@ export const TrendMini = ({ title, points, emptyMessage, maxValue = 100 }: Trend
 
   return (
     <View style={styles.wrap}>
-      <Text variant="h3">{title}</Text>
+      <Text variant="h3" accessibilityRole="header">
+        {title}
+      </Text>
       <View style={styles.chart}>
         {points.map((point, index) => {
           const heightPct = Math.max(8, (point.value / maxValue) * 100);

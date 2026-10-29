@@ -25,9 +25,9 @@ export const BandPill = ({ band, label }: BandPillProps) => {
   const styles = useMemo(() => makeStyles(theme, band), [theme, band]);
 
   return (
-    <View style={styles.pill} accessibilityLabel={label}>
+    <View style={styles.pill} accessible accessibilityRole="text" accessibilityLabel={label}>
       <Icon icon={AppIcons[bandColorKey[band]]} size={14} color={theme.colors[onBandColorKey[band]]} />
-      <Text variant="label" style={styles.text}>
+      <Text variant="label" accessible={false} style={styles.text}>
         {label}
       </Text>
     </View>

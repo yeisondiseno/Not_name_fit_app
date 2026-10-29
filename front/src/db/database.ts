@@ -4,10 +4,12 @@ import * as SQLite from "expo-sqlite";
 // Constants
 import {
   DB_NAME,
-  MIGRATION_V1_STATEMENTS,
+  MIGRATIONS,
   SCHEMA_MIGRATIONS_TABLE_STATEMENT,
   SCHEMA_VERSION,
 } from "./schema";
+
+// SCHEMA_VERSION 6 (Slices D–E) is applied by the loop below via MIGRATIONS[5–6].
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -22,14 +24,27 @@ const runMigrations = async (db: SQLite.SQLiteDatabase): Promise<void> => {
     return;
   }
 
-  await db.withTransactionAsync(async () => {
-    for (const statement of MIGRATION_V1_STATEMENTS) {
-      await db.execAsync(statement);
+  const versions = Object.keys(MIGRATIONS)
+    .map(Number)
+    .sort((a, b) => a - b);
+
+  for (const version of versions) {
+    if (version <= current) {
+      continue;
     }
-    await db.runAsync("INSERT OR REPLACE INTO schema_migrations (version) VALUES (?);", [
-      SCHEMA_VERSION,
-    ]);
-  });
+    const statements = MIGRATIONS[version];
+    if (!statements) {
+      continue;
+    }
+    await db.withTransactionAsync(async () => {
+      for (const statement of statements) {
+        await db.execAsync(statement);
+      }
+      await db.runAsync("INSERT OR REPLACE INTO schema_migrations (version) VALUES (?);", [
+        version,
+      ]);
+    });
+  }
 };
 
 export const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
@@ -65,3 +80,20 @@ export const offsetIsoDate = (base: string, dayDelta: number): string => {
 
 export const randomId = (): string =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+export const getMeta = async (key: string): Promise<string | null> => {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ value: string }>(
+    "SELECT value FROM sync_metadata WHERE key = ?;",
+    [key],
+  );
+  return row?.value ?? null;
+};
+
+export const setMeta = async (key: string, value: string): Promise<void> => {
+  const db = await getDatabase();
+  await db.runAsync("INSERT OR REPLACE INTO sync_metadata (key, value) VALUES (?, ?);", [
+    key,
+    value,
+  ]);
+};

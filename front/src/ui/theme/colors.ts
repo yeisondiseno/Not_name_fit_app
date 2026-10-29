@@ -69,7 +69,8 @@ export const lightColors: SemanticColors = {
   danger: "#DC2626",
   info: "#2563EB",
   border: "#E6E0D8",
-  borderStrong: "#D4CCC1",
+  // ≥ 3:1 vs card/background (WCAG 1.4.11). Previous #D4CCC1 was ~1.6:1.
+  borderStrong: "#7A7368",
   focusRing: "#0B6E76",
   inverseSurface: "#2A2723",
   onInverseSurface: "#F4F0EA",
@@ -107,7 +108,8 @@ export const darkColors: SemanticColors = {
   danger: "#F87171",
   info: "#60A5FA",
   border: "#2E2B26",
-  borderStrong: "#3A362F",
+  // ≥ 3:1 vs card #211F1B (WCAG 1.4.11). Previous #3A362F was ~1.4:1.
+  borderStrong: "#8A8378",
   focusRing: "#6FD3DC",
   inverseSurface: "#EEEAE4",
   onInverseSurface: "#1C1A17",

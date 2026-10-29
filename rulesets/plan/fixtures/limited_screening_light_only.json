@@ -1,0 +1,22 @@
+{
+  "name": "limited_screening_light_only",
+  "description": "Limited screening → light activity only, no strength plan",
+  "template_version": "plan_templates.v1",
+  "inputs": {
+    "goal": "health",
+    "training_status": "novice",
+    "days_per_week": 3,
+    "session_minutes": 60,
+    "equipment": "full_gym",
+    "training_weekdays": [1, 3, 5],
+    "recurring_activities": [],
+    "effective_screening_status": "limited"
+  },
+  "expected": {
+    "session_count": 0,
+    "session_kinds": ["recovery"],
+    "session_name_keys": ["plan.session.walkMobility"],
+    "no_strength_plan": true,
+    "mesocycle_weeks": 4
+  }
+}

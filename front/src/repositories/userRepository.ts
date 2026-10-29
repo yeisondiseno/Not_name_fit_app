@@ -10,7 +10,9 @@ import {
   DEFAULT_SLEEP_HOURS,
   DEFAULT_THEME,
   DEFAULT_TRAINING_DAYS,
+  type AccountState,
   type LocalUser,
+  type OnboardingVariant,
   type UserGoal,
 } from "@/domain/types";
 
@@ -25,6 +27,13 @@ type UserRow = {
   theme_override: "system" | "light" | "dark";
   onboarding_complete: number;
   consent_granted_at: string | null;
+  account_state: AccountState;
+  onboarding_step: number;
+  onboarding_completed_at: string | null;
+  onboarding_variant: OnboardingVariant;
+  analytics_id: string | null;
+  profile_json: string | null;
+  server_fetched_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -38,24 +47,56 @@ const mapUser = (row: UserRow): LocalUser => ({
   targetSleepHours: row.target_sleep_hours,
   locale: row.locale,
   themeOverride: row.theme_override,
-  onboardingComplete: row.onboarding_complete === 1,
+  onboardingComplete:
+    row.onboarding_complete === 1 || Boolean(row.onboarding_completed_at),
   consentGrantedAt: row.consent_granted_at,
+  accountState: row.account_state,
+  onboardingStep: row.onboarding_step,
+  onboardingCompletedAt: row.onboarding_completed_at,
+  onboardingVariant: row.onboarding_variant,
+  analyticsId: row.analytics_id,
+  profileJson: row.profile_json,
+  serverFetchedAt: row.server_fetched_at,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
 
-export const createLocalUser = async (identifier: string): Promise<LocalUser> => {
+export const createLocalUser = async (
+  identifier: string,
+  extras: Partial<
+    Pick<LocalUser, "accountState" | "onboardingStep" | "analyticsId" | "onboardingVariant">
+  > = {},
+): Promise<LocalUser> => {
   const db = await getDatabase();
   const id = randomId();
   const clientId = Crypto.randomUUID();
   const now = isoNow();
+  const accountState = extras.accountState ?? "onboarding";
+  const step = extras.onboardingStep ?? 0;
+  const variant = extras.onboardingVariant ?? "full";
 
   await db.runAsync(
     `INSERT INTO users (
       id, client_id, identifier, goal, training_days_per_week, target_sleep_hours,
-      locale, theme_override, onboarding_complete, consent_granted_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 'es', ?, 0, NULL, ?, ?);`,
-    [id, clientId, identifier, DEFAULT_GOAL, DEFAULT_TRAINING_DAYS, DEFAULT_SLEEP_HOURS, DEFAULT_THEME, now, now],
+      locale, theme_override, onboarding_complete, consent_granted_at, created_at, updated_at,
+      account_state, onboarding_step, onboarding_completed_at, onboarding_variant,
+      analytics_id, profile_json, server_fetched_at
+    ) VALUES (?, ?, ?, ?, ?, ?, 'es', ?, 0, NULL, ?, ?, ?, ?, NULL, ?, ?, NULL, NULL);`,
+    [
+      id,
+      clientId,
+      identifier,
+      DEFAULT_GOAL,
+      DEFAULT_TRAINING_DAYS,
+      DEFAULT_SLEEP_HOURS,
+      DEFAULT_THEME,
+      now,
+      now,
+      accountState,
+      step,
+      variant,
+      extras.analyticsId ?? null,
+    ],
   );
 
   const row = await db.getFirstAsync<UserRow>("SELECT * FROM users WHERE id = ?;", [id]);
@@ -73,50 +114,76 @@ export const getActiveUser = async (): Promise<LocalUser | null> => {
   return row ? mapUser(row) : null;
 };
 
-export const updateUserProfile = async (
-  userId: string,
-  patch: Partial<
-    Pick<
-      LocalUser,
-      | "goal"
-      | "trainingDaysPerWeek"
-      | "targetSleepHours"
-      | "locale"
-      | "themeOverride"
-      | "onboardingComplete"
-      | "consentGrantedAt"
-    >
-  >,
-): Promise<LocalUser> => {
+export type UserPatch = Partial<
+  Pick<
+    LocalUser,
+    | "goal"
+    | "trainingDaysPerWeek"
+    | "targetSleepHours"
+    | "locale"
+    | "themeOverride"
+    | "onboardingComplete"
+    | "consentGrantedAt"
+    | "accountState"
+    | "onboardingStep"
+    | "onboardingCompletedAt"
+    | "onboardingVariant"
+    | "analyticsId"
+    | "profileJson"
+    | "serverFetchedAt"
+    | "identifier"
+  >
+>;
+
+export const updateUserProfile = async (userId: string, patch: UserPatch): Promise<LocalUser> => {
   const db = await getDatabase();
   const current = await db.getFirstAsync<UserRow>("SELECT * FROM users WHERE id = ?;", [userId]);
   if (!current) {
     throw new Error("User not found");
   }
 
+  const onboardingCompletedAt =
+    patch.onboardingCompletedAt !== undefined
+      ? patch.onboardingCompletedAt
+      : current.onboarding_completed_at;
+  const onboardingComplete =
+    patch.onboardingComplete === undefined
+      ? current.onboarding_complete
+      : patch.onboardingComplete
+        ? 1
+        : 0;
+  const derivedComplete = onboardingCompletedAt ? 1 : onboardingComplete;
+
   const next = {
+    identifier: patch.identifier ?? current.identifier,
     goal: patch.goal ?? current.goal,
     training_days_per_week: patch.trainingDaysPerWeek ?? current.training_days_per_week,
     target_sleep_hours: patch.targetSleepHours ?? current.target_sleep_hours,
     locale: patch.locale ?? current.locale,
     theme_override: patch.themeOverride ?? current.theme_override,
-    onboarding_complete:
-      patch.onboardingComplete === undefined
-        ? current.onboarding_complete
-        : patch.onboardingComplete
-          ? 1
-          : 0,
+    onboarding_complete: derivedComplete,
     consent_granted_at: patch.consentGrantedAt ?? current.consent_granted_at,
+    account_state: patch.accountState ?? current.account_state,
+    onboarding_step: patch.onboardingStep ?? current.onboarding_step,
+    onboarding_completed_at: onboardingCompletedAt,
+    onboarding_variant: patch.onboardingVariant ?? current.onboarding_variant,
+    analytics_id: patch.analyticsId !== undefined ? patch.analyticsId : current.analytics_id,
+    profile_json: patch.profileJson !== undefined ? patch.profileJson : current.profile_json,
+    server_fetched_at:
+      patch.serverFetchedAt !== undefined ? patch.serverFetchedAt : current.server_fetched_at,
     updated_at: isoNow(),
   };
 
   await db.runAsync(
     `UPDATE users SET
-      goal = ?, training_days_per_week = ?, target_sleep_hours = ?,
+      identifier = ?, goal = ?, training_days_per_week = ?, target_sleep_hours = ?,
       locale = ?, theme_override = ?, onboarding_complete = ?,
-      consent_granted_at = ?, updated_at = ?
+      consent_granted_at = ?, account_state = ?, onboarding_step = ?,
+      onboarding_completed_at = ?, onboarding_variant = ?, analytics_id = ?,
+      profile_json = ?, server_fetched_at = ?, updated_at = ?
     WHERE id = ?;`,
     [
+      next.identifier,
       next.goal,
       next.training_days_per_week,
       next.target_sleep_hours,
@@ -124,6 +191,13 @@ export const updateUserProfile = async (
       next.theme_override,
       next.onboarding_complete,
       next.consent_granted_at,
+      next.account_state,
+      next.onboarding_step,
+      next.onboarding_completed_at,
+      next.onboarding_variant,
+      next.analytics_id,
+      next.profile_json,
+      next.server_fetched_at,
       next.updated_at,
       userId,
     ],
@@ -142,8 +216,20 @@ export const deleteAllUsers = async (): Promise<void> => {
     DELETE FROM recovery_scores;
     DELETE FROM nutrition_checkins;
     DELETE FROM daily_checkins;
+    DELETE FROM exercise_logs;
     DELETE FROM workout_logs;
+    DELETE FROM body_weight_logs;
+    DELETE FROM plan_proposals;
+    DELETE FROM plan_sessions;
+    DELETE FROM training_plans;
+    DELETE FROM pain_areas;
     DELETE FROM sleep_logs;
+    DELETE FROM onboarding_outbox;
     DELETE FROM users;
   `);
+};
+
+export const clearSyncCursors = async (): Promise<void> => {
+  const db = await getDatabase();
+  await db.execAsync("DELETE FROM sync_metadata;");
 };

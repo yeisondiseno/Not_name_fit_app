@@ -1,0 +1,20 @@
+{
+  "questionnaire_version": "parq7.v1",
+  "description": "Bone/joint problem (Q5) only",
+  "answers": {
+    "q1": false,
+    "q2": false,
+    "q3": false,
+    "q4": false,
+    "q5": true,
+    "q6": false,
+    "q7": false
+  },
+  "expected": {
+    "status": "limited",
+    "flagged": [
+      "q5"
+    ],
+    "requires_obstetric_clearance": false
+  }
+}

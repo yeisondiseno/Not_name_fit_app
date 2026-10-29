@@ -1,0 +1,43 @@
+{
+  "name": "fat_loss_goal_obstetric_flag",
+  "description": "FR-D04: obstetric flag hides weight-rate target and blocks deficit framing",
+  "ruleset_version": "anchors.v1",
+  "inputs": {
+    "profile": {
+      "goal": "fat_loss",
+      "weight_kg": 70,
+      "height_cm": 165
+    },
+    "effective_screening_status": "limited",
+    "obstetric_flag": true
+  },
+  "expected": {
+    "effective_goal": "health",
+    "phase_key": "nutrition.phase.maintenance",
+    "protein": {
+      "grams_per_meal_min": 28,
+      "grams_per_meal_max": 39,
+      "display_grams_per_meal": 34,
+      "meals_per_day_min": 3,
+      "meals_per_day_max": 4,
+      "every_meal": false
+    },
+    "weight_rate": {
+      "enabled": false,
+      "kind": "stable",
+      "pct_min": 0,
+      "pct_max": 0
+    },
+    "anchor_copy_keys": [
+      "nutrition.anchor.proteinMealsStandard",
+      "nutrition.anchor.regularMealsProduce"
+    ],
+    "guardrails": {
+      "screening_limited": true,
+      "obstetric": true,
+      "weight_rate_hidden": true,
+      "weight_tracking_allowed": false,
+      "referral_copy_key": "nutrition.referral.obstetric"
+    }
+  }
+}

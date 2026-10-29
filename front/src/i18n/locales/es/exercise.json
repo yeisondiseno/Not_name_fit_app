@@ -19,5 +19,6 @@
   "rpeMax": "Al máximo",
   "noTrainSaved": "Día sin entrenamiento",
   "historyItem": "{{date}} · {{type}} · {{minutes}} min · esfuerzo {{rpe}}/10",
-  "durationError": "Ingresa minutos entre 1 y 600"
+  "durationError": "Ingresa minutos entre 1 y 600",
+  "logHint": "Indica el esfuerzo percibido primero"
 }

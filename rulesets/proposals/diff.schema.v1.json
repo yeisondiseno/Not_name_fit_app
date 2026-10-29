@@ -1,0 +1,6 @@
+{
+  "version": "diff.schema.v1",
+  "schema_version": "1.0.0",
+  "allowed_ops": ["add_sets", "remove_sets", "swap_exercise", "deload_week", "move_session"],
+  "validator_version": "1.0.0"
+}

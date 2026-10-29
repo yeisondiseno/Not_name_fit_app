@@ -71,9 +71,11 @@ export const ListRow = ({
         <Icon icon={done ? AppIcons.check : icon} size={20} color={iconColor} />
       </View>
       <View style={styles.body}>
-        <Text variant="labelLg">{title}</Text>
+        <Text variant="labelLg" accessible={false}>
+          {title}
+        </Text>
         {supporting ? (
-          <Text variant="meta" muted>
+          <Text variant="meta" muted accessible={false}>
             {supporting}
           </Text>
         ) : null}

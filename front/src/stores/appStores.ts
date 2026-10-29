@@ -4,6 +4,7 @@ import { create } from "zustand";
 // Types
 import type { AppLocale } from "@/i18n";
 import type { ColorScheme } from "@/ui/theme/colors";
+import type { AccountState, OnboardingVariant } from "@/domain/types";
 
 type LocaleState = {
   localeOverride: AppLocale | null;
@@ -25,31 +26,34 @@ export const useThemeStore = create<ThemeState>((set) => ({
   setThemeOverride: (themeOverride) => set({ themeOverride }),
 }));
 
-export type UserGoal = "performance" | "health" | "fat_loss";
-
 export type SessionState = {
   userId: string | null;
   clientId: string | null;
   identifier: string | null;
   onboardingComplete: boolean;
   consentGranted: boolean;
+  accountState: AccountState;
+  onboardingStep: number;
+  onboardingVariant: OnboardingVariant;
+  analyticsId: string | null;
   setSession: (payload: Partial<Omit<SessionState, "setSession" | "clearSession">>) => void;
   clearSession: () => void;
 };
 
-export const useSessionStore = create<SessionState>((set) => ({
+const emptySession = {
   userId: null,
   clientId: null,
   identifier: null,
   onboardingComplete: false,
   consentGranted: false,
+  accountState: "signed_out" as const,
+  onboardingStep: 0,
+  onboardingVariant: "full" as const,
+  analyticsId: null,
+};
+
+export const useSessionStore = create<SessionState>((set) => ({
+  ...emptySession,
   setSession: (payload) => set((state) => ({ ...state, ...payload })),
-  clearSession: () =>
-    set({
-      userId: null,
-      clientId: null,
-      identifier: null,
-      onboardingComplete: false,
-      consentGranted: false,
-    }),
+  clearSession: () => set({ ...emptySession }),
 }));

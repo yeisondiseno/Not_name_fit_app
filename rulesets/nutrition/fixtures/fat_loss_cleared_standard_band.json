@@ -1,0 +1,44 @@
+{
+  "name": "fat_loss_cleared_standard_band",
+  "description": "Cleared user, fat_loss with standard weekly loss band (not lean BMI)",
+  "ruleset_version": "anchors.v1",
+  "inputs": {
+    "profile": {
+      "goal": "fat_loss",
+      "weight_kg": 85,
+      "height_cm": 175
+    },
+    "effective_screening_status": "cleared",
+    "obstetric_flag": false
+  },
+  "expected": {
+    "effective_goal": "fat_loss",
+    "phase_key": "nutrition.phase.fatLoss",
+    "protein": {
+      "grams_per_meal_min": 34,
+      "grams_per_meal_max": 47,
+      "display_grams_per_meal": 41,
+      "meals_per_day_min": 3,
+      "meals_per_day_max": 4,
+      "every_meal": true
+    },
+    "weight_rate": {
+      "enabled": true,
+      "kind": "loss",
+      "pct_min": -1.0,
+      "pct_max": -0.5
+    },
+    "anchor_copy_keys": [
+      "nutrition.anchor.proteinEveryMeal",
+      "nutrition.anchor.weeklyWeightRate",
+      "nutrition.anchor.fatLossPlateauCheck"
+    ],
+    "guardrails": {
+      "screening_limited": false,
+      "obstetric": false,
+      "weight_rate_hidden": false,
+      "weight_tracking_allowed": true,
+      "referral_copy_key": null
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "adjust_yellow_medium",
+  "description": "Yellow medium → same trim as high (any yellow)",
+  "template_version": "plan_templates.v1",
+  "band": "yellow",
+  "confidence": "medium",
+  "pain_areas": [],
+  "session": {
+    "day_index": 1,
+    "weekday": 1,
+    "kind": "strength",
+    "name_key": "plan.session.fullBodyA",
+    "planned_minutes": 60,
+    "recurring_activity_kind": null,
+    "exercises": [
+      {
+        "id": "barbell_back_squat",
+        "name_key": "plan.exercise.barbellBackSquat",
+        "movement": "squat",
+        "muscles_primary": ["quads"],
+        "muscles_secondary": ["glutes", "adductors", "lower_back"],
+        "sets": 3,
+        "rep_min": 6,
+        "rep_max": 12,
+        "rir_min": 1,
+        "rir_max": 2,
+        "optional": false
+      }
+    ]
+  },
+  "expected": {
+    "adjustment_key": "trim",
+    "kind": "strength",
+    "sets": 2,
+    "rir_min": 2,
+    "rir_max": 3,
+    "sets_removed": 1
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "build_muscle_bmi30_reference_weight",
+  "description": "FR-D03: BMI at or above 30 uses BMI-25 reference weight for protein grams only",
+  "ruleset_version": "anchors.v1",
+  "inputs": {
+    "profile": {
+      "goal": "build_muscle",
+      "weight_kg": 100,
+      "height_cm": 170
+    },
+    "effective_screening_status": "cleared",
+    "obstetric_flag": false
+  },
+  "expected": {
+    "effective_goal": "build_muscle",
+    "phase_key": "nutrition.phase.leanGain",
+    "protein": {
+      "grams_per_meal_min": 29,
+      "grams_per_meal_max": 40,
+      "display_grams_per_meal": 35,
+      "meals_per_day_min": 3,
+      "meals_per_day_max": 4,
+      "every_meal": false
+    },
+    "weight_rate": {
+      "enabled": true,
+      "kind": "gain",
+      "pct_min": 0.25,
+      "pct_max": 0.5
+    },
+    "anchor_copy_keys": [
+      "nutrition.anchor.proteinMealsStandard",
+      "nutrition.anchor.weeklyWeightRate",
+      "nutrition.anchor.prePostTrainingProtein"
+    ],
+    "guardrails": {
+      "screening_limited": false,
+      "obstetric": false,
+      "weight_rate_hidden": false,
+      "weight_tracking_allowed": true,
+      "referral_copy_key": null
+    },
+    "must_not_include_fields": ["reference_weight_kg", "kcal", "calories", "macros"]
+  }
+}

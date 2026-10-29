@@ -1,0 +1,14 @@
+{
+  "now": "2026-10-29T11:00:00",
+  "sleepLogged": true,
+  "checkinDone": true,
+  "hasPlannedSession": true,
+  "sessionLogged": false,
+  "recoveryBand": "yellow",
+  "accountState": "active",
+  "foodLogged": false,
+  "isRestDay": false,
+  "sessionNameKey": "plan.session.full_b",
+  "adjustmentCopyKey": "training.adjust.yellow",
+  "plannedMinutes": 50
+}

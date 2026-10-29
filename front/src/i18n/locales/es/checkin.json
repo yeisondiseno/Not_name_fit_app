@@ -11,5 +11,10 @@
   "moodMax": "Muy bien",
   "sorenessMin": "Sin dolor",
   "sorenessMax": "Mucho dolor",
-  "progress": "{{count}} de 3 respondidas"
+  "progress": "{{count}} de 3 respondidas",
+  "painQuestion": "¿Dolor que no es agujetas normales?",
+  "unanswered": "Sin responder",
+  "submitHintScales": "Responde energía, ánimo y dolor muscular primero.",
+  "submitHintPain": "Responde la pregunta de dolor primero.",
+  "submitHintArea": "Elige dónde te duele."
 }

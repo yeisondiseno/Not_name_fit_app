@@ -1,0 +1,11 @@
+{
+  "now": "2026-10-29T18:00:00",
+  "sleepLogged": true,
+  "checkinDone": true,
+  "hasPlannedSession": false,
+  "sessionLogged": false,
+  "recoveryBand": "green",
+  "accountState": "active",
+  "foodLogged": false,
+  "isRestDay": true
+}

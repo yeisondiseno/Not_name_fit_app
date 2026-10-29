@@ -1,0 +1,44 @@
+{
+  "name": "health_cleared_bmi_normal",
+  "description": "Cleared user, health maintenance anchors",
+  "ruleset_version": "anchors.v1",
+  "inputs": {
+    "profile": {
+      "goal": "health",
+      "weight_kg": 70,
+      "height_cm": 175
+    },
+    "effective_screening_status": "cleared",
+    "obstetric_flag": false
+  },
+  "expected": {
+    "effective_goal": "health",
+    "phase_key": "nutrition.phase.maintenance",
+    "protein": {
+      "grams_per_meal_min": 28,
+      "grams_per_meal_max": 39,
+      "display_grams_per_meal": 34,
+      "meals_per_day_min": 3,
+      "meals_per_day_max": 4,
+      "every_meal": false
+    },
+    "weight_rate": {
+      "enabled": true,
+      "kind": "stable",
+      "pct_min": 0,
+      "pct_max": 0
+    },
+    "anchor_copy_keys": [
+      "nutrition.anchor.proteinMealsStandard",
+      "nutrition.anchor.weeklyWeightRate",
+      "nutrition.anchor.regularMealsProduce"
+    ],
+    "guardrails": {
+      "screening_limited": false,
+      "obstetric": false,
+      "weight_rate_hidden": false,
+      "weight_tracking_allowed": true,
+      "referral_copy_key": null
+    }
+  }
+}

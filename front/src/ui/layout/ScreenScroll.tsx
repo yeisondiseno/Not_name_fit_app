@@ -41,6 +41,7 @@ export const ScreenScroll = ({
       <ScrollView
         contentContainerStyle={[styles.content, contentContainerStyle]}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         {...rest}
       >
         <View style={styles.inner}>{children}</View>

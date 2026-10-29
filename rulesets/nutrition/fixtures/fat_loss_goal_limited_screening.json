@@ -1,0 +1,44 @@
+{
+  "name": "fat_loss_goal_limited_screening",
+  "description": "FR-D04: ActiveLimited overrides fat_loss goal to maintenance anchors, no deficit rate",
+  "ruleset_version": "anchors.v1",
+  "inputs": {
+    "profile": {
+      "goal": "fat_loss",
+      "weight_kg": 80,
+      "height_cm": 175
+    },
+    "effective_screening_status": "limited",
+    "obstetric_flag": false
+  },
+  "expected": {
+    "effective_goal": "health",
+    "phase_key": "nutrition.phase.maintenance",
+    "protein": {
+      "grams_per_meal_min": 32,
+      "grams_per_meal_max": 44,
+      "display_grams_per_meal": 38,
+      "meals_per_day_min": 3,
+      "meals_per_day_max": 4,
+      "every_meal": false
+    },
+    "weight_rate": {
+      "enabled": true,
+      "kind": "stable",
+      "pct_min": 0,
+      "pct_max": 0
+    },
+    "anchor_copy_keys": [
+      "nutrition.anchor.proteinMealsStandard",
+      "nutrition.anchor.weeklyWeightRate",
+      "nutrition.anchor.regularMealsProduce"
+    ],
+    "guardrails": {
+      "screening_limited": true,
+      "obstetric": false,
+      "weight_rate_hidden": false,
+      "weight_tracking_allowed": true,
+      "referral_copy_key": "nutrition.referral.limitedScreening"
+    }
+  }
+}
