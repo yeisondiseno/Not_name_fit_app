@@ -23,6 +23,18 @@
 | A-013 | The right beachhead is adults 25–45 in Colombia training ≥3×/week (vs. another age, sport, or frequency). | Customer segments | 3 | 3 | 9 | 12 | Survey segmentation |
 | A-009 | The segment mostly uses mid-range Android phones. | Customer segments | 2 | 2 | 4 | 13 | Survey |
 
+### v2 additions (2026-10-29, from PRD v2 §3.2)
+
+Ranked on the same scale. Combined position shows where each one falls in the full list above (ties break toward problem-side, then lower ID). They are **solution/product** bets: none of them is tested before A-001, A-002, A-006 and A-007 pass Gate G1 in [`experiment-card.md`](experiment-card.md).
+
+| ID | Ex | Assumption | Slice | Risk | Uncertainty | Score | Combined position | Test |
+| -- | -- | ---------- | ----- | ---- | ----------- | ----- | ----------------- | ---- |
+| A-014 | CA-2 | A guided, band-adjusted plan keeps users in the daily loop (≥ 4 check-in days/week) at least as well as a human-delivered daily recommendation | B, C | 4 | 5 | 20 | After A-006 (score 20) | EXP-003 |
+| A-015 | CA-3 | Users log an outcome for planned sessions; a meaningful share adds per-exercise detail | B | 4 | 4 | 16 | After A-011 (score 16) | EXP-003 |
+| A-018 | CA-5 | Users accept server-validated coach proposals often enough to justify the proposal system | E | 3 | 5 | 15 | After A-015 | EXP-005 |
+| A-016 | CA-1 | Users complete a mandatory ≈ 90 s onboarding with a health check without abandoning at a rate that kills acquisition | A | 3 | 4 | 12 | After A-018 | EXP-003 |
+| A-017 | CA-4 | Habit anchors (protein per meal, weekly weight rate) without calorie counting are followed | D | 3 | 4 | 12 | After A-016 | EXP-004 |
+
 ## Cycle 1 focus
 
 1. **A-002 + A-001 (problem):** survey ([`survey-v1.md`](survey-v1.md)) to size and rank the problem, then 30+ problem interviews recruited from it.

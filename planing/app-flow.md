@@ -130,7 +130,7 @@ Grouped to keep it to **1 consent + 6 question screens + 1 reveal**, target ≈ 
 | 2 | **Health check**       | The 7 PAR-Q+ style questions (§4.2), each Yes / No                                                                                                | Pre-participation screening (never optional)                           | List of 7 yes/no rows + "None of these apply to me"       |
 | 3 | **Body**               | Weight (kg) · Height (cm)                                                                                                                         | Protein anchor per meal, weight-rate ranges                            | Numeric steppers with sensible starting values            |
 | 4 | **Your goal**          | Goal: build muscle / recomposition / lose fat / health and energy / perform in my sport · Training experience: < 1 year / 1–3 years / > 3 years | Phase (nutrition §1) and training status (novice / intermediate / advanced) | Vertical segmented controls                               |
-| 5 | **Your week**          | Days per week (2–6) · Minutes per session (30 / 45 / 60 / 75+) · Equipment (full gym / home with dumbbells / bodyweight only) · Other activity (none / running / team sport / CrossFit / physical job) | Split, session length, exercise selection, total load                  | Slider · chips · segmented · multi-select chips           |
+| 5 | **Your week**          | Days per week (2–6) · Minutes per session (30 / 45 / 60 / 75+) · Equipment (full gym / home with dumbbells / bodyweight only) · Other activity (none / running / team sport / CrossFit / physical job) · For each recurring activity: weekday(s), ~minutes, usual effort (easy / moderate / hard) | Split, session length, exercise selection, total load, fixed activity blocks (§6.4) | Slider · chips · segmented · multi-select chips · weekday chips per activity |
 | 6 | **Your sleep**         | Usual hours of sleep                                                                                                                              | Sleep baseline for the index                                           | Slider 5–10 h                                             |
 | 7 | **Your plan** (reveal) | Pick training weekdays (preselected from days/week) · See plan summary · Start                                                                    | Reward for the effort; schedule for the next action                    | Weekday chips + summary card + primary CTA                |
 
@@ -180,7 +180,7 @@ graph TD
 
 The last screen shows the **generated plan summary** (Studio output contract reduced to a card):
 
-- Plan name, days per week, weeks in the mesocycle (default 6), phase.
+- Plan name, days per week, weeks in the mesocycle (novice 4 · intermediate 6 · advanced 8), phase.
 - Weekly structure (Day → session name → ~minutes).
 - One line of *why* ("3 full-body days because each muscle grows best when trained at least twice a week").
 - Assumptions stated ("Commercial gym, no injuries reported").
@@ -255,6 +255,8 @@ Each block taps into its tab. No streaks, no "you broke your streak" copy.
 
 Energy, mood, muscle soreness (1–5), unchanged. One addition from the Training Coach: **"Pain that isn't normal soreness?" (No / Yes)**. If Yes → ask the area (shoulder, elbow/wrist, lower back, hip, knee, ankle, other) and show the pain-triage message ([safety-guardrails.md §3](../.claude/skills/training-planning/references/safety-guardrails.md#3-pain-triage-not-diagnosis)). Today's session then swaps exercises loading that area for pain-free alternatives and suggests a professional evaluation. No diagnosis.
 
+**Pain areas persist.** A reported area stays active (sessions keep swapping exercises for it) until the user clears it. While any area is active, the check-in opens with "Is your {area} still bothering you? (Yes / Better now)". "Better now" clears it; it can also be cleared from Profile. An area active for 14+ days repeats the professional-evaluation suggestion once.
+
 ---
 
 ## 6. Training (Entreno)
@@ -274,7 +276,9 @@ graph TD
     TodayCard --> Session["Session screen"]
 ```
 
-- **Free log stays** for activity outside the plan (a football match, a run). It counts toward load with type + duration + RPE, as today.
+- **Free log stays** for activity outside the plan (a one-off match, a run). It counts toward load with type + duration + RPE, as today, and always feeds tomorrow's index.
+- **Free log on a planned day:** the planned session stays pending. After saving, a sheet asks "You also had {session} today" → [Move it to {next free day}] [Count this instead] [Keep it for later today]. "Count this instead" marks the planned session `replaced` (neutral, like skipped). The band does not double-count: load comes only from what was actually logged.
+- **Recurring activities** from onboarding appear in the week view as fixed blocks (e.g. "Football · Thu"). Logging them is one tap (prefilled type, minutes, effort → RPE).
 - **Missed session:** never stacked onto the next day. The week view offers "Move to {next free day}" or "Skip"; skipping is neutral.
 
 ### 6.2 Daily band adjustment (applied to today's session)
@@ -318,9 +322,9 @@ graph TD
 
 | Moment                                 | What happens                                                                                                                                 |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Generation**                         | Deterministic template from: days/week → split ([programming.md §10](../.claude/skills/training-planning/references/programming.md)), experience → volume and RIR, equipment → exercise list, minutes → exercises per session, goal → rep zones and cardio. Starts at the low end of the volume range |
+| **Generation**                         | Deterministic template from: days/week → split ([programming.md §10](../.claude/skills/training-planning/references/programming.md)), experience → volume and RIR, equipment → exercise list, minutes → exercises per session, goal → rep zones and cardio, recurring activities → fixed blocks with no hard lower-body session the day before a hard activity and lifting volume starting at the low end. Starts at the low end of the volume range |
 | **Weekly review** (every 1–2 weeks)    | Rules: progressing → keep · stalled ≥ 2 weeks with good recovery → coach proposal (+1–2 sets or variant) · ≥ 3 yellow/red days in a week or lifts down → reactive deload proposal |
-| **Mesocycle end** (default week 6)     | Deload week (30–50 % fewer sets, RIR ≥ 3, moderate loads) → short review screen ("What went well, what to change") → next mesocycle generated |
+| **Mesocycle end** (week 4 novice · 6 intermediate · 8 advanced) | Deload week (30–50 % fewer sets, RIR ≥ 3, moderate loads) → short review screen ("What went well, what to change") → next mesocycle generated |
 | **Profile change** (goal, days, equipment, minutes) | Confirmation dialog: "This builds a new plan from next week. Your history is kept." |
 | **Coach proposal**                     | Card with: what changes, why (user's own data), [Accept] [Not now]. Accept → new plan version from the next session. Not now → dismissed, can be revisited in Proposals |
 
@@ -358,7 +362,7 @@ graph TD
 | `health`        | Maintenance     | Same                                                                           | Stable                             | Regular meals, fruits and vegetables            |
 | `performance`   | Maintenance / performance | Same                                                                 | Stable                             | Carbohydrate before long or hard sessions       |
 
-- The **per-meal target in grams** (0.4–0.55 g/kg) is computed from body weight, shown once as context ("≈ 30 g per meal for you"), and then expressed as food examples available in LatAm: eggs, dairy, legumes, chicken, fish, tuna.
+- The **per-meal target in grams** (0.4–0.55 g/kg) is computed from a **reference weight**: current weight, or, when BMI ≥ 30, the weight at BMI 25 for the user's height (`25 × height_m²`) `[Heuristic]`. Weight-rate percentages always use current weight. The reference weight is internal and never shown. The target is shown once as context ("≈ 30 g per meal for you"), and then expressed as food examples available in LatAm: eggs, dairy, legumes, chicken, fish, tuna.
 - **Adherence scale** stays 1–3 ("Off my plan / More or less / On my plan") and keeps feeding the index as today.
 - **Plateau** (weight trend off target for 2–3 weeks): the coach proposes a habit change (e.g. +2,000 steps/day, one more protein meal), never a kcal number.
 
@@ -472,7 +476,9 @@ Proposals for Agents 13/14/12. Nothing here is implemented.
 
 ### 12.3 Plan model
 
-- Formalize `training_plan.v0` ([output-contract.md §3](../.claude/skills/training-planning/references/output-contract.md#3-machine-readable-plan-draft-v0-not-implemented)) into: `training_plans` (version, status, mesocycle weeks, inputs snapshot), `plan_sessions` (day index, weekday, exercises JSON), `session_logs` (extends `workout_logs` with `plan_session_id`, `outcome` = done / adjusted / skipped, `band_applied`), `exercise_logs` (optional: exercise id, set index, load, reps, rir), `body_weight_logs`, `plan_proposals` (diff JSON, reason, status).
+- Formalize `training_plan.v0` ([output-contract.md §3](../.claude/skills/training-planning/references/output-contract.md#3-machine-readable-plan-draft-v0-not-implemented)) into: `training_plans` (version, status, mesocycle weeks, inputs snapshot), `plan_sessions` (day index, weekday, exercises JSON), `session_logs` (extends `workout_logs` with `plan_session_id`, `outcome` = done / adjusted / skipped / replaced, `band_applied`), `exercise_logs` (optional: exercise id, set index, load, reps, rir), `body_weight_logs`, `plan_proposals` (diff JSON, reason, status), `recurring_activities` (type, weekdays, minutes, effort), `pain_areas` (area, reported_at, cleared_at; health data, same protection as `health_screenings`).
+- `mesocycle_weeks` is derived from training status (4 / 6 / 8) at generation and stored in the plan's inputs snapshot.
+- Protein reference weight is computed on read from `weight_kg` and `height_cm`, not stored.
 - Same sync skeleton as current logs (`client_id`, last-write-wins, tombstones).
 
 ### 12.4 Template and proposal validation
@@ -483,7 +489,7 @@ Proposals for Agents 13/14/12. Nothing here is implemented.
 
 ### 12.5 Reversibility
 
-`lean/lean-canvas.md` is still assumed. Recommendation: build this cycle as **experiment-grade** (plan templates for 2–4 days and 3 equipment types only, no proposal UI beyond accept/reject) until the experiment card's threshold is met. Final call belongs to Agent 24.
+`lean/lean-canvas.md` is still assumed. The architect recommended an experiment-grade build; the PO chose the **full flow** as specified (October 2026). Consequence: the experiment card (Agent 24) must cover the whole flow and define which slice gets rolled back if the threshold is missed. Build in vertical slices (onboarding → plan → Today → Food → proposals) so each one can be measured and reverted on its own.
 
 ---
 
@@ -502,13 +508,17 @@ Proposals for Agents 13/14/12. Nothing here is implemented.
 
 ---
 
-## 14. Open decisions
+## 14. Resolved decisions (Training Coach as PO, October 2026)
 
-1. **Onboarding length vs drop-off.** ~6 question screens is a deliberate trade-off. Measure onboarding completion in the experiment; if it falls below the card's threshold, move "Body" and "Your sleep" to the first week (asked from Today) without touching the safety screens.
-2. **Pain area from the check-in:** whether a reported area persists until the user clears it, or resets daily. Proposal: persists, with a daily "Still bothering you?" in the check-in.
-3. **Mesocycle length:** default 6 weeks; whether novices get 4.
-4. **Weight-rate ranges** in `fat_loss` for users with higher body weight: base the protein anchor on adjusted body weight (heuristic in the nutrition reference); confirm the formula with Agent 13 before storing it.
-5. **"Other activity" in load:** whether recurring sports (e.g. weekly football) are pre-scheduled in the plan or only logged freely.
-6. **Free-log activity on a planned day:** whether a free log replaces the planned session for the band adjustment of the next day.
+| # | Decision | Resolution | Applied in |
+| - | -------- | ---------- | ---------- |
+| 1 | Onboarding length vs drop-off | Keep all ~6 question screens mandatory. Onboarding completion is a metric in the experiment card; if it falls below the threshold, move "Body" and "Your sleep" to the first week (asked from Today). Safety screens never move | §4.1, §13 |
+| 2 | Pain area from the check-in | Persists until the user clears it, with a daily "Still bothering you?" in the check-in | §5.4, §12.3 |
+| 3 | Mesocycle length | By training status: novice 4 weeks, intermediate 6, advanced 8 (within the 4–8 week heuristic) | §4.4, §6.4, §12.3 |
+| 4 | Protein for higher body weight | Reference weight = weight at BMI 25 for the user's height when BMI ≥ 30; current weight otherwise. Weight-rate targets use current weight | §7.2, §12.3 |
+| 5 | Recurring sports | Pre-scheduled as fixed blocks in the plan; the generator keeps hard lower-body work away from the day before, and they count toward load | §4.1, §6.1, §6.4 |
+| 6 | Free log on a planned day | Counts toward tomorrow's load. The planned session stays pending and the user picks: move it, count the free log instead (`replaced`), or keep it for later today | §6.1, §12.3 |
 
-**Next step:** PRD update (Agent 03), then the learning gate (Agent 24).
+**Build scope:** full flow (§12.5).
+
+**Next step:** PRD update (Agent 03), then the learning gate (Agent 24), then the TRD (Agent 04).
