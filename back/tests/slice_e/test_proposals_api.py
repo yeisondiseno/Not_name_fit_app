@@ -12,7 +12,7 @@ from app.db.models import PlanStatus, TrainingPlan, User
 from app.modules.plan.domain.engine import generate_plan
 from app.modules.plan.domain.hash import inputs_hash, output_hash
 from app.modules.plan.templates import load_plan_templates
-from tests.helpers import API, PARQ_CLEARED, bearer, iso_now, walk_onboarding
+from tests.helpers import API, PARQ_CLEARED, PARQ_LIMITED_Q5, bearer, iso_now, walk_onboarding
 
 
 async def _push_active_plan(client, tokens: dict) -> None:
@@ -112,3 +112,15 @@ async def test_proposal_request_accept_flow(client, session: AsyncSession) -> No
     )
     assert active is not None
     assert active.version == 2
+
+
+async def test_proposal_request_forbidden_when_plan_writes_blocked(client) -> None:
+    tokens = await walk_onboarding(client, answers=PARQ_LIMITED_Q5)
+    headers = bearer(tokens["access_token"])
+    response = await client.post(
+        f"{API}/proposals/requests",
+        headers=headers,
+        json={"reason_key": "weekly_review.progression_stalled", "reason_params": {}},
+    )
+    assert response.status_code == 403
+    assert response.json()["code"] == "account_state_not_allowed"

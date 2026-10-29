@@ -5,16 +5,18 @@ import { useCallback, useEffect, useState } from "react";
 import { getPendingProposal } from "@/repositories/proposalRepository";
 import { syncProposalsFromServer } from "@/plan/proposalService";
 import { runWeeklyReviewIfReady } from "@/plan/weeklyReviewFlow";
+import { useFlag } from "@/flags/useFlag";
 
 // Types
 import type { LocalPlanProposal } from "@/plan/proposalTypes";
 
 export const usePendingProposal = (userId: string | null, refreshKey = 0) => {
+  const proposalsEnabled = useFlag("slice_e_coach_proposals");
   const [proposal, setProposal] = useState<LocalPlanProposal | null>(null);
   const [loading, setLoading] = useState(false);
 
   const reload = useCallback(async (): Promise<void> => {
-    if (!userId) {
+    if (!userId || !proposalsEnabled) {
       setProposal(null);
       return;
     }
@@ -27,7 +29,7 @@ export const usePendingProposal = (userId: string | null, refreshKey = 0) => {
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [userId, proposalsEnabled]);
 
   useEffect(() => {
     void reload();

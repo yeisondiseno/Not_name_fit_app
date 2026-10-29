@@ -155,6 +155,8 @@ Ordered by severity. Slice D IDs: **BSEC-D-***, Slice E: **BSEC-E-***.
 
 ### BSEC-E-001 — Proposal accept/create omit explicit `plan_writes_allowed` (Medium)
 
+**Status:** **closed** (2026-10-29) — `create_proposal_request` and accept path in `decide_proposal` call `plan_writes_allowed`; test `test_proposal_request_forbidden_when_plan_writes_blocked`.
+
 **OWASP Top 10:** A01:2021 Broken Access Control  
 **ASVS:** V4.1.5  
 **Location:** `back/app/modules/proposals/service.py` `create_proposal_request`, `decide_proposal` → `_apply_accepted_plan`

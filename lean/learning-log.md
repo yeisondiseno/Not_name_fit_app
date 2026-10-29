@@ -23,3 +23,15 @@ pivot type is required only at cycle close (`pivot-decision.md`).
 
 Agent 26 will issue the named pivot-or-persevere call after the in-person concierge
 and the first in-app cohort produce actionable rates (not at this override).
+
+---
+
+## 2026-10-29 — MVP slices A–E implementation complete
+
+| Field | Value |
+| ----- | ----- |
+| Event | Full v2 flow shipped behind feature flags (`FLAGS_VERSION` 2026-10-29.4); all slice flags default true in dev |
+| Security follow-up | BSEC-E-001 closed: `plan_writes_allowed` enforced on proposal create and accept |
+| Frontend follow-up | FSEC-DE-004 partial: `usePendingProposal` respects `slice_e_coach_proposals` |
+| Open (non-blocking) | BSEC-E-002 TRD §13.4 semantic validator; FSEC-DE-002 outbox schema lock; medium items from slices A–C |
+| Next | Founder in-person concierge; then measure against `experiment-card.md` thresholds; Agent 26 pivot call |

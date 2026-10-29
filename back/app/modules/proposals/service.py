@@ -19,10 +19,15 @@ from app.db.models import (
     UserProfile,
 )
 from app.modules.plan.domain.hash import inputs_hash, output_hash
-from app.modules.plan.service import insert_plan_rows, iso_monday, supersede_active_plans
+from app.modules.plan.service import (
+    insert_plan_rows,
+    iso_monday,
+    plan_writes_allowed,
+    supersede_active_plans,
+)
 from app.modules.proposals.domain.apply_diff import apply_diff
 from app.modules.proposals.domain.validate import validate_diff_document
-from app.shared.errors import ConflictError, NotFoundError, UnprocessableError
+from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
 
 VALIDATOR_VERSION = "1.0.0"
 REASON_PROGRESSION = "weekly_review.progression_stalled"
@@ -190,6 +195,9 @@ async def create_proposal_request(
     reason_key: str,
     reason_params: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    if not await plan_writes_allowed(session, user_id):
+        raise ForbiddenError("Not available for this account", code="account_state_not_allowed")
+
     if reason_key not in SUPPORTED_REASONS:
         raise UnprocessableError("Unknown reason_key", fields=["reason_key"])
 
@@ -330,6 +338,9 @@ async def decide_proposal(
         await session.commit()
         await session.refresh(row)
         return proposal_to_dict(row)
+
+    if not await plan_writes_allowed(session, user_id):
+        raise ForbiddenError("Not available for this account", code="account_state_not_allowed")
 
     plan = await session.get(TrainingPlan, row.plan_id)
     if plan is None or plan.user_id != user_id or plan.version != row.base_plan_version:
