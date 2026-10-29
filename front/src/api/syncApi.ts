@@ -9,6 +9,7 @@ export type SyncPushPayload = {
   training_plans?: Record<string, unknown>[];
   plan_sessions?: Record<string, unknown>[];
   exercise_logs?: Record<string, unknown>[];
+  pain_areas?: Record<string, unknown>[];
 };
 
 export type SyncPullResponse = {
@@ -21,6 +22,7 @@ export type SyncPullResponse = {
   training_plans?: Record<string, unknown>[];
   plan_sessions?: Record<string, unknown>[];
   exercise_logs?: Record<string, unknown>[];
+  pain_areas?: Record<string, unknown>[];
 };
 
 export const pushSync = async (payload: SyncPushPayload): Promise<{ recovery_scores: Record<string, unknown>[] }> =>

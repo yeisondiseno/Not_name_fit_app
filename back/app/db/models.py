@@ -379,6 +379,42 @@ class HealthScreening(Base):
     )
 
 
+class PainArea(Base):
+    """Special-category data: `area_ciphertext` is an AES-256-GCM envelope (TRD §8).
+
+    Never log, serialize or send decrypted area ids except the owner's export.
+    Active row: `cleared_on IS NULL AND deleted_at IS NULL`.
+    """
+
+    __tablename__ = "pain_areas"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    area_ciphertext: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    encryption_key_id: Mapped[str] = mapped_column(Text, nullable=False)
+    reported_on: Mapped[date] = mapped_column(Date, nullable=False)
+    cleared_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    evaluation_prompted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    server_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("uq_pain_areas_client", "user_id", "client_id", unique=True),
+        Index("ix_pain_areas_pull", "user_id", "server_updated_at"),
+    )
+
+
 class RecurringActivity(Base):
     __tablename__ = "recurring_activities"
 
@@ -603,6 +639,9 @@ class DailyCheckin(Base):
     energy: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     mood: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     soreness: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    pain_reported: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     server_updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
@@ -693,6 +732,21 @@ class NotificationPreferences(Base):
     checkin_reminder_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     checkin_reminder_time: Mapped[time] = mapped_column(Time, nullable=False, default=time(20, 0))
     band_alerts_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    session_reminder_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    food_reminder_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    proposal_ready_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    red_band_alert_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    green_band_alert_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
     timezone: Mapped[str] = mapped_column(Text, nullable=False, default="America/Bogota")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
 

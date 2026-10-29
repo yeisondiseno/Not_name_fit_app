@@ -1,5 +1,5 @@
 // React
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useEffect } from "react";
 // Libraries
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -21,6 +21,7 @@ import { useLogAction } from "@/hooks/useLogAction";
 
 // Utils
 import { adjustSession } from "@/plan/adjustSession";
+import { getActivePainAreaIds } from "@/pain/painStore";
 import { nextFreeDay } from "@/plan/persist";
 import { EFFORT_RPE, logPlanSession } from "@/plan/sessionLog";
 import { movePlanSession } from "@/repositories/planSessionRepository";
@@ -34,6 +35,7 @@ export const TrainingHomeScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<TrainingStackParamList>>();
   const locale = i18n.language.startsWith("en") ? "en" : "es";
   const [tick, setTick] = useState(0);
+  const [painAreas, setPainAreas] = useState<string[]>([]);
   const home = useTrainingHome(locale, tick);
   const { run, loading } = useLogAction();
 
@@ -42,6 +44,14 @@ export const TrainingHomeScreen = () => {
       setTick((value) => value + 1);
     }, []),
   );
+
+  useEffect(() => {
+    if (!home.userId) {
+      setPainAreas([]);
+      return;
+    }
+    void getActivePainAreaIds(home.userId).then(setPainAreas).catch(() => setPainAreas([]));
+  }, [home.userId, tick]);
 
   const limited = home.accountState === "active_limited";
   const strengthToday = home.todaySessions.find((session) => session.kind !== "recurring_block");
@@ -61,8 +71,8 @@ export const TrainingHomeScreen = () => {
       recurring_activity_kind: null,
       exercises: exercisesOf(strengthToday),
     };
-    return adjustSession(session, band, confidence, []);
-  }, [strengthToday, band, confidence]);
+    return adjustSession(session, band, confidence, painAreas);
+  }, [strengthToday, band, confidence, painAreas]);
 
   const occupied = home.weekSessions.map((session) => session.scheduledOn);
   const freeDay = nextFreeDay(occupied, home.date);

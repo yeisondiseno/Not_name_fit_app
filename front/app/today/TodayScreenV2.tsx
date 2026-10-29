@@ -1,0 +1,161 @@
+// React
+import { useCallback, useEffect, useState } from "react";
+// React Native
+import { StyleSheet } from "react-native";
+// Libraries
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
+import type { CompositeNavigationProp } from "@react-navigation/native";
+import { useTranslation } from "react-i18next";
+
+// Components
+import { Card } from "@/ui/Card";
+import { ListRow } from "@/ui/ListRow";
+import { RecoveryIndexCard } from "@/ui/RecoveryIndexCard";
+import { ScreenScroll } from "@/ui/layout/ScreenScroll";
+import { AppIcons } from "@/ui/icons";
+import { NextActionCard } from "@/today/NextActionCard";
+import { TodayAccumulatedSection } from "@/today/TodayAccumulatedSection";
+import { TodaySessionCard } from "@/today/TodaySessionCard";
+
+// Hooks
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { useTodayNextAction } from "@/hooks/useTodayNextAction";
+
+// Utils
+import { trackEvent } from "@/analytics/index";
+import { fetchCoachMessages } from "@/api/coachApi";
+import { todayIsoDate } from "@/db/database";
+import { useRecoveryIndex } from "@/recovery/useRecoveryIndex";
+import { useLocaleStore, useSessionStore } from "@/stores/appStores";
+
+// Types
+import type { MainTabParamList, TodayStackParamList } from "@/navigation/types";
+import type { NextActionId } from "@/today/nextAction.types";
+
+type TodayNav = CompositeNavigationProp<
+  NativeStackNavigationProp<TodayStackParamList, "TodayHome">,
+  BottomTabNavigationProp<MainTabParamList>
+>;
+
+export const TodayScreenV2 = () => {
+  const { t, i18n } = useTranslation(["today", "coach"]);
+  const navigation = useNavigation<TodayNav>();
+  const userId = useSessionStore((state) => state.userId);
+  const accountState = useSessionStore((state) => state.accountState);
+  const localeOverride = useLocaleStore((state) => state.localeOverride);
+  const locale = localeOverride ?? (i18n.language.startsWith("en") ? "en" : "es");
+  const { isOffline } = useNetworkStatus();
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [coachRemaining, setCoachRemaining] = useState<number | null>(null);
+  const date = todayIsoDate();
+  const { data: score, loading, refresh } = useRecoveryIndex(userId, date, locale, refreshKey);
+  const { nextAction, home, todaySession, adjusted, weekProgress, logicalDate, reload } =
+    useTodayNextAction(locale, refreshKey);
+
+  useFocusEffect(
+    useCallback(() => {
+      trackEvent("index_viewed");
+      trackEvent("next_action_shown", { actionId: nextAction.actionId });
+      setRefreshKey((value) => value + 1);
+      refresh();
+      void reload();
+    }, [refresh, reload, nextAction.actionId]),
+  );
+
+  useEffect(() => {
+    if (isOffline) {
+      return;
+    }
+    void fetchCoachMessages(locale)
+      .then((data) => setCoachRemaining(data.messages_remaining))
+      .catch(() => setCoachRemaining(null));
+  }, [isOffline, locale, refreshKey]);
+
+  const coachSupporting = isOffline
+    ? t("coachOffline")
+    : coachRemaining !== null
+      ? t("coach:messagesLeft", { count: coachRemaining })
+      : t("coachHint");
+
+  const limited = accountState === "active_limited";
+  const band = home.recovery?.band ?? "green";
+  const lowConfidence = home.recovery?.confidence === "low";
+
+  const navigateForAction = useCallback(
+    (actionId: NextActionId): void => {
+      const handlers: Partial<Record<NextActionId, () => void>> = {
+        log_sleep: () =>
+          navigation.navigate("Sleep", { openLog: true, openCheckInAfterSleep: true }),
+        check_in: () => navigation.navigate("CheckIn"),
+        start_session: () => {
+          if (!todaySession) {
+            navigation.navigate("Exercise");
+            return;
+          }
+          navigation.navigate("Exercise", {
+            screen: "TrainingSession",
+            params: { sessionClientId: todaySession.clientId },
+          });
+        },
+        recovery_or_rest: () => {
+          if (todaySession) {
+            navigation.navigate("Exercise", {
+              screen: "TrainingSession",
+              params: { sessionClientId: todaySession.clientId },
+            });
+            return;
+          }
+          navigation.navigate("Exercise");
+        },
+        light_activity: () => navigation.navigate("Exercise"),
+        log_food: () => navigation.navigate("Nutrition"),
+      };
+      handlers[actionId]?.();
+    },
+    [navigation, todaySession],
+  );
+
+  return (
+    <ScreenScroll>
+      <NextActionCard
+        actionId={nextAction.actionId}
+        params={nextAction.params}
+        showPrimary
+        onPrimary={() => navigateForAction(nextAction.actionId)}
+      />
+
+      <RecoveryIndexCard score={score} loading={loading} />
+
+      <TodaySessionCard
+        session={todaySession}
+        adjusted={adjusted}
+        band={band}
+        lowConfidence={lowConfidence}
+        limited={limited}
+      />
+
+      <TodayAccumulatedSection
+        logicalDate={logicalDate}
+        weekProgress={weekProgress}
+        logsBySession={home.logsBySession}
+      />
+
+      <Card style={styles.list}>
+        <ListRow
+          icon={AppIcons.coach}
+          title={t("coachCta")}
+          supporting={coachSupporting}
+          disabled={isOffline}
+          onPress={() => navigation.navigate("Coach")}
+          testID="today-coach"
+        />
+      </Card>
+    </ScreenScroll>
+  );
+};
+
+const styles = StyleSheet.create({
+  list: { padding: 0, overflow: "hidden" },
+});

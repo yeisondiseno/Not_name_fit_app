@@ -35,7 +35,7 @@ import type { TodayStackParamList } from "@/navigation/types";
 const Stack = createNativeStackNavigator<TodayStackParamList>();
 
 export const TodayStack = () => {
-  const { t } = useTranslation("today");
+  const { t } = useTranslation(["today", "checkin"]);
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
@@ -67,7 +67,7 @@ export const TodayStack = () => {
       <Stack.Screen
         name="CheckIn"
         component={CheckInScreen}
-        options={{ presentation: "modal", title: "" }}
+        options={{ presentation: "modal", title: t("checkin:title") }}
       />
       <Stack.Screen name="ProfileHealthCheck" component={HealthCheckStatusScreen} options={{ title: "" }} />
       <Stack.Screen name="ProfileClearance" component={ClearanceScreen} options={{ title: "" }} />

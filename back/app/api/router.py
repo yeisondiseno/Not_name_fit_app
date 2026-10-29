@@ -75,12 +75,18 @@ class SyncPushRequest(BaseModel):
     training_plans: list[dict[str, Any]] = Field(default_factory=list)
     plan_sessions: list[dict[str, Any]] = Field(default_factory=list)
     exercise_logs: list[dict[str, Any]] = Field(default_factory=list)
+    pain_areas: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class NotificationPrefsResponse(BaseModel):
     checkin_reminder_enabled: bool
     checkin_reminder_time: str
     band_alerts_enabled: bool
+    session_reminder_enabled: bool
+    food_reminder_enabled: bool
+    proposal_ready_enabled: bool
+    red_band_alert_enabled: bool
+    green_band_alert_enabled: bool
     timezone: str
 
 
@@ -88,8 +94,27 @@ class NotificationPrefsUpdate(BaseModel):
     checkin_reminder_enabled: bool | None = None
     checkin_reminder_time: str | None = None
     band_alerts_enabled: bool | None = None
+    session_reminder_enabled: bool | None = None
+    food_reminder_enabled: bool | None = None
+    proposal_ready_enabled: bool | None = None
+    red_band_alert_enabled: bool | None = None
+    green_band_alert_enabled: bool | None = None
     timezone: str | None = None
     expo_token: str | None = None
+
+
+def _notification_prefs_response(prefs: NotificationPreferences) -> NotificationPrefsResponse:
+    return NotificationPrefsResponse(
+        checkin_reminder_enabled=prefs.checkin_reminder_enabled,
+        checkin_reminder_time=prefs.checkin_reminder_time.strftime("%H:%M"),
+        band_alerts_enabled=prefs.band_alerts_enabled,
+        session_reminder_enabled=prefs.session_reminder_enabled,
+        food_reminder_enabled=prefs.food_reminder_enabled,
+        proposal_ready_enabled=prefs.proposal_ready_enabled,
+        red_band_alert_enabled=prefs.red_band_alert_enabled,
+        green_band_alert_enabled=prefs.green_band_alert_enabled,
+        timezone=prefs.timezone,
+    )
 
 
 async def _start_auth(session: AsyncSession, auth: AuthService, identifier: str) -> dict[str, str]:
@@ -244,12 +269,7 @@ async def get_notification_prefs(
     prefs = await session.get(NotificationPreferences, user_id)
     if prefs is None:
         raise HTTPException(status_code=404, detail="Preferences not found")
-    return NotificationPrefsResponse(
-        checkin_reminder_enabled=prefs.checkin_reminder_enabled,
-        checkin_reminder_time=prefs.checkin_reminder_time.strftime("%H:%M"),
-        band_alerts_enabled=prefs.band_alerts_enabled,
-        timezone=prefs.timezone,
-    )
+    return _notification_prefs_response(prefs)
 
 
 @router.put("/notifications/preferences")
@@ -268,6 +288,16 @@ async def update_notification_prefs(
         prefs.checkin_reminder_time = datetime.strptime(f"{hour}:{minute}", "%H:%M").time()
     if body.band_alerts_enabled is not None:
         prefs.band_alerts_enabled = body.band_alerts_enabled
+    if body.session_reminder_enabled is not None:
+        prefs.session_reminder_enabled = body.session_reminder_enabled
+    if body.food_reminder_enabled is not None:
+        prefs.food_reminder_enabled = body.food_reminder_enabled
+    if body.proposal_ready_enabled is not None:
+        prefs.proposal_ready_enabled = body.proposal_ready_enabled
+    if body.red_band_alert_enabled is not None:
+        prefs.red_band_alert_enabled = body.red_band_alert_enabled
+    if body.green_band_alert_enabled is not None:
+        prefs.green_band_alert_enabled = body.green_band_alert_enabled
     if body.timezone is not None:
         prefs.timezone = body.timezone
     prefs.updated_at = datetime.now(UTC)
@@ -279,12 +309,7 @@ async def update_notification_prefs(
         await schedule_checkin_reminder(session, user_id, prefs)
     await session.commit()
     await session.refresh(prefs)
-    return NotificationPrefsResponse(
-        checkin_reminder_enabled=prefs.checkin_reminder_enabled,
-        checkin_reminder_time=prefs.checkin_reminder_time.strftime("%H:%M"),
-        band_alerts_enabled=prefs.band_alerts_enabled,
-        timezone=prefs.timezone,
-    )
+    return _notification_prefs_response(prefs)
 
 
 @router.post("/internal/run-reminders")

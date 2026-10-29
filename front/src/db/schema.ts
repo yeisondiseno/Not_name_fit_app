@@ -3,7 +3,7 @@
  * Structured for future WatermelonDB migration — table/column names mirror back-schema.md.
  */
 export const DB_NAME = "not_name_fit.db";
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const MIGRATION_V1_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -178,10 +178,33 @@ export const MIGRATION_V3_STATEMENTS = [
   `DROP INDEX IF EXISTS uq_workout_logs_day;`,
 ] as const;
 
+/** Slice C — pain areas + check-in pain flag. Notification prefs remain server-only. */
+export const MIGRATION_V4_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS pain_areas (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    area_ciphertext BLOB NOT NULL,
+    encryption_key_id TEXT NOT NULL,
+    reported_on TEXT NOT NULL,
+    cleared_on TEXT,
+    evaluation_prompted_at TEXT,
+    updated_at TEXT NOT NULL,
+    server_updated_at TEXT,
+    created_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_pain_areas_client ON pain_areas (user_id, client_id);`,
+  `CREATE INDEX IF NOT EXISTS ix_pain_areas_pull ON pain_areas (user_id, server_updated_at);`,
+  `ALTER TABLE daily_checkins ADD COLUMN pain_reported INTEGER NOT NULL DEFAULT 0;`,
+] as const;
+
 export const MIGRATIONS: Record<number, readonly string[]> = {
   1: MIGRATION_V1_STATEMENTS,
   2: MIGRATION_V2_STATEMENTS,
   3: MIGRATION_V3_STATEMENTS,
+  4: MIGRATION_V4_STATEMENTS,
 };
 
 // Must exist before any migration-version check runs, so it is created

@@ -26,6 +26,7 @@ import { todayIsoDate } from "@/db/database";
 import { adjustSession } from "@/plan/adjustSession";
 import { parseSessionExercises } from "@/plan/persist";
 import { logPlanSession, type ExerciseDetailWrite } from "@/plan/sessionLog";
+import { getActivePainAreaIds } from "@/pain/painStore";
 import { getLastLogsForExercise } from "@/repositories/exerciseLogRepository";
 import { getPlanSessionByClientId } from "@/repositories/planSessionRepository";
 import { getWorkoutLogForPlanSession } from "@/repositories/workoutRepository";
@@ -54,6 +55,15 @@ export const SessionScreen = () => {
   const [showDetail, setShowDetail] = useState(false);
   const [details, setDetails] = useState<Record<string, DetailDraft>>({});
   const [alreadyLogged, setAlreadyLogged] = useState(false);
+  const [painAreas, setPainAreas] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!userId) {
+      setPainAreas([]);
+      return;
+    }
+    void getActivePainAreaIds(userId).then(setPainAreas).catch(() => setPainAreas([]));
+  }, [userId, route.params.sessionClientId]);
 
   useEffect(() => {
     if (!userId) {
@@ -112,9 +122,9 @@ export const SessionScreen = () => {
       },
       band,
       confidence,
-      [],
+      painAreas,
     );
-  }, [row, exercises, band, confidence]);
+  }, [row, exercises, band, confidence, painAreas]);
 
   const save = useCallback(
     async (nextOutcome: SessionOutcome, nextRpe: number): Promise<void> => {

@@ -35,7 +35,7 @@ export type TrainingStackParamList = {
 
 export type MainTabParamList = {
   Today: NavigatorScreenParams<TodayStackParamList> | undefined;
-  Sleep: undefined;
+  Sleep: { openLog?: boolean; openCheckInAfterSleep?: boolean } | undefined;
   Exercise: NavigatorScreenParams<TrainingStackParamList> | undefined;
   Nutrition: undefined;
 };

@@ -50,6 +50,7 @@ async def test_export_contains_decrypted_answers_and_no_store(client) -> None:
         "training_plans",
         "plan_sessions",
         "exercise_logs",
+        "pain_areas",
     ):
         assert key in body
 

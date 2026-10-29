@@ -19,6 +19,7 @@ from app.db.models import (
     HealthScreening,
     NotificationPreferences,
     NutritionCheckin,
+    PainArea,
     PlanSession,
     RecoveryScore,
     RecurringActivity,
@@ -30,6 +31,7 @@ from app.db.models import (
     WorkoutLog,
 )
 from app.modules.onboarding.domain.state import effective_screening_status
+from app.modules.pain.sync import decrypt_area
 from app.modules.plan.service import supersede_active_plans
 from app.shared.crypto import decrypt_json, health_screening_aad
 
@@ -128,6 +130,18 @@ def _screening_export(row: HealthScreening) -> dict[str, Any]:
     }
 
 
+def _pain_export(row: PainArea) -> dict[str, Any]:
+    return {
+        "client_id": str(row.client_id),
+        "area": decrypt_area(row),
+        "reported_on": row.reported_on.isoformat(),
+        "cleared_on": row.cleared_on.isoformat() if row.cleared_on else None,
+        "evaluation_prompted_at": _iso(row.evaluation_prompted_at),
+        "deleted_at": _iso(row.deleted_at),
+        "created_at": _iso(row.created_at),
+    }
+
+
 async def build_export(
     session: AsyncSession, user: User, profile_v2: dict[str, Any]
 ) -> dict[str, Any]:
@@ -147,6 +161,7 @@ async def build_export(
     plans = await rows(TrainingPlan)
     plan_sessions = await rows(PlanSession)
     exercise_logs = await rows(ExerciseLog)
+    pain = await rows(PainArea)
     coach = sorted(await rows(CoachMessage), key=lambda r: r.created_at)
     prefs = await session.get(NotificationPreferences, uid)
     plan_id_to_client = {p.id: p.client_id for p in plans}
@@ -167,6 +182,7 @@ async def build_export(
             for c in consents
         ],
         "health_screenings": [_screening_export(s) for s in screenings],
+        "pain_areas": [_pain_export(p) for p in pain],
         "recurring_activities": [
             {
                 "client_id": str(a.client_id),
@@ -259,6 +275,7 @@ async def build_export(
                 "energy": c.energy,
                 "mood": c.mood,
                 "soreness": c.soreness,
+                "pain_reported": c.pain_reported,
                 "deleted_at": _iso(c.deleted_at),
             }
             for c in checkins
@@ -293,6 +310,11 @@ async def build_export(
                 "checkin_reminder_enabled": prefs.checkin_reminder_enabled,
                 "checkin_reminder_time": prefs.checkin_reminder_time.strftime("%H:%M"),
                 "band_alerts_enabled": prefs.band_alerts_enabled,
+                "session_reminder_enabled": prefs.session_reminder_enabled,
+                "food_reminder_enabled": prefs.food_reminder_enabled,
+                "proposal_ready_enabled": prefs.proposal_ready_enabled,
+                "red_band_alert_enabled": prefs.red_band_alert_enabled,
+                "green_band_alert_enabled": prefs.green_band_alert_enabled,
                 "timezone": prefs.timezone,
             }
             if prefs

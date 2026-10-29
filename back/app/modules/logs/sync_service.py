@@ -11,6 +11,7 @@ from app.db.models import (
     DailyCheckin,
     ExerciseLog,
     NutritionCheckin,
+    PainArea,
     PlanSession,
     PlanStatus,
     RecoveryScore,
@@ -24,6 +25,7 @@ from app.db.models import (
     WorkoutType,
 )
 from app.logging_config import get_logger
+from app.modules.pain.sync import pain_row_to_pull, upsert_pain_area
 from app.modules.plan.service import (
     persistable_snapshot,
     plan_writes_allowed,
@@ -158,6 +160,7 @@ async def upsert_workout(session: AsyncSession, user_id: UUID, record: dict[str,
 
 async def upsert_checkin(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> date:
     now = datetime.now(UTC)
+    pain_reported = bool(record.get("pain_reported", False))
     stmt = insert(DailyCheckin).values(
         user_id=user_id,
         client_id=UUID(record["client_id"]),
@@ -165,6 +168,7 @@ async def upsert_checkin(session: AsyncSession, user_id: UUID, record: dict[str,
         energy=record["energy"],
         mood=record["mood"],
         soreness=record["soreness"],
+        pain_reported=pain_reported,
         updated_at=parse_dt(record["updated_at"]),
         deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
         server_updated_at=now,
@@ -176,6 +180,7 @@ async def upsert_checkin(session: AsyncSession, user_id: UUID, record: dict[str,
             "energy": stmt.excluded.energy,
             "mood": stmt.excluded.mood,
             "soreness": stmt.excluded.soreness,
+            "pain_reported": stmt.excluded.pain_reported,
             "updated_at": stmt.excluded.updated_at,
             "deleted_at": stmt.excluded.deleted_at,
             "server_updated_at": stmt.excluded.server_updated_at,
@@ -497,6 +502,14 @@ async def apply_push(session: AsyncSession, user_id: UUID, payload: dict[str, An
         touched.add(await upsert_nutrition(session, user_id, record))
     for record in payload.get("exercise_logs", []):
         await upsert_exercise_log(session, user_id, record)
+    for record in payload.get("pain_areas", []):
+        await upsert_pain_area(
+            session,
+            user_id,
+            record,
+            incoming_updated=parse_dt(record["updated_at"]),
+            client_id=_required_uuid(record.get("client_id"), "client_id"),
+        )
 
     scores = await recompute_dates(session, user_id, touched)
     await session.commit()
@@ -584,6 +597,14 @@ async def pull_changes(
             )
         )
     ).all()
+    pain_rows = (
+        await session.scalars(
+            select(PainArea).where(
+                PainArea.user_id == user_id,
+                PainArea.server_updated_at > since_dt,
+            )
+        )
+    ).all()
 
     plan_id_to_client = {row.id: row.client_id for row in plan_rows}
     missing_plan_ids = {row.plan_id for row in session_rows if row.plan_id not in plan_id_to_client}
@@ -608,6 +629,7 @@ async def pull_changes(
         plan_rows,
         session_rows,
         exercise_rows,
+        pain_rows,
     ):
         for row in group:
             bump(row.server_updated_at)
@@ -652,6 +674,7 @@ async def pull_changes(
                 "energy": r.energy,
                 "mood": r.mood,
                 "soreness": r.soreness,
+                "pain_reported": r.pain_reported,
                 "updated_at": r.updated_at.isoformat(),
                 "deleted_at": _iso(r.deleted_at),
                 "server_updated_at": r.server_updated_at.isoformat(),
@@ -728,4 +751,5 @@ async def pull_changes(
             }
             for r in exercise_rows
         ],
+        "pain_areas": [pain_row_to_pull(r) for r in pain_rows],
     }

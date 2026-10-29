@@ -5,6 +5,7 @@ import { getSleepLogsRange } from "@/repositories/sleepRepository";
 import { getNutritionCheckinsRange } from "@/repositories/checkinRepository";
 import { upsertRecoveryScore } from "@/repositories/recoveryScoreRepository";
 import { applyPlanPull, collectPlanPush } from "@/sync/planSync";
+import { applyPainAreasPull, collectPainAreasPush } from "@/pain/painStore";
 import type { ScoreOutput } from "@/recovery/types";
 
 const CURSOR_KEY = "sync.cursor";
@@ -32,9 +33,10 @@ export const setSyncCursor = async (cursor: string): Promise<void> => {
 export const collectPushPayload = async (userId: string) => {
   const from = "1970-01-01";
   const to = "2999-12-31";
-  const [sleep, planPush] = await Promise.all([
+  const [sleep, planPush, painPush] = await Promise.all([
     getSleepLogsRange(userId, from, to),
     collectPlanPush(userId),
+    collectPainAreasPush(userId),
   ]);
 
   const db = await getDatabase();
@@ -44,10 +46,11 @@ export const collectPushPayload = async (userId: string) => {
     energy: number;
     mood: number;
     soreness: number;
+    pain_reported: number;
     updated_at: string;
     deleted_at: string | null;
   }>(
-    "SELECT client_id, date, energy, mood, soreness, updated_at, deleted_at FROM daily_checkins WHERE user_id = ?;",
+    "SELECT client_id, date, energy, mood, soreness, pain_reported, updated_at, deleted_at FROM daily_checkins WHERE user_id = ?;",
     [userId],
   );
   const nutrition = await getNutritionCheckinsRange(userId, from, to);
@@ -71,9 +74,11 @@ export const collectPushPayload = async (userId: string) => {
       energy: row.energy,
       mood: row.mood,
       soreness: row.soreness,
+      pain_reported: row.pain_reported === 1,
       updated_at: row.updated_at,
       deleted_at: row.deleted_at,
     })),
+    pain_areas: painPush,
     nutrition_checkins: nutrition.map((row) => ({
       client_id: row.clientId,
       date: row.date,
@@ -124,10 +129,11 @@ export const applyPullPayload = async (userId: string, payload: Record<string, u
       continue;
     }
     await db.runAsync(
-      `INSERT INTO daily_checkins (id, user_id, client_id, date, energy, mood, soreness, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+      `INSERT INTO daily_checkins (id, user_id, client_id, date, energy, mood, soreness, pain_reported, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
        ON CONFLICT(user_id, date) DO UPDATE SET
-         energy = excluded.energy, mood = excluded.mood, soreness = excluded.soreness, updated_at = excluded.updated_at;`,
+         energy = excluded.energy, mood = excluded.mood, soreness = excluded.soreness,
+         pain_reported = excluded.pain_reported, updated_at = excluded.updated_at;`,
       [
         `${str(record.client_id)}-checkin`,
         userId,
@@ -136,9 +142,19 @@ export const applyPullPayload = async (userId: string, payload: Record<string, u
         num(record.energy),
         num(record.mood),
         num(record.soreness),
+        record.pain_reported === true ||
+          record.pain_reported === 1 ||
+          record.pain_reported === "true"
+            ? 1
+            : 0,
         str(record.updated_at),
       ],
     );
+  }
+
+  const painRecords = (payload.pain_areas as PullRecord[]) ?? [];
+  if (painRecords.length > 0) {
+    await applyPainAreasPull(userId, painRecords);
   }
 
   const nutritionRecords = (payload.nutrition_checkins as PullRecord[]) ?? [];

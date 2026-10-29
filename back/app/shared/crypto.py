@@ -93,3 +93,7 @@ def decrypt_json(
 
 def health_screening_aad(user_id: UUID, row_id: UUID, questionnaire_version: str) -> bytes:
     return f"health_screenings:{user_id}:{row_id}:{questionnaire_version}".encode()
+
+
+def pain_areas_aad(user_id: UUID, row_id: UUID) -> bytes:
+    return f"pain_areas:{user_id}:{row_id}".encode()

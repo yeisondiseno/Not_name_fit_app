@@ -1,6 +1,7 @@
 // React
 import { useCallback, useEffect, useMemo, useState } from "react";
 // Libraries
+import { useNavigation, useRoute, type NavigationProp, type RouteProp } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 
 // Components
@@ -27,6 +28,9 @@ import {
 } from "@/repositories/sleepRepository";
 import { useFeedbackStore } from "@/stores/feedbackStore";
 
+// Types
+import type { MainTabParamList } from "@/navigation/types";
+
 // Constants
 const MAX_HOURS = 24;
 
@@ -37,6 +41,8 @@ const parseHours = (raw: string): number | null => {
 
 export const SleepScreen = () => {
   const { t } = useTranslation(["sleep", "common"]);
+  const navigation = useNavigation<NavigationProp<MainTabParamList>>();
+  const route = useRoute<RouteProp<MainTabParamList, "Sleep">>();
   const { run, loading, userId } = useLogAction();
   const showSnackbar = useFeedbackStore((state) => state.showSnackbar);
   const date = todayIsoDate();
@@ -74,6 +80,19 @@ export const SleepScreen = () => {
     })().catch(() => undefined);
   }, [userId, date, loadTrend]);
 
+  useEffect(() => {
+    if (route.params?.openLog) {
+      setSheetOpen(true);
+    }
+  }, [route.params?.openLog]);
+
+  const openCheckInAfterSave = useCallback((): void => {
+    if (!route.params?.openCheckInAfterSleep) {
+      return;
+    }
+    navigation.navigate("Today", { screen: "CheckIn" });
+  }, [navigation, route.params?.openCheckInAfterSleep]);
+
   const baselineHint = useMemo(() => t("baselineHint", { hours: baseline }), [t, baseline]);
 
   const saveSleep = async (): Promise<void> => {
@@ -92,6 +111,7 @@ export const SleepScreen = () => {
     if (saved) {
       await loadTrend(userId).catch(() => undefined);
       setSheetOpen(false);
+      openCheckInAfterSave();
     }
   };
 
@@ -115,6 +135,7 @@ export const SleepScreen = () => {
       setHours(String(source.hours));
       setQuality(source.quality);
       await loadTrend(userId).catch(() => undefined);
+      openCheckInAfterSave();
     }
   };
 

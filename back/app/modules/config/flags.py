@@ -10,13 +10,13 @@ from typing import Final
 
 from app.config import Settings, get_settings
 
-FLAGS_VERSION: Final = "2026-10-29.2"
+FLAGS_VERSION: Final = "2026-10-29.3"
 
 DEFAULT_FLAGS: Final[dict[str, bool]] = {
     "onboarding_body_sleep": True,
     "analytics_enabled": True,
     "slice_b_guided_plan": True,
-    "slice_c_today_v2": False,
+    "slice_c_today_v2": True,
     "slice_d_food_anchors": False,
     "slice_e_coach_proposals": False,
 }

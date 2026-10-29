@@ -126,6 +126,7 @@ export type DailyCheckin = {
   energy: number;
   mood: number;
   soreness: number;
+  painReported: boolean;
   updatedAt: string;
   deletedAt: string | null;
 };

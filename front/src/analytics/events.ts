@@ -27,6 +27,18 @@ export const EVENT_SCHEMA = {
     outcome: ["done", "adjusted", "skipped", "replaced"],
     band: ["green", "yellow", "red"],
   },
+  next_action_shown: {
+    actionId: [
+      "log_sleep",
+      "check_in",
+      "start_session",
+      "recovery_or_rest",
+      "light_activity",
+      "log_food",
+      "rest_day",
+      "day_closed",
+    ],
+  },
 } as const;
 
 export type AnalyticsEvent = keyof typeof EVENT_SCHEMA;
