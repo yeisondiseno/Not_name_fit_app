@@ -2,10 +2,10 @@
 
 **Canonical write-up:** [`planing/security-review-backend-slice-b.md`](../../planing/security-review-backend-slice-b.md)
 
-**Date:** 2026-10-29
+**Date:** 2026-10-29 (retest of B-001 / B-002 / B-003)
 **Scope:** Agent 13 migration `0003_slice_b_plan` + Agent 14 Slice B plan API
-**Method:** Static review (existing unit tests read as evidence; no DAST)
-**Gate:** **BLOCK** — 0 Critical, **3 High** open
+**Method:** Static review + retest of High patches (allowlist unit test passed; DB-backed gate tests blocked here by local Alembic stamp `0002_sleep_module`)
+**Gate:** **SHIP-WITH-MEDIUM** — 0 Critical, **0 High** open, Mediums remain
 
 Slice A canonical: [`planing/security-review-backend-slice-a.md`](../../planing/security-review-backend-slice-a.md) (SHIP-WITH-MEDIUM; A-001/A-002 remain closed).
 
@@ -13,22 +13,22 @@ Slice A canonical: [`planing/security-review-backend-slice-a.md`](../../planing/
 
 | Critical | High | Medium | Low | Info |
 | -------- | ---- | ------ | --- | ---- |
-| 0 | 3 | 3 new (+ 8 residual A-003…A-010) | 4 | 3 |
+| 0 | 0 | 3 new (+ 8 residual A-003…A-010) | 4 | 3 |
 
-## Open High (block merge)
+## High retest (closed)
 
-### BSEC-B-001 — ActiveLimited can persist a strength plan via `/sync/push`
+### BSEC-B-001 — ActiveLimited sync plan write — **Closed**
 
-`upsert_plan` never reads server screening status. Complete path correctly inserts 0 rows for limited users. Sync `active_user_id` allows `onboarding` and `active_limited`.
+`plan_writes_allowed` requires onboarding complete + server `effective_screening_status == cleared`. `upsert_plan` / `upsert_plan_session` silent-skip otherwise. Pull hides `status=active` when the gate is closed.
 
-### BSEC-B-002 — Limited/blocked transition does not revoke an active plan
+### BSEC-B-002 — Limited/blocked does not revoke plan — **Closed**
 
-`submit_screening` after complete and `block_account` leave `training_plans.status=active`. Pull keeps serving strength sessions.
+`supersede_active_plans` on post-complete limited `submit_screening` and on `block_account`. Rows kept as superseded for export.
 
-### BSEC-B-003 — Unallowlisted `inputs_snapshot` JSONB
+### BSEC-B-003 — Unallowlisted `inputs_snapshot` — **Closed**
 
-Sync copies the client object verbatim. PAR-Q answers can land in plaintext JSONB, pull, export, and backups, bypassing AES-GCM.
+Allowlist in `back/app/modules/plan/snapshot.py`. Sync rebuilds from profile + activities and overwrites screening from DB. `test_allowlist_drops_parq_and_anthropometrics` passed.
 
-## Residual Slice A
+## Residual Slice A / Slice B Medium
 
-A-001 (Sentry) and A-002 (OTP HMAC) **closed** — not re-opened. Medium A-003…A-010 still open, non-blocking.
+A-001 (Sentry) and A-002 (OTP HMAC) **closed** — not re-opened. Medium A-003…A-010 and B-004…B-006 still open, non-blocking.

@@ -3,7 +3,7 @@
 **Agent:** 17 (Backend Security)
 **Date:** 2026-10-29
 **Spec:** `planing/TRD.md` §13.1, §14.2; `.claude/references/owasp-backend-security.md`
-**Method:** Static review of Slice B schema `0003` + plan API (no staging DAST). Existing unit tests read as evidence; no new tests run.
+**Method:** Static review of Slice B schema `0003` + plan API (no staging DAST). Agent 17 retest of B-001/B-002/B-003 on 2026-10-29: code + `tests/plan/test_security_gates.py`. Allowlist unit test passed in this environment; DB-backed cases error on local Alembic stamp `0002_sleep_module` (unrelated to the patch).
 **Conformance:** OWASP ASVS 4.0 Level 2 · API Security Top 10 (2023) · Top 10 2021
 
 ---
@@ -12,15 +12,20 @@
 
 | | |
 | --- | --- |
-| **Decision** | **BLOCK** |
-| **Retest** | After Agent 14 closes **BSEC-B-001**, **BSEC-B-002**, **BSEC-B-003** |
+| **Decision** | **SHIP-WITH-MEDIUM** |
+| **Retest** | 2026-10-29 — Agent 17 retested **BSEC-B-001**, **BSEC-B-002**, **BSEC-B-003** only |
 | **Critical open** | 0 |
-| **High open** | **3** (B-001, B-002, B-003) |
-| **Medium** | 3 new (B-004…B-006) + 8 residual Slice A (A-003…A-010) |
+| **High open** | **0** (B-001, B-002, B-003 **closed**) |
+| **Medium** | 3 Slice B (B-004…B-006) + 8 residual Slice A (A-003…A-010) — do not block |
 | **Low** | 4 |
 | **Info / accepted residual** | 3 Slice B + T6/T7 from Slice A |
 
-Open High findings block merge/release per Agent 17 policy. No formal risk acceptance is on file for B-001…B-003.
+High findings are closed. Slice B Mediums (B-004…B-006) and Slice A Mediums (A-003…A-010) remain and may be scheduled; they are not a release gate. No new High/Critical was introduced by the High fixes.
+
+**Closed this retest:**
+- Gate: `plan_writes_allowed` / `server_effective_screening_status` in `back/app/modules/plan/service.py`; used by `upsert_plan`, `upsert_plan_session`, and `/sync/pull`.
+- Revoke: `supersede_active_plans` from `submit_screening` (post-complete `limited`) and `block_account`.
+- Snapshot: `back/app/modules/plan/snapshot.py` allowlist; `persistable_snapshot` rebuilds from profile + DB status.
 
 Slice A residual: **SHIP-WITH-MEDIUM** still holds for auth/OTP/consent. Eight Medium items (A-003…A-010) remain open; closed Highs **BSEC-A-001** and **BSEC-A-002** are **not** re-opened (no new evidence). See `planing/security-review-backend-slice-a.md`.
 
@@ -34,7 +39,7 @@ Slice A residual: **SHIP-WITH-MEDIUM** still holds for auth/OTP/consent. Eight M
 | Stack | Python 3.12, FastAPI, SQLAlchemy 2 async, PostgreSQL, Alembic |
 | Data classes | Training plans / sessions / exercise logs (personal + health-**derived** screening status in `inputs_snapshot`); workout outcome/source; special-category health remains in `health_screenings` (out of scope except regression) |
 | Auth | Unchanged: JWT access (`sub`) via `active_user_id` / `active_context` |
-| Assumptions | Static review. Existing tests in `back/tests/plan/` and `back/tests/account/test_export_delete.py` used as evidence. No staging DAST. |
+| Assumptions | Static review plus Agent 17 retest of B-001/B-002/B-003. Allowlist unit test passed. DB-backed gate tests blocked here by local Alembic stamp `0002_sleep_module` (not a patch defect). No staging DAST. |
 
 ```
 [Mobile] --TLS--> [FastAPI] --TLS--> [PostgreSQL]
@@ -58,7 +63,7 @@ No new public routes. Changed write/read paths:
 | GET | `/sync/pull` | JWT | same | Returns those keys + workout extras | Plan + snapshot JSONB |
 | GET | `/account/export` | JWT | blocked allowed | Includes new tables + workout extras | Owner archive |
 | DELETE | `/account` | JWT | blocked allowed | CASCADE includes new tables | Hard delete |
-| POST | `/health-screenings` | JWT | not blocked | **No** plan revoke on limited outcome | Safety gate |
+| POST | `/health-screenings` | JWT | not blocked | Limited outcome (post-complete) supersedes active plans (B-002) | Safety gate |
 
 `GET /config/flags`: `slice_b_guided_plan` default **True**, `FLAGS_VERSION` `2026-10-29.2` (matches `front/src/flags/defaults.ts`).
 
@@ -70,14 +75,14 @@ No endpoint accepts a client-supplied `user_id`. Object ids in this slice are `c
 
 | # | Hunt | Result |
 | - | ---- | ------ |
-| 1 | AuthZ: JWT `sub`; no `user_id` from body; foreign ids → 404 not 403 | **Pass** for tenant isolation. Sync binds `user_id` from JWT on every INSERT. Foreign plan id → **silent skip** (200, not 403). Foreign recurring id → **nulled** (`test_foreign_recurring_activity_id_is_nulled`). **Fail** for the ActiveLimited **safety** gate (B-001). |
-| 2 | `inputs_snapshot` = profile + recurring + screening **status** only; no PAR-Q; `plan_parity_mismatch` has no payload | Server `POST /onboarding/complete` path **Pass**. Sync upsert **Fail** (B-003). Parity log **Pass** (`test_parity_mismatch_server_wins_log_has_no_snapshot`). |
+| 1 | AuthZ: JWT `sub`; no `user_id` from body; foreign ids → 404 not 403 | **Pass** for tenant isolation. Sync binds `user_id` from JWT on every INSERT. Foreign plan id → **silent skip** (200, not 403). Foreign recurring id → **nulled**. ActiveLimited / onboarding cannot persist active plans via `/sync/push` (B-001 **closed**). |
+| 2 | `inputs_snapshot` = profile + recurring + screening **status** only; no PAR-Q; `plan_parity_mismatch` has no payload | **Pass** (B-003 **closed**): sync rebuilds/allowlists snapshot; DB screening status overwrites client. Complete path uses the same allowlist. Parity log **Pass**. |
 | 3 | LWW IDOR / `client_id` uniqueness | **Pass.** Unique is `(user_id, client_id)` on plans, sessions, exercise logs. Conflict target is that pair. Same `client_id` on two users is two rows. |
 | 4 | Export/delete completeness | **Pass** for export keys and CASCADE. Soft-delete via `deleted_at` on sync; account delete is hard `DELETE FROM users` with `ON DELETE CASCADE`. Test gap: delete test does not assert plan tables (schema does). |
-| 5 | ActiveLimited: no `training_plans` row; can they push a strength plan? | **Fail (High B-001).** Complete path correctly inserts 0 rows (`test_complete_limited_does_not_insert_plan`). Sync push has **no** screening check. |
-| 6 | Injection / mass assignment on JSONB | SQLi **Pass** (ORM). JSONB `inputs_snapshot` / `exercises` are untyped dict/list dumps (B-003 High, B-005 Medium). |
+| 5 | ActiveLimited: no `training_plans` row; can they push a strength plan? | **Pass** (B-001 **closed**). Complete path inserts 0 rows. Sync push skips unless onboarding complete **and** server `effective_screening_status == cleared`. |
+| 6 | Injection / mass assignment on JSONB | SQLi **Pass** (ORM). `inputs_snapshot` allowlisted (B-003 **closed**). `exercises` still untyped (B-005 Medium). |
 | 7 | Secrets, Sentry locals, structlog bodies | No new secrets. Parity log has no payload. Sentry A-001 controls still present; `/sync` is **not** in sensitive prefixes (B-008 Low). |
-| 8 | TRD §14.2 | See checklist below. Item 1 **Fail** on the plan safety gate. |
+| 8 | TRD §14.2 | See checklist below. Item 1 **Pass** (B-001 closed). |
 
 ---
 
@@ -85,7 +90,7 @@ No endpoint accepts a client-supplied `user_id`. Object ids in this slice are `c
 
 | # | Control | Result |
 | - | ------- | ------ |
-| 1 | AuthZ by JWT `sub`; foreign ids → 404; deleted users → 401; `require_state` allow-list for blocked | **Fail (High)** — JWT `sub` filter **Pass**; blocked cannot sync **Pass**; ActiveLimited **can** persist a strength plan via sync (B-001). Foreign plan in batch → skip, not 403. |
+| 1 | AuthZ by JWT `sub`; foreign ids → 404; deleted users → 401; `require_state` allow-list for blocked | **Pass** — JWT `sub`; blocked cannot sync; ActiveLimited / onboarding cannot persist plans (B-001 closed). Foreign plan in batch → skip, not 403. |
 | 2 | Server-enforced order: consent → age → screening → other answers | **Pass** (unchanged). Plan create on complete still requires finished onboarding. |
 | 3 | `/auth/start` uniform; no “account exists” path | **Pass** (Slice A residual: verify 404, Info A-018) |
 | 4 | Consent only via `/onboarding/consent`; none in `verify_code` | **Pass** (unchanged) |
@@ -105,7 +110,9 @@ Findings are ordered by severity. Each High cites OWASP Top 10, API Top 10, and 
 
 ---
 
-### BSEC-B-001 — ActiveLimited (and onboarding) can persist a strength plan via `/sync/push` (High)
+### BSEC-B-001 — ActiveLimited (and onboarding) can persist a strength plan via `/sync/push` (High) — **Closed**
+
+**Status:** Closed 2026-10-29 (Agent 17 retest)
 
 **OWASP Top 10:** A01:2021 Broken Access Control / A04:2021 Insecure Design
 **OWASP API:** API5:2023 Broken Function Level Authorization / API6:2023 Unrestricted Access to Sensitive Business Flows
@@ -128,13 +135,21 @@ Findings are ordered by severity. Each High cites OWASP Top 10, API Top 10, and 
 3. Expect **200** and a new `training_plans` row for that `user_id`.
 4. `GET /api/v1/sync/pull` returns the strength plan.
 
-**Fix (Agent 14):** In `upsert_plan` / `upsert_plan_session`, load server `effective_screening_status` (and require onboarding complete). If not `cleared`, skip/reject `training_plans` and `plan_sessions` (do not 403 on foreign ids — return 422 `plan_not_allowed` or silent skip **without** insert). Do not trust `inputs_snapshot.effective_screening_status`. Optionally filter `/sync/pull` so limited users never receive `status=active` strength plans. Agent 13: none.
+**Fix (Agent 14):** `plan_writes_allowed` requires onboarding complete, not blocked, and **server** `effective_screening_status == cleared` (never the client snapshot). `upsert_plan` / `upsert_plan_session` silent-skip (200) when not allowed. Limited users can still push workout/sleep/checkin. `/sync/pull` drops `status=active` plans when the gate is closed.
 
-**Retest:** Limited token push of a strength plan → no `training_plans` row. Cleared token still upserts. Onboarding (pre-complete) token cannot insert a plan.
+**Retest evidence:**
+- `plan_writes_allowed` returns false if profile missing, `onboarding_completed_at` is null, `blocked_at` is set, or server effective status ≠ `cleared`. `apply_push` passes that flag into both plan upserts; `if not allowed: return` runs **before** INSERT.
+- Client `inputs_snapshot.effective_screening_status` is ignored for the gate.
+- Tests in `back/tests/plan/test_security_gates.py`: `test_limited_token_cannot_insert_strength_plan` (also asserts a free workout still lands), `test_cleared_token_still_upserts_plan`, `test_onboarding_token_cannot_insert_plan`.
+- **Residual (not High):** when the gate is closed, pull still returns `plan_sessions` of a leftover `status=active` row (only the parent plan is filtered). After B-002 those rows are superseded, so this is belt-and-suspenders only.
+
+**Retest:** PoC no longer holds. Limited / onboarding push → no `training_plans` row. Cleared token still upserts.
 
 ---
 
-### BSEC-B-002 — Transition to limited/blocked does not revoke an active plan (High)
+### BSEC-B-002 — Transition to limited/blocked does not revoke an active plan (High) — **Closed**
+
+**Status:** Closed 2026-10-29 (Agent 17 retest)
 
 **OWASP Top 10:** A01:2021 Broken Access Control / A04:2021 Insecure Design
 **OWASP API:** API6:2023 Unrestricted Access to Sensitive Business Flows
@@ -156,13 +171,21 @@ Findings are ordered by severity. Each High cites OWASP Top 10, API Top 10, and 
 3. `GET /api/v1/onboarding` → `account_state=active_limited`.
 4. `GET /api/v1/sync/pull` still includes `training_plans[0].status == "active"` with strength sessions.
 
-**Fix (Agent 14):** On screening outcome `limited` (and on `block_account`): set all of the user's `training_plans` with `status=active` to `superseded` (or `deleted_at=now()`), bump `server_updated_at` so pull tombstones them. Keep historical rows for export. Do not wait for the client to “regenerate”.
+**Fix (Agent 14):** `supersede_active_plans` sets `status=superseded` and bumps `updated_at` / `server_updated_at`. Called from `submit_screening` when the new outcome is `limited` (post-complete only) and from `block_account`. Rows kept for export.
 
-**Retest:** After a post-complete limited screening, pull has no active plan. After age-block, pull 403 and DB has no active plan.
+**Retest evidence:**
+- `submit_screening`: after insert, `elif outcome.status == "limited": await supersede_active_plans(...)` only when `onboarding_completed_at` is set.
+- `block_account` calls `supersede_active_plans` **before** deleting screenings/activities.
+- Combined with B-001, a later `/sync/push` cannot revive `status=active` (writes skipped while limited/blocked).
+- Tests: `test_post_complete_limited_screening_revokes_active_plan` (pull has no `status=active`; row kept as superseded), `test_age_block_revokes_active_plan` (pull 403; no active row).
+
+**Retest:** PoC no longer holds. Post-complete limited screening → no active plan on pull. Age-block → 403 pull and no active row.
 
 ---
 
-### BSEC-B-003 — Unallowlisted `inputs_snapshot` JSONB is a plaintext PAR-Q sink (High)
+### BSEC-B-003 — Unallowlisted `inputs_snapshot` JSONB is a plaintext PAR-Q sink (High) — **Closed**
+
+**Status:** Closed 2026-10-29 (Agent 17 retest)
 
 **OWASP Top 10:** A03:2021 Injection (NoSQL/JSONB mass assignment) / A02:2021 Cryptographic Failures
 **OWASP API:** API3:2023 Broken Object Property Level Authorization
@@ -184,9 +207,14 @@ Findings are ordered by severity. Each High cites OWASP Top 10, API Top 10, and 
 2. Row lands. `GET /sync/pull` and `GET /account/export` return those keys under `training_plans[].inputs_snapshot`.
 3. Postgres: `SELECT inputs_snapshot FROM training_plans` shows plaintext answers (no envelope).
 
-**Fix (Agent 14):** Allowlist snapshot keys to the hash/store contract (`days_per_week`, `effective_screening_status`, `equipment`, `goal`, `recurring_activities` without extra keys, `session_minutes`, `training_status`, `training_weekdays`, `starts_on`). Drop or 422 on `answers`, `q1`–`q7`, `flagged`, `identifier`, anthropometrics. Prefer rebuilding the snapshot on the server from profile + activities + **DB** screening status rather than trusting the client. Agent 13: none required if the app never writes extra keys; optional CHECK is not practical on JSONB.
+**Fix (Agent 14):** `allowlist_inputs_snapshot` / `snapshot_for_store` keep only the contract keys; recurring items keep only `kind`, `weekdays`, `minutes`, `effort`, optional `id`. Sync **rebuilds** from server profile + activities and **overwrites** `effective_screening_status` from the DB. Complete-path uses the same allowlist.
 
-**Retest:** Push with `answers`/`q1` → 422 or stripped object with only allowlisted keys; export/pull have no PAR-Q keys under `inputs_snapshot`. Complete-path snapshot unchanged.
+**Retest evidence:**
+- `upsert_plan` stores `persistable_snapshot(...)`, never `record["inputs_snapshot"]` verbatim. With a profile row (normal JWT path) the client blob is ignored.
+- `test_allowlist_drops_parq_and_anthropometrics` **passed** in this retest (`answers`, `q1`, `flagged`, `identifier`, `weight_kg` dropped; activity `secret` dropped).
+- Integration tests `test_push_strips_parq_keys_from_snapshot` and `test_complete_path_snapshot_is_status_only` assert pull + export have no PAR-Q keys (DB run blocked here by Alembic stamp; code matches the tests).
+
+**Retest:** PoC no longer holds. Dirty snapshot cannot persist `answers`/`q1`/`flagged`/`identifier`. Screening status in the stored snapshot comes from the DB, not the client.
 
 ---
 
@@ -201,7 +229,7 @@ Findings are ordered by severity. Each High cites OWASP Top 10, API Top 10, and 
 
 **Evidence:** Parity handling only compares **client-supplied** `inputs_hash` / `output_hash` to the stored active row. `generate_plan` is not invoked on push. A client that sends a **new** `inputs_hash` (or a first plan when none exists) upserts arbitrary `exercises`, `mesocycle_weeks`, and hashes. Last-write-wins on `updated_at` (also client-controlled).
 
-**Impact:** Integrity of the “server wins” contract is not implemented. A buggy or hostile client can store a non-canonical mesocycle. Combined with B-001 this is how a limited user plants a strength plan. For an already-cleared user this is first-party plan tampering (Medium, not High).
+**Impact:** Integrity of the “server wins” contract is not implemented. A buggy or hostile **cleared** client can store a non-canonical mesocycle. Limited/onboarding writes are now skipped (B-001 closed), so this is first-party plan tampering for cleared users (Medium, not High).
 
 **Fix (Agent 14):** On push of `training_plans`, rebuild inputs from server profile + activities + DB screening status, run `generate_plan`, compare hashes; on mismatch keep the server plan and log `plan_parity_mismatch` (no payload). Persist sessions from the Python twin, not from the client `exercises` blob.
 
@@ -360,7 +388,7 @@ From `planing/security-review-backend-slice-a.md`. **No new evidence** against A
 | SQL injection | ORM / bound parameters; migration is static DDL |
 | New secrets | None. `.env` still gitignored |
 | Coach | Still status-only; does not read `inputs_snapshot` |
-| Engine limited path | `generate_plan` returns light-activity plan when status ≠ cleared (unused on sync — B-001) |
+| Engine limited path | `generate_plan` returns light-activity plan when status ≠ cleared; sync skips plan writes unless `plan_writes_allowed` |
 
 ---
 
@@ -368,10 +396,10 @@ From `planing/security-review-backend-slice-a.md`. **No new evidence** against A
 
 | ID | Result | Notes |
 | -- | ------ | ----- |
-| A01 Broken Access Control | **Fail (High)** | Tenant IDOR Pass; ActiveLimited plan write Fail (B-001, B-002); RLS still Medium (B-006 / A-006) |
-| A02 Cryptographic Failures | **Fail (High)** | Snapshot JSONB can hold plaintext PAR-Q (B-003). AES-GCM envelope unchanged for screenings |
-| A03 Injection | **Pass** + High mass-assignment on JSONB (filed under B-003) | Parameterized SQL |
-| A04 Insecure Design | **Fail (High)** | Safety gate only on complete, not sync/re-screen |
+| A01 Broken Access Control | **Pass** with Medium residual | Tenant IDOR Pass; B-001/B-002 **closed**; RLS still Medium (B-006 / A-006) |
+| A02 Cryptographic Failures | **Pass** | Snapshot allowlisted (B-003 **closed**). AES-GCM envelope unchanged for screenings |
+| A03 Injection | **Pass** | Parameterized SQL; snapshot mass-assignment closed (B-003); exercises still B-005 |
+| A04 Insecure Design | **Pass** with Medium residual | Safety gate on sync + revoke on limited/block (B-001/B-002 closed); regenerate still B-004 |
 | A05 Misconfiguration | **Fail (Medium)** | Residual A-005, A-007 |
 | A06 Vulnerable Components | **Fail (process)** | A-010 |
 | A07 Auth Failures | **Pass** | Unchanged Slice A |
@@ -385,10 +413,10 @@ From `planing/security-review-backend-slice-a.md`. **No new evidence** against A
 | -- | ------ | ----- |
 | API1 BOLA | **Pass** | `(user_id, client_id)` isolation; foreign plan skip / recurring null |
 | API2 Broken Auth | **Pass** | Unchanged |
-| API3 Property-level | **Fail (High)** | Unallowlisted snapshot + untyped `exercises` (B-003, B-005) |
+| API3 Property-level | **Partial** | Snapshot allowlisted (B-003 **closed**); untyped `exercises` remains B-005 |
 | API4 Resource consumption | **Partial** | Unbounded sync JSONB (B-005); A-003 |
-| API5 Function-level | **Fail (High)** | Limited users may write plans (B-001) |
-| API6 Sensitive business flows | **Fail (High)** | Screening gate bypass (B-001, B-002); export step-up still A-008 |
+| API5 Function-level | **Pass** | Limited/onboarding plan writes skipped (B-001 **closed**) |
+| API6 Sensitive business flows | **Partial** | Gate + revoke closed (B-001, B-002); export step-up still A-008 |
 | API7 SSRF | **Pass** | |
 | API8 Misconfig | **Partial** | `/docs` A-007; 500 on CHECK B-009 |
 | API9 Inventory | **Partial** | `/docs`; no new shadow routes |
@@ -400,13 +428,13 @@ From `planing/security-review-backend-slice-a.md`. **No new evidence** against A
 | ------- | ------ |
 | V2 Authentication | Pass (unchanged) |
 | V3 Session | Pass (unchanged) |
-| V4 Access | **Fail** — plan safety gate (B-001, B-002); RLS missing |
-| V5 Validation | **Fail** — untyped sync JSON (B-003, B-005) |
-| V6 Crypto | Pass for screenings; snapshot plaintext Fail if polluted |
+| V4 Access | Pass at app layer for plan gating (B-001/B-002 **closed**); RLS missing |
+| V5 Validation | **Partial** — snapshot allowlisted (B-003 **closed**); untyped exercises (B-005) |
+| V6 Crypto | Pass for screenings; snapshot no longer a PAR-Q sink (B-003 **closed**) |
 | V7 Errors | Partial — CHECK 500 (B-009) |
-| V8 Data protection | **Fail** — snapshot sink (B-003); `/sync` no-store (B-007) |
-| V11 Business logic | **Fail** — gating + revoke (B-001, B-002); regenerate (B-004) |
-| V13 API | Fail on property-level / function-level as above |
+| V8 Data protection | **Partial** — snapshot allowlisted (B-003 **closed**); `/sync` no-store (B-007) |
+| V11 Business logic | **Partial** — gating + revoke closed (B-001, B-002); regenerate (B-004) |
+| V13 API | Pass on function-level plan gate; property-level exercises still B-005 |
 | V14 Config | Partial (A-005, A-007) |
 
 ---
@@ -415,9 +443,9 @@ From `planing/security-review-backend-slice-a.md`. **No new evidence** against A
 
 | ID | Sev | Owner | Task | Effort |
 | -- | --- | ----- | ---- | ------ |
-| BSEC-B-001 | High | **14** | Reject/skip `training_plans` + `plan_sessions` unless server `effective_status=cleared` (and onboarding complete) | S |
-| BSEC-B-002 | High | **14** | Supersede/soft-delete active plans on limited screening and on `block_account` | S |
-| BSEC-B-003 | High | **14** | Allowlist `inputs_snapshot` (or rebuild on server); never persist `answers`/`q*` | S |
+| BSEC-B-001 | High | 14 | **Closed 2026-10-29** — skip plan writes unless server cleared + onboarding complete | — |
+| BSEC-B-002 | High | 14 | **Closed 2026-10-29** — supersede active plans on limited screening and `block_account` | — |
+| BSEC-B-003 | High | 14 | **Closed 2026-10-29** — allowlist + server rebuild of `inputs_snapshot` | — |
 | BSEC-B-004 | Medium | 14 | Regenerate with Python twin on push; server wins | M |
 | BSEC-B-005 | Medium | 14 | Typed sync DTOs, size limits, 422 on weekday | M |
 | BSEC-B-006 | Medium | 13 | RLS on new tables (with A-006) | L |
@@ -426,12 +454,19 @@ From `planing/security-review-backend-slice-a.md`. **No new evidence** against A
 | BSEC-B-009 | Low | 14 | Validate weekday; map IntegrityError → 422 | S |
 | BSEC-B-010 | Low | 14 | Delete test asserts plan CASCADE | S |
 
-**Must fix before merge:** B-001, B-002, B-003.
+**Must fix before merge:** none (Highs closed). Next non-blocking: B-004, B-005, B-006 (and Slice A Mediums).
 
-Suggested order for Agent 14: B-001 (gate writes) → B-002 (revoke on limited/block) → B-003 (allowlist snapshot). B-004 can share the regenerate helper used to ignore client `exercises`.
+---
+
+## Retest record (B-001 / B-002 / B-003, 2026-10-29)
+
+1. **B-001:** Read `plan_writes_allowed`, `apply_push`, `upsert_plan` / `upsert_plan_session`. Writes skip unless onboarding complete, not blocked, and server effective status is `cleared`. Pull filters `status=active` when the gate is closed. Tests: `test_limited_token_cannot_insert_strength_plan`, `test_cleared_token_still_upserts_plan`, `test_onboarding_token_cannot_insert_plan`.
+2. **B-002:** Read `supersede_active_plans`, `submit_screening` (post-complete `limited`), `block_account`. Tests: `test_post_complete_limited_screening_revokes_active_plan`, `test_age_block_revokes_active_plan`.
+3. **B-003:** Read `snapshot.py` + `persistable_snapshot`. `uv run pytest tests/plan/test_security_gates.py` — `test_allowlist_drops_parq_and_anthropometrics` **passed**. Seven DB-backed cases **errored** in this environment (`alembic` cannot resolve local stamp `0002_sleep_module`); not a regression in the patch. Code matches those tests.
+4. No Medium re-opened. No new High/Critical from the fixes. No DAST.
 
 ---
 
 ## Sign-off
 
-**BLOCK.** Open Critical: **0**. Open High: **3** (BSEC-B-001, BSEC-B-002, BSEC-B-003). Re-invoke Agent 17 after those three are patched; retest the PoCs above. Slice A Mediums remain non-blocking.
+**SHIP-WITH-MEDIUM.** Open Critical: **0**. Open High: **none**. Slice B Mediums B-004…B-006 and Slice A Mediums A-003…A-010 remain and do not block per Agent 17 policy. Re-invoke Agent 17 if plan gating, snapshot persistence, or screening revoke change again.

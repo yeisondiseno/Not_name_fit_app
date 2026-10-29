@@ -24,6 +24,11 @@ from app.db.models import (
     WorkoutType,
 )
 from app.logging_config import get_logger
+from app.modules.plan.service import (
+    persistable_snapshot,
+    plan_writes_allowed,
+    server_effective_screening_status,
+)
 from app.modules.recovery.recompute import recompute_dates
 from app.shared.errors import UnprocessableError
 
@@ -264,7 +269,17 @@ async def _owned_recurring_id(
     return row.id if row is not None else None
 
 
-async def upsert_plan(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> None:
+async def upsert_plan(
+    session: AsyncSession,
+    user_id: UUID,
+    record: dict[str, Any],
+    *,
+    allowed: bool,
+    effective_status: str | None,
+) -> None:
+    # BSEC-B-001: never persist an active plan unless onboarding is complete and cleared.
+    if not allowed:
+        return
     now = datetime.now(UTC)
     client_id = _required_uuid(record.get("client_id"), "client_id")
     inputs_hash = str(record["inputs_hash"])
@@ -295,6 +310,15 @@ async def upsert_plan(session: AsyncSession, user_id: UUID, record: dict[str, An
         active.server_updated_at = now
         await session.flush()
 
+    starts_on = date.fromisoformat(record["starts_on"])
+    snapshot = await persistable_snapshot(
+        session,
+        user_id,
+        record.get("inputs_snapshot"),
+        starts_on=starts_on,
+        effective_status=effective_status,
+    )
+
     stmt = insert(TrainingPlan).values(
         user_id=user_id,
         client_id=client_id,
@@ -302,11 +326,11 @@ async def upsert_plan(session: AsyncSession, user_id: UUID, record: dict[str, An
         status=PlanStatus(status_raw),
         template_version=str(record["template_version"]),
         generator_version=str(record["generator_version"]),
-        inputs_snapshot=record.get("inputs_snapshot") or {},
+        inputs_snapshot=snapshot,
         inputs_hash=inputs_hash,
         output_hash=output_hash,
         mesocycle_weeks=int(record["mesocycle_weeks"]),
-        starts_on=date.fromisoformat(record["starts_on"]),
+        starts_on=starts_on,
         ends_on=date.fromisoformat(record["ends_on"]),
         updated_at=parse_dt(record["updated_at"]),
         deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
@@ -334,7 +358,18 @@ async def upsert_plan(session: AsyncSession, user_id: UUID, record: dict[str, An
     await session.execute(stmt)
 
 
-async def upsert_plan_session(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> None:
+async def upsert_plan_session(
+    session: AsyncSession,
+    user_id: UUID,
+    record: dict[str, Any],
+    *,
+    allowed: bool,
+) -> None:
+    kind_raw = record["kind"]
+    if kind_raw not in _SESSION_KINDS:
+        raise UnprocessableError("Invalid kind", fields=["kind"])
+    if not allowed:
+        return
     now = datetime.now(UTC)
     plan_client_id = _required_uuid(
         record.get("plan_client_id") or record.get("plan_id"), "plan_client_id"
@@ -346,9 +381,6 @@ async def upsert_plan_session(session: AsyncSession, user_id: UUID, record: dict
         )
     if plan is None:
         return
-    kind_raw = record["kind"]
-    if kind_raw not in _SESSION_KINDS:
-        raise UnprocessableError("Invalid kind", fields=["kind"])
     recurring_id = await _owned_recurring_id(session, user_id, record.get("recurring_activity_id"))
     stmt = insert(PlanSession).values(
         user_id=user_id,
@@ -447,10 +479,14 @@ def _iso(value: datetime | None) -> str | None:
 
 async def apply_push(session: AsyncSession, user_id: UUID, payload: dict[str, Any]) -> dict[str, Any]:
     touched: set[date] = set()
+    allowed = await plan_writes_allowed(session, user_id)
+    effective_status = await server_effective_screening_status(session, user_id)
     for record in payload.get("training_plans", []):
-        await upsert_plan(session, user_id, record)
+        await upsert_plan(
+            session, user_id, record, allowed=allowed, effective_status=effective_status
+        )
     for record in payload.get("plan_sessions", []):
-        await upsert_plan_session(session, user_id, record)
+        await upsert_plan_session(session, user_id, record, allowed=allowed)
     for record in payload.get("sleep_logs", []):
         touched.add(await upsert_sleep(session, user_id, record))
     for record in payload.get("workout_logs", []):
@@ -520,14 +556,18 @@ async def pull_changes(
             )
         )
     ).all()
-    plan_rows = (
-        await session.scalars(
-            select(TrainingPlan).where(
-                TrainingPlan.user_id == user_id,
-                TrainingPlan.server_updated_at > since_dt,
+    plan_rows = list(
+        (
+            await session.scalars(
+                select(TrainingPlan).where(
+                    TrainingPlan.user_id == user_id,
+                    TrainingPlan.server_updated_at > since_dt,
+                )
             )
-        )
-    ).all()
+        ).all()
+    )
+    if not await plan_writes_allowed(session, user_id):
+        plan_rows = [row for row in plan_rows if row.status != PlanStatus.active]
     session_rows = (
         await session.scalars(
             select(PlanSession).where(

@@ -17,7 +17,7 @@ Canonical: [`planing/security-review-backend-slice-b.md`](../../planing/security
 | ID | Issue |
 | -- | ----- |
 | BSEC-B-006 / A-006 | No RLS on new tables (or old ones) |
-| BSEC-B-003 | `inputs_snapshot` JSONB has no app-level allowlist; can store PAR-Q plaintext |
+| BSEC-B-003 | **Closed** — app-layer allowlist + server rebuild; JSONB no longer a PAR-Q sink |
 | BSEC-A-004 | `users.identifier` unique still missing |
 
 ## Completeness (export / delete)

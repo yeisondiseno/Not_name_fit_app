@@ -30,6 +30,7 @@ from app.db.models import (
     WorkoutLog,
 )
 from app.modules.onboarding.domain.state import effective_screening_status
+from app.modules.plan.service import supersede_active_plans
 from app.shared.crypto import decrypt_json, health_screening_aad
 
 EXPORT_FORMAT_VERSION = 1
@@ -57,6 +58,7 @@ async def block_account(session: AsyncSession, profile: UserProfile, now: dateti
     profile.weight_tracking_enabled = False
     profile.display_name = None
     profile.updated_at = now
+    await supersede_active_plans(session, user_id, now)
     await session.execute(delete(Consent).where(Consent.user_id == user_id))
     await session.execute(delete(HealthScreening).where(HealthScreening.user_id == user_id))
     await session.execute(delete(RecurringActivity).where(RecurringActivity.user_id == user_id))

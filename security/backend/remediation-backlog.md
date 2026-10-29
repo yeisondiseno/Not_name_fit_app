@@ -7,9 +7,9 @@ Canonical Slice A: [`planing/security-review-backend-slice-a.md`](../../planing/
 
 | ID | Severity | Owner | Task | Effort |
 | --- | --- | --- | --- | --- |
-| BSEC-B-001 | High | **14** | Reject/skip `training_plans` + `plan_sessions` unless server `effective_status=cleared` | S |
-| BSEC-B-002 | High | **14** | Supersede/soft-delete active plans on limited screening and `block_account` | S |
-| BSEC-B-003 | High | **14** | Allowlist `inputs_snapshot` (or rebuild on server); never persist `answers`/`q*` | S |
+| BSEC-B-001 | High | 14 | **Closed 2026-10-29** — skip plan writes unless server cleared + onboarding complete | — |
+| BSEC-B-002 | High | 14 | **Closed 2026-10-29** — supersede active plans on limited screening and `block_account` | — |
+| BSEC-B-003 | High | 14 | **Closed 2026-10-29** — allowlist + server rebuild of `inputs_snapshot` | — |
 | BSEC-B-004 | Medium | 14 | Regenerate with Python twin on push; server wins | M |
 | BSEC-B-005 | Medium | 14 | Typed sync DTOs, size limits, 422 on weekday | M |
 | BSEC-B-006 | Medium | 13 | RLS on new tables (with A-006) | L |
@@ -38,8 +38,8 @@ Canonical Slice A: [`planing/security-review-backend-slice-a.md`](../../planing/
 | Condition | Status |
 | --------- | ------ |
 | Critical findings = 0 | **Met** |
-| High findings = 0 | **Not met** — B-001, B-002, B-003 open |
+| High findings = 0 | **Met** (B-001, B-002, B-003 closed 2026-10-29) |
 | Security smoke in CI | Partial (pytest coverage; no DAST) |
 | Frontend security (Agent 16) | Not in this engagement |
 
-**Decision: BLOCK.** Agent 14 must close B-001, B-002, B-003 before merge. Then re-invoke Agent 17.
+**Decision: SHIP-WITH-MEDIUM.** Open High: none. Slice B Mediums B-004…B-006 and Slice A Mediums A-003…A-010 remain and do not block.

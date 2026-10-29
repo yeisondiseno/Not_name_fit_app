@@ -19,6 +19,7 @@ from app.modules.onboarding.domain.state import (
     effective_screening_status,
     screens_for,
 )
+from app.modules.plan.service import supersede_active_plans
 from app.modules.screening.domain.rules import (
     SUPPORTED_VERSIONS,
     InvalidAnswersError,
@@ -129,6 +130,8 @@ async def submit_screening(
             profile.onboarding_step, SCREEN_HEALTH_CHECK, screens_for(profile.onboarding_variant)
         )
         profile.updated_at = now
+    elif outcome.status == "limited":
+        await supersede_active_plans(session, user_id, now)
     await session.commit()
     return SubmitResult(status=outcome.status, created=True)
 

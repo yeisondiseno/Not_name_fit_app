@@ -4,10 +4,10 @@ Canonical: [`planing/security-review-backend-slice-b.md`](../../planing/security
 
 | ID | Result | Notes |
 | -- | ------ | ----- |
-| A01 Broken Access Control | **Fail (High)** | Tenant IDOR Pass; ActiveLimited plan write Fail (B-001, B-002); RLS Medium (B-006 / A-006) |
-| A02 Cryptographic Failures | **Fail (High)** | Snapshot JSONB can hold plaintext PAR-Q (B-003) |
-| A03 Injection | **Pass** | Parameterized SQL; JSONB mass assignment filed as B-003 |
-| A04 Insecure Design | **Fail (High)** | Safety gate only on complete |
+| A01 Broken Access Control | **Pass** + Medium residual | Tenant IDOR Pass; B-001/B-002 **closed**; RLS Medium (B-006 / A-006) |
+| A02 Cryptographic Failures | **Pass** | Snapshot allowlisted (B-003 **closed**); AES-GCM unchanged for screenings |
+| A03 Injection | **Pass** | Parameterized SQL; snapshot mass-assignment closed (B-003) |
+| A04 Insecure Design | **Pass** + Medium residual | Safety gate on sync + revoke (B-001/B-002 closed); regenerate B-004 |
 | A05 Misconfiguration | **Fail (Medium)** | Residual A-005, A-007 |
 | A06 Vulnerable Components | **Fail (process)** | A-010 |
 | A07 Auth Failures | **Pass** | Unchanged |
