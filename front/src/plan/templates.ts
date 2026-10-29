@@ -91,6 +91,12 @@ export type PlanTemplates = {
     session_name_key: string;
   };
   band_adjustments: Record<string, Record<string, BandRule>>;
+  proposal_validation: {
+    secondary_muscle_fraction: number;
+    max_sets_per_exercise: number;
+    max_fractional_sets_increase_per_muscle_per_week: number;
+    max_fractional_sets_per_muscle_per_week: Record<TrainingExperience, number>;
+  };
   recurring_rules: {
     hard_effort: string;
     hard_lower_session_name_keys: string[];

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import UUID, uuid4
 
@@ -10,26 +10,28 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
+    PainArea,
     PlanProposal,
     PlanSession,
     PlanStatus,
     ProposalStatus,
     SessionKind,
     TrainingPlan,
-    UserProfile,
 )
+from app.modules.pain.sync import decrypt_area
 from app.modules.plan.domain.hash import inputs_hash, output_hash
 from app.modules.plan.service import (
     insert_plan_rows,
-    iso_monday,
     plan_writes_allowed,
     supersede_active_plans,
 )
+from app.modules.plan.templates import load_plan_templates
 from app.modules.proposals.domain.apply_diff import apply_diff
+from app.modules.proposals.domain.safety import validate_applied_plan
 from app.modules.proposals.domain.validate import validate_diff_document
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
 
-VALIDATOR_VERSION = "1.0.0"
+VALIDATOR_VERSION = "1.1.0"
 REASON_PROGRESSION = "weekly_review.progression_stalled"
 REASON_RECOVERY = "weekly_review.recovery_deload"
 
@@ -188,6 +190,77 @@ def proposal_to_dict(row: PlanProposal) -> dict[str, Any]:
     }
 
 
+async def _active_pain_areas(session: AsyncSession, user_id: UUID) -> list[str]:
+    rows = list(
+        (
+            await session.scalars(
+                select(PainArea).where(
+                    PainArea.user_id == user_id,
+                    PainArea.deleted_at.is_(None),
+                    PainArea.cleared_on.is_(None),
+                )
+            )
+        ).all()
+    )
+    return [decrypt_area(row) for row in rows]
+
+
+def _reject_invalid_proposal(
+    *,
+    session: AsyncSession,
+    user_id: UUID,
+    plan: TrainingPlan,
+    diff: dict[str, Any],
+    reason_key: str,
+    reason_params: dict[str, Any],
+) -> None:
+    row = PlanProposal(
+        user_id=user_id,
+        plan_id=plan.id,
+        base_plan_version=plan.version,
+        diff=diff,
+        reason_key=reason_key,
+        reason_params=reason_params,
+        status=ProposalStatus.rejected_invalid,
+        validator_version=VALIDATOR_VERSION,
+    )
+    session.add(row)
+
+
+async def _validate_safety_or_reject(
+    session: AsyncSession,
+    user_id: UUID,
+    plan: TrainingPlan,
+    plan_v0: dict[str, Any],
+    modified: dict[str, Any],
+    diff: dict[str, Any],
+    reason_key: str,
+    reason_params: dict[str, Any],
+) -> None:
+    templates = load_plan_templates()
+    pain_areas = await _active_pain_areas(session, user_id)
+    safety = validate_applied_plan(
+        plan_v0,
+        modified,
+        equipment=str(plan_v0.get("equipment", "full_gym")),
+        session_minutes=int(plan_v0.get("session_minutes", 60)),
+        pain_areas=pain_areas,
+        templates=templates,
+    )
+    if safety["valid"]:
+        return
+    _reject_invalid_proposal(
+        session=session,
+        user_id=user_id,
+        plan=plan,
+        diff=diff,
+        reason_key=reason_key,
+        reason_params=reason_params,
+    )
+    await session.commit()
+    raise UnprocessableError("Proposal diff invalid", code=safety["code"])
+
+
 async def create_proposal_request(
     session: AsyncSession,
     user_id: UUID,
@@ -227,19 +300,28 @@ async def create_proposal_request(
     plan_v0 = _plan_v0_from_sessions(plan, sessions)
     applied = apply_diff(plan_v0, diff)
     if not applied["ok"]:
-        row = PlanProposal(
+        _reject_invalid_proposal(
+            session=session,
             user_id=user_id,
-            plan_id=plan.id,
-            base_plan_version=plan.version,
+            plan=plan,
             diff=diff,
             reason_key=reason_key,
             reason_params=reason_params or {},
-            status=ProposalStatus.rejected_invalid,
-            validator_version=VALIDATOR_VERSION,
         )
-        session.add(row)
         await session.commit()
         raise UnprocessableError("Proposal diff invalid", code="proposal_invalid")
+
+    modified = cast(dict[str, Any], applied["plan"])
+    await _validate_safety_or_reject(
+        session,
+        user_id,
+        plan,
+        plan_v0,
+        modified,
+        diff,
+        reason_key,
+        reason_params or {},
+    )
 
     row = PlanProposal(
         user_id=user_id,
@@ -349,6 +431,22 @@ async def decide_proposal(
         raise UnprocessableError("Plan version changed", code="plan_version_mismatch")
 
     sessions = await _plan_sessions(session, user_id, plan.id)
+    plan_v0 = _plan_v0_from_sessions(plan, sessions)
+    preview = apply_diff(plan_v0, row.diff)
+    if not preview["ok"]:
+        row.status = ProposalStatus.rejected_invalid
+        await session.commit()
+        raise UnprocessableError("Proposal no longer applies", code="proposal_invalid")
+    await _validate_safety_or_reject(
+        session,
+        user_id,
+        plan,
+        plan_v0,
+        cast(dict[str, Any], preview["plan"]),
+        row.diff,
+        row.reason_key,
+        dict(row.reason_params or {}),
+    )
     await _apply_accepted_plan(session, user_id, plan, sessions, row.diff, now)
     row.status = ProposalStatus.accepted
     await session.commit()

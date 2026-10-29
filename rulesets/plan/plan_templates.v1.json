@@ -671,6 +671,16 @@
       }
     }
   },
+  "proposal_validation": {
+    "secondary_muscle_fraction": 0.5,
+    "max_sets_per_exercise": 6,
+    "max_fractional_sets_increase_per_muscle_per_week": 2,
+    "max_fractional_sets_per_muscle_per_week": {
+      "novice": 20,
+      "intermediate": 24,
+      "advanced": 28
+    }
+  },
   "recurring_rules": {
     "no_hard_lower_day_before_hard_activity": true,
     "hard_effort": "hard",

@@ -176,6 +176,8 @@ Ordered by severity. Slice D IDs: **BSEC-D-***, Slice E: **BSEC-E-***.
 
 ### BSEC-E-002 — TRD §13.4 safety validator not implemented (Medium)
 
+**Status:** **closed** (2026-10-29) — `validate_applied_plan` in `back/app/modules/proposals/domain/safety.py` (TS twin `front/src/plan/validateProposalSafety.ts`); wired on proposal create/accept; fixtures in `rulesets/proposals/safety_fixtures/`.
+
 **OWASP Top 10:** A04:2021 Insecure Design  
 **ASVS:** V11.1.1, V13.2.2  
 **TRD:** §13.4 — weekly sets per muscle, equipment, pain areas, session minutes, version match  

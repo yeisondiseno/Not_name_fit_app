@@ -1,0 +1,30 @@
+{
+  "name": "invalid_muscle_progression_jump",
+  "description": "Adding 3 sets exceeds max progression delta per muscle",
+  "inputs": {
+    "goal": "health",
+    "training_status": "novice",
+    "days_per_week": 3,
+    "session_minutes": 60,
+    "equipment": "full_gym",
+    "training_weekdays": [1, 3, 5],
+    "recurring_activities": [],
+    "effective_screening_status": "cleared"
+  },
+  "pain_areas": [],
+  "document": {
+    "schema_version": "diff.schema.v1",
+    "ops": [
+      {
+        "op": "add_sets",
+        "session_day_index": 1,
+        "exercise_id": "barbell_back_squat",
+        "sets": 3
+      }
+    ]
+  },
+  "expected": {
+    "valid": false,
+    "code": "muscle_volume_exceeds_progression"
+  }
+}
