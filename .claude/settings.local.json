@@ -126,8 +126,12 @@
       "Bash(cd *)",
       "Bash(node .ds-sync/package-capture.mjs --out ./ds-bundle)",
       "WebSearch"
+    ],
+    "additionalDirectories": [
+      "/home/yeisonmontoya/Documentos/salud-personal"
     ]
   },
+  "enableAllProjectMcpServers": true,
   "enabledMcpjsonServers": [
     "higgsfield"
   ],
@@ -170,6 +174,5 @@
       }
     ]
   },
-  "description": "Impeccable design detector: immediate-tier checks after Edit/Write on UI files, full-rule deep pass on Stop.",
-  "enableAllProjectMcpServers": true
+  "description": "Impeccable design detector: immediate-tier checks after Edit/Write on UI files, full-rule deep pass on Stop."
 }

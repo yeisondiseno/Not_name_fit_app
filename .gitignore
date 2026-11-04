@@ -73,3 +73,7 @@ coverage/
 
 # Local dev stack logs (scripts/dev-local.sh)
 .dev-logs/
+
+# Concierge pilot: filled participant records contain health data (Ley 1581). Keep them outside the repo;
+# this only guards against an accidental copy.
+lean/concierge/participants/
