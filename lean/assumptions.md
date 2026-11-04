@@ -61,6 +61,17 @@ The original table above stays as the 2026-10-19 baseline.
 
 v2 additions (A-014…A-018) are unchanged and stay behind Gate G1.
 
+**Desk corroboration ([`voc-001-play-reviews.md`](voc-001-play-reviews.md), 2026-11-03).** About 7,000
+Spanish Google Play reviews of training apps mention consistency + time ≈ 6.8× more than recovery. That
+passes the pre-registered 2× line and points the same way as the survey for A-002 (against) and A-019
+(for). Readiness scores appear in 0.6% of wearable-app reviews, and only 1 reviewer acts on one (A-004
+for, plus a low-demand warning). Desk data does not change any score: uncertainty only moves on target-segment
+evidence. Two new inputs for the canvas:
+
+- Competitors already offered in Spanish (Gym WP, FitAI) ship per-muscle recovery maps that users praise.
+- Users value recovery as "which muscles can I train today, inside my plan", not as a standalone
+  readiness number.
+
 **A-019 (candidate, problem):** *For the segment, keeping consistency with limited and changing time
 is the #1 training pain, and a daily "what do I do today with the time and energy I have" decision
 reduces skipped sessions.*
