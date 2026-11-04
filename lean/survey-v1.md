@@ -105,6 +105,31 @@ Computed on **qualified respondents only**.
 
 **Vetoed as decision inputs:** total responses, total survey views, "me encantaría" comments.
 
+## Fielding log
+
+| Date | Version | Event |
+| ---- | ------- | ----- |
+| 2026-10-20 | v1.0 | First response (Google Forms) |
+| 2026-11-03 | v1.0 | Day 14: 16 responses, 10 qualified (minimum 100). Interim readout in [`survey-v1-readout.md`](survey-v1-readout.md). Deviations from this design found (below) |
+| 2026-11-03 | v1.1 | Corrections specified. One-time 7-day extension → fielding closes **2026-11-10** ([`experiment-card.md`](experiment-card.md) §1) |
+
+### v1.0 deviations → v1.1 corrections
+
+Questions, options and thresholds are the ones in this document; v1.1 only makes the form match
+them. v1.0 responses pool with v1.1 except where a row below says otherwise.
+
+| Question | v1.0 as fielded | v1.1 correction (Google Forms) | Pooling |
+| -------- | --------------- | ------------------------------ | ------- |
+| P4 | "Running · Ciclismo" as one option | Two options: Running, Ciclismo. Response validation: at most 2 | Sport segmentation: v1.1 only |
+| P8 | Not required | Required (inside the P7 ≠ "Ninguna" section) | Pool |
+| P11 | "No saber qué rutina hacer · Lesiones o dolores" as one option; 1–3 choices accepted | Two separate options, randomized order; checkbox validation **"Select exactly 3"** | A-002 primary option text is unchanged → pool, and report v1.0 vs v1.1 as a sensitivity check. "Rutina" and "Lesiones" counts: v1.1 only |
+| P13 | Multiple choice allowed | Single choice (radio) | Pool (v1.0 counted as any-match) |
+| P14 | Multiple choice allowed | Single choice: "¿Cuál usas más?" | Pool |
+| P15 / P16 | Shown to everyone | Sections: P15 only if P14 ≠ "No"; P16 only if P15 is "Lo miro…" or "A veces…" | Pool (analysis filters P15 to wearable owners) |
+| P22 | Contact field shown to everyone; typo "anterios" | Contact (WhatsApp or email) in a section shown only after "Sí" | Pool |
+| **P23** | **Missing** | Add verbatim from Block 5, with a WhatsApp contact field shown only after "Sí". The in-person protocol explains at intake that this version runs in person ([`concierge/README.md`](concierge/README.md) §3.3) | v1.0 respondents have no Route S path |
+| **`canal`** | **Missing** | Google Forms has no hidden fields. Add a final short-answer question "Código de invitación" and share one **pre-filled link** per channel (`tiktok`, `instagram_<cuenta>`, `whatsapp_<grupo>`, `presencial_<lugar>`, `personal`). Tally is the alternative with real hidden fields | v1.0 recorded as `canal = desconocido` |
+
 ## Analysis plan
 
 1. Filter to qualified respondents; report how many were excluded and why.
