@@ -77,4 +77,4 @@ coverage/
 # Concierge pilot: filled participant records contain health data (Ley 1581). Keep them outside the repo;
 # this only guards against an accidental copy.
 lean/concierge/participants/
-leaa/Not_name_Fit_app.csv
+lean/Not_name_Fit_app.csv
