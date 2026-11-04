@@ -6,6 +6,10 @@ export type SyncPushPayload = {
   workout_logs: Record<string, unknown>[];
   daily_checkins: Record<string, unknown>[];
   nutrition_checkins: Record<string, unknown>[];
+  training_plans?: Record<string, unknown>[];
+  plan_sessions?: Record<string, unknown>[];
+  exercise_logs?: Record<string, unknown>[];
+  pain_areas?: Record<string, unknown>[];
 };
 
 export type SyncPullResponse = {
@@ -15,6 +19,10 @@ export type SyncPullResponse = {
   daily_checkins: Record<string, unknown>[];
   nutrition_checkins: Record<string, unknown>[];
   recovery_scores: Record<string, unknown>[];
+  training_plans?: Record<string, unknown>[];
+  plan_sessions?: Record<string, unknown>[];
+  exercise_logs?: Record<string, unknown>[];
+  pain_areas?: Record<string, unknown>[];
 };
 
 export const pushSync = async (payload: SyncPushPayload): Promise<{ recovery_scores: Record<string, unknown>[] }> =>

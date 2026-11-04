@@ -7,6 +7,7 @@ export type TypographyScale = {
   h3: { fontSize: number; lineHeight: number; fontFamily: string };
   bodyLg: { fontSize: number; lineHeight: number; fontFamily: string };
   body: { fontSize: number; lineHeight: number; fontFamily: string };
+  labelLg: { fontSize: number; lineHeight: number; fontFamily: string };
   label: { fontSize: number; lineHeight: number; fontFamily: string };
   meta: { fontSize: number; lineHeight: number; fontFamily: string };
   micro: { fontSize: number; lineHeight: number; fontFamily: string };
@@ -27,6 +28,7 @@ export const buildTypography = (fonts: FontFamilies): TypographyScale => ({
   h3: { fontSize: 18, lineHeight: 23, fontFamily: fonts.displaySemi },
   bodyLg: { fontSize: 17, lineHeight: 26, fontFamily: fonts.body },
   body: { fontSize: 15, lineHeight: 23, fontFamily: fonts.body },
+  labelLg: { fontSize: 15, lineHeight: 20, fontFamily: fonts.bodySemi },
   label: { fontSize: 13, lineHeight: 18, fontFamily: fonts.bodySemi },
   meta: { fontSize: 12, lineHeight: 17, fontFamily: fonts.body },
   micro: { fontSize: 11, lineHeight: 15, fontFamily: fonts.body },

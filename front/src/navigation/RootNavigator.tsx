@@ -3,13 +3,19 @@ import { useMemo } from "react";
 // Libraries
 import { NavigationContainer, DarkTheme, DefaultTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { StatusBar } from "expo-status-bar";
+import { useTranslation } from "react-i18next";
 
 // Hooks
 import { useBootstrapSession } from "@/hooks/useBootstrapSession";
 
 // Navigation
+import { AuthStack } from "@/navigation/AuthStack";
 import { MainTabs } from "@/navigation/MainTabs";
 import { OnboardingStack } from "@/navigation/OnboardingStack";
+
+// Screens
+import { BlockedScreen } from "@/app/blocked/BlockedScreen";
 
 // Components
 import { Skeleton } from "@/ui/Skeleton";
@@ -31,11 +37,22 @@ const BootSplash = () => (
   </ScreenScroll>
 );
 
+const branchFor = (accountState: string): keyof RootStackParamList => {
+  const branches: Record<string, keyof RootStackParamList> = {
+    signed_out: "Auth",
+    onboarding: "Onboarding",
+    blocked: "Blocked",
+    active: "Main",
+    active_limited: "Main",
+  };
+  return branches[accountState] ?? "Auth";
+};
+
 export const RootNavigator = () => {
   const theme = useTheme();
+  const { t } = useTranslation("onboarding");
   const { ready } = useBootstrapSession();
-  const onboardingComplete = useSessionStore((state) => state.onboardingComplete);
-  const userId = useSessionStore((state) => state.userId);
+  const accountState = useSessionStore((state) => state.accountState);
 
   const navTheme = useMemo(
     () => ({
@@ -56,16 +73,20 @@ export const RootNavigator = () => {
     return <BootSplash />;
   }
 
-  const showMain = Boolean(userId && onboardingComplete);
+  const branch = branchFor(accountState);
 
   return (
     <NavigationContainer theme={navTheme}>
+      <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {showMain ? (
-          <Stack.Screen name="Main" component={MainTabs} />
-        ) : (
+        {branch === "Main" ? <Stack.Screen name="Main" component={MainTabs} /> : null}
+        {branch === "Onboarding" ? (
           <Stack.Screen name="Onboarding" component={OnboardingStack} />
-        )}
+        ) : null}
+        {branch === "Blocked" ? (
+          <Stack.Screen name="Blocked" component={BlockedScreen} options={{ title: t("blockedTitle") }} />
+        ) : null}
+        {branch === "Auth" ? <Stack.Screen name="Auth" component={AuthStack} /> : null}
       </Stack.Navigator>
     </NavigationContainer>
   );

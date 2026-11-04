@@ -22,7 +22,7 @@ export const BetaFeedbackCard = () => {
   const [submitted, setSubmitted] = useState(false);
 
   const submit = async (): Promise<void> => {
-    trackEvent("beta_feedback_submitted", { rating });
+    trackEvent("beta_feedback_submitted");
     const db = await getDatabase();
     await db.runAsync("INSERT OR REPLACE INTO sync_metadata (key, value) VALUES (?, ?);", [
       SUBMIT_KEY,

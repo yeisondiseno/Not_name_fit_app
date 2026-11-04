@@ -1,21 +1,20 @@
-# Onboarding → Today (Slice 1 happy path)
-# Requires: Expo app running on Android emulator/device (Expo Go or dev build)
+# Onboarding → Today (Slice A full v2 path)
 appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
 - extendedWaitUntil:
     visible:
-      id: welcome-register
+      id: welcome-start
     timeout: 30000
 - tapOn:
-    id: welcome-register
+    id: welcome-start
 - tapOn:
-    id: register-identifier
+    id: identify-identifier
 - inputText: ${TEST_EMAIL}
 - hideKeyboard
 - tapOn:
-    id: register-continue
+    id: identify-continue
 - extendedWaitUntil:
     visible:
       id: verify-code
@@ -29,20 +28,64 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible:
       id: consent-accept
-    timeout: 10000
+    timeout: 15000
+- tapOn:
+    id: consent-health
+- tapOn:
+    id: consent-age
 - tapOn:
     id: consent-accept
 - extendedWaitUntil:
     visible:
-      id: onboarding-skip
+      id: aboutyou-continue
+    timeout: 10000
+- tapOn: "Prefiero no decirlo"
+- tapOn:
+    id: aboutyou-continue
+- extendedWaitUntil:
+    visible:
+      id: healthcheck-continue
     timeout: 10000
 - tapOn:
-    id: onboarding-skip
+    id: healthcheck-none
+- tapOn:
+    id: healthcheck-continue
+- extendedWaitUntil:
+    visible:
+      id: body-continue
+    timeout: 10000
+- tapOn:
+    id: body-continue
+- extendedWaitUntil:
+    visible:
+      id: goal-continue
+    timeout: 10000
+- tapOn: "Salud y energía"
+- tapOn: "Menos de 1 año"
+- tapOn:
+    id: goal-continue
+- extendedWaitUntil:
+    visible:
+      id: week-continue
+    timeout: 10000
+- tapOn: "Gimnasio completo"
+- tapOn:
+    id: week-continue
+- extendedWaitUntil:
+    visible:
+      id: sleep-continue
+    timeout: 10000
+- tapOn:
+    id: sleep-continue
+- extendedWaitUntil:
+    visible:
+      id: reveal-start
+    timeout: 10000
+- tapOn:
+    id: reveal-start
 - extendedWaitUntil:
     visible:
       id: recovery-index-card
     timeout: 15000
 - assertVisible:
     id: tab-today
-- assertVisible:
-    id: today-checkin-cta

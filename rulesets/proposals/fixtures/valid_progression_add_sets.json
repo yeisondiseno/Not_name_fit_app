@@ -1,0 +1,19 @@
+{
+  "name": "valid_progression_add_sets",
+  "description": "Weekly review: add one set to a stalled lift",
+  "schema_version": "diff.schema.v1",
+  "document": {
+    "schema_version": "diff.schema.v1",
+    "ops": [
+      {
+        "op": "add_sets",
+        "session_day_index": 2,
+        "exercise_id": "barbell_back_squat",
+        "sets": 1
+      }
+    ]
+  },
+  "expected": {
+    "valid": true
+  }
+}

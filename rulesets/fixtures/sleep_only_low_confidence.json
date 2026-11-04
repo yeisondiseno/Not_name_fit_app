@@ -1,7 +1,7 @@
 {
   "name": "sleep_only_low_confidence",
   "description": "Only sleep logged → low confidence estimate",
-  "ruleset_version": "1.0.0",
+  "ruleset_version": "1.1.0",
   "inputs": {
     "date": "2026-07-28",
     "locale": "en",

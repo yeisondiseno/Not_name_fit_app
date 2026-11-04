@@ -1,47 +1,41 @@
-# Threat Model — Backend (Slice 2 delivery)
+# Threat Model — Backend (Slice B addendum)
+
+Canonical: [`planing/security-review-backend-slice-b.md`](../../planing/security-review-backend-slice-b.md)
 
 ## Engagement
 
 | Field | Value |
 | ----- | ----- |
-| **Target** | `back/` FastAPI API (`/api/v1/*`, `/health`, `/docs`) |
+| **Target** | `back/` FastAPI — Slice B delta on plans/sync/export |
 | **Stack** | Python 3.12, FastAPI, SQLAlchemy 2 async, PostgreSQL, Alembic |
-| **Data classes** | PII (email/phone identifiers), health/fitness logs, push tokens, JWT refresh tokens |
-| **Auth** | Passwordless OTP (6-digit code) → JWT access + refresh (HS256) |
+| **Data classes** | Plans/sessions/exercise logs; `inputs_snapshot` (must be status-only); special-category health still in `health_screenings` |
+| **Auth** | JWT `sub` (unchanged) |
 | **Conformance** | OWASP ASVS L2 + API Top 10 (2023) + Top 10 2021 |
-| **Assumptions** | Static review only; no staging DAST executed in this audit |
+| **Assumptions** | Static review; no staging DAST |
 
 ## Trust boundaries
 
 ```
-[Mobile client] --HTTPS--> [FastAPI API] --TLS--> [PostgreSQL]
+[Mobile client] --TLS--> [FastAPI API] --TLS--> [PostgreSQL]
                               |
-                              +--> [Expo Push] (payloads returned to caller of internal job)
-                              +--> [Sentry] (optional, traces_sample_rate=0.2)
-                              +--> [Cron caller] (intended: /internal/run-reminders)
+                              +--> [Sentry] (A-001 scrubber; /sync traces still sampled)
+                              +--> [LLM] (status only; plan not grounded)
+                              +--> [Cron]
+                              +--> [Secret manager] (no new Slice B secrets)
 ```
 
-## Threat actors
+## Slice B threat actors (added)
 
 | Actor | Goal |
 | ----- | ---- |
-| Anonymous internet user | Auth bypass, enumerate users, harvest push tokens |
-| Authenticated user | Horizontal IDOR on another user's data |
-| Insider / misconfigured cron | Trigger mass notification processing |
-| Dependency attacker | Exploit known CVE in server packages |
+| ActiveLimited user / modified client | Persist a strength plan via `/sync/push` despite no plan row at complete (B-001) |
+| Cleared user who re-screens Yes | Keep serving the old active plan (B-002) |
+| Stolen bearer | Mass-assign PAR-Q answers into plaintext `inputs_snapshot` (B-003); inflate JSONB (B-005) |
+| Peer tenant | Overwrite another user's plan by `client_id` — **mitigated** by unique `(user_id, client_id)` |
 
-## Assets at risk
+## Assets at risk (added)
 
-- User identifiers (email/phone)
-- Health logs (sleep, workouts, check-ins, nutrition)
-- Recovery scores and coach messages
-- Expo push tokens (device targeting)
-- JWT secrets and refresh token hashes
-- Ruleset configuration (business logic)
-
-## Key design decisions reviewed
-
-- App-layer authorization via `current_user_id` JWT dependency (no Postgres RLS)
-- In-process memory rate limiters (not shared across workers)
-- Internal cron endpoint exposed on same router as public API
-- OTP codes hashed at rest; delivery channel not implemented (dev_code returned in API)
+- Active strength mesocycle for a health-flagged user (safety gate)
+- `inputs_snapshot` JSONB (must not contain PAR-Q answers)
+- Plan session `exercises` JSONB
+- Workout outcome/source used by recovery load

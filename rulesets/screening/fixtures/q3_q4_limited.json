@@ -1,0 +1,21 @@
+{
+  "questionnaire_version": "parq7.v1",
+  "description": "Two general flags, flagged ids in questionnaire order",
+  "answers": {
+    "q1": false,
+    "q2": false,
+    "q3": true,
+    "q4": true,
+    "q5": false,
+    "q6": false,
+    "q7": false
+  },
+  "expected": {
+    "status": "limited",
+    "flagged": [
+      "q3",
+      "q4"
+    ],
+    "requires_obstetric_clearance": false
+  }
+}

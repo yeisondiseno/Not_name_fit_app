@@ -3,5 +3,18 @@
   "mood": "Mood",
   "soreness": "Muscle soreness",
   "title": "Daily check-in",
-  "submit": "Save check-in"
+  "submit": "Save check-in",
+  "hint": "How you feel right now.",
+  "energyMin": "Drained",
+  "energyMax": "Full of energy",
+  "moodMin": "Very low",
+  "moodMax": "Great",
+  "sorenessMin": "No soreness",
+  "sorenessMax": "Very sore",
+  "progress": "{{count}} of 3 answered",
+  "painQuestion": "Pain that is not normal muscle soreness?",
+  "unanswered": "Not answered",
+  "submitHintScales": "Answer energy, mood, and soreness first.",
+  "submitHintPain": "Answer the pain question first.",
+  "submitHintArea": "Select where it hurts."
 }

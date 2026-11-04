@@ -1,0 +1,71 @@
+# Kill the app on the goal screen and reopen at the same step.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-start
+    timeout: 30000
+- tapOn:
+    id: welcome-start
+- tapOn:
+    id: identify-identifier
+- inputText: ${TEST_EMAIL}
+- hideKeyboard
+- tapOn:
+    id: identify-continue
+- extendedWaitUntil:
+    visible:
+      id: verify-code
+    timeout: 15000
+- tapOn:
+    id: verify-code
+- inputText: "123456"
+- hideKeyboard
+- tapOn:
+    id: verify-continue
+- extendedWaitUntil:
+    visible:
+      id: consent-accept
+    timeout: 15000
+- tapOn:
+    id: consent-health
+- tapOn:
+    id: consent-age
+- tapOn:
+    id: consent-accept
+- extendedWaitUntil:
+    visible:
+      id: aboutyou-continue
+    timeout: 10000
+- tapOn: "Prefiero no decirlo"
+- tapOn:
+    id: aboutyou-continue
+- extendedWaitUntil:
+    visible:
+      id: healthcheck-none
+    timeout: 10000
+- tapOn:
+    id: healthcheck-none
+- tapOn:
+    id: healthcheck-continue
+- extendedWaitUntil:
+    visible:
+      id: body-continue
+    timeout: 10000
+- tapOn:
+    id: body-continue
+- extendedWaitUntil:
+    visible:
+      id: goal-continue
+    timeout: 10000
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: goal-continue
+    timeout: 30000
+- assertVisible:
+    id: goal-continue

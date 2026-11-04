@@ -2,8 +2,13 @@
   "title": "Sleep",
   "logToday": "Log today's sleep",
   "hoursLabel": "Hours slept",
-  "qualityLabel": "Quality (1–5)",
+  "qualityLabel": "Sleep quality",
   "trendTitle": "Trend (7 days)",
   "emptyTrend": "Log sleep to see your trend",
-  "baselineHint": "Target: {{hours}} h"
+  "baselineHint": "Target: {{hours}} h",
+  "qualityMin": "Very poor",
+  "qualityMax": "Excellent",
+  "hoursError": "Enter hours between 0 and 24",
+  "copiedFromYesterday": "Copied from yesterday",
+  "nothingYesterday": "No sleep logged yesterday"
 }

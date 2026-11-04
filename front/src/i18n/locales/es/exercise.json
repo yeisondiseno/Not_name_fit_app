@@ -7,8 +7,18 @@
   "typeMixed": "Mixto",
   "typeOther": "Otro",
   "durationLabel": "Duración (min)",
-  "rpeLabel": "Esfuerzo RPE (1–10)",
+  "rpeLabel": "Esfuerzo percibido (RPE)",
   "historyTitle": "Historial reciente",
   "emptyHistory": "Sin entrenamientos registrados",
-  "loadHint": "La carga aguda vs crónica alimenta tu índice de recuperación."
+  "loadHint": "Lo que entrenas estos días frente a tu semana normal ajusta tu índice.",
+  "type_strength": "Fuerza",
+  "type_cardio": "Cardio",
+  "type_mixed": "Mixto",
+  "type_other": "Otro",
+  "rpeMin": "Muy suave",
+  "rpeMax": "Al máximo",
+  "noTrainSaved": "Día sin entrenamiento",
+  "historyItem": "{{date}} · {{type}} · {{minutes}} min · esfuerzo {{rpe}}/10",
+  "durationError": "Ingresa minutos entre 1 y 600",
+  "logHint": "Indica el esfuerzo percibido primero"
 }

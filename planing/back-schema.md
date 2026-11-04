@@ -10,7 +10,14 @@
 | **Based on**      | `planing/TRD.md` (source of truth), `planing/PRD.md`, `planing/app-flow.md`                  |
 | **Scope**         | Backend only — `back/` (FastAPI), PostgreSQL schema, ports/adapters, migrations, sync design |
 | **Roadmap phase** | MVP (months 2–6), Android-only closed beta 100–300 users in Colombia                         |
-| **Repo status**   | Greenfield (no code)                                                                         |
+| **Repo status**   | v1 implemented in `back/` (migration `0001_initial`). v2 Slice A schema specified in `TRD.md` §6 (migration `0002_slice_a_onboarding`) |
+
+> **v2 note (2026-10-29, Agent 04).** `planing/TRD.md` v2 §6 is authoritative for the Slice A schema (goal enum v2, onboarding columns, `health_screenings`, `recurring_activities`, `users.analytics_id`, `consents.policy_locale`). This catalog is updated in §5, §7.8 and §13 to match. Two differences from the original blueprint below are deliberate and reflect the code: ORM models live in one file (`back/app/db/models.py`) and modules are not split into domain/application/infrastructure layers (TRD v2 §3.3).
+>
+> | Date | Change |
+> | ---- | ------ |
+> | 2026-07-22 | v1 blueprint |
+> | 2026-10-29 | v2: goal enum v2, Slice A tables and columns (§5, §7.8, §13); pointer to TRD v2 §6 |
 
 > **Document objective:** turn the architecture decisions in `TRD.md` (§5–§8, §11, §15, §16) into a concrete, implementable **backend blueprint**: the hexagonal folder structure per module, the full **PostgreSQL schema** (tables, columns, types, constraints, indexes), the **entity relationships**, the **offline-first sync design** (idempotent pull/push), the **repository ports**, and the **migration / scaling strategy**. This is the handoff artifact for backend implementation of Slice 2 (persistence + history) and the data foundation for Slices 3–4.
 
@@ -139,7 +146,13 @@ CREATE TYPE identifier_type   AS ENUM ('email', 'phone');
 CREATE TYPE user_status       AS ENUM ('pending', 'active', 'deleted');
 CREATE TYPE verification_purpose AS ENUM ('register', 'login');
 CREATE TYPE consent_type      AS ENUM ('health_data', 'terms', 'privacy');
-CREATE TYPE user_goal         AS ENUM ('recover_better', 'perform_more', 'maintain');
+CREATE TYPE user_goal         AS ENUM ('build_muscle', 'recomposition', 'fat_loss', 'health', 'performance');  -- v2 (0002); v1 was ('recover_better','perform_more','maintain')
+CREATE TYPE training_experience AS ENUM ('novice', 'intermediate', 'advanced');          -- v2
+CREATE TYPE equipment_access  AS ENUM ('full_gym', 'home_dumbbells', 'bodyweight');      -- v2
+CREATE TYPE activity_kind     AS ENUM ('running', 'team_sport', 'crossfit', 'physical_job'); -- v2
+CREATE TYPE activity_effort   AS ENUM ('easy', 'moderate', 'hard');                      -- v2
+CREATE TYPE screening_status  AS ENUM ('cleared', 'limited');                            -- v2
+CREATE TYPE clearance_kind    AS ENUM ('general', 'obstetric');                          -- v2
 CREATE TYPE biological_sex    AS ENUM ('male', 'female', 'other', 'unspecified');
 CREATE TYPE locale_code       AS ENUM ('es', 'en');
 CREATE TYPE workout_type      AS ENUM ('strength', 'cardio', 'sport', 'other');
@@ -400,7 +413,7 @@ CREATE TABLE user_profiles (
     display_name          TEXT,
     birth_year            SMALLINT CHECK (birth_year BETWEEN 1900 AND 2100),
     biological_sex        biological_sex NOT NULL DEFAULT 'unspecified',
-    goal                  user_goal NOT NULL DEFAULT 'recover_better',
+    goal                  user_goal NOT NULL DEFAULT 'health',   -- v2 default (0002)
     training_days_per_week SMALLINT NOT NULL DEFAULT 3 CHECK (training_days_per_week BETWEEN 0 AND 7),
     target_sleep_hours    NUMERIC(3,1) NOT NULL DEFAULT 7.0 CHECK (target_sleep_hours BETWEEN 3 AND 14),
     country               TEXT NOT NULL DEFAULT 'CO',   -- ISO-3166 alpha-2
@@ -547,6 +560,20 @@ CREATE TABLE ruleset_versions (
 CREATE UNIQUE INDEX uq_ruleset_active ON ruleset_versions (status) WHERE status = 'active';
 ```
 
+### 7.8 v2 Slice A additions (migration `0002_slice_a_onboarding`)
+
+Full DDL, constraints and downgrade: **`TRD.md` v2 §6.2** (authoritative). Summary:
+
+| Table / column | Owner module | Purpose |
+| -------------- | ------------ | ------- |
+| `users.analytics_id UUID NOT NULL UNIQUE` | auth | Opaque PostHog distinct id; unlinkable after account deletion |
+| `user_profiles` + `onboarding_step`, `onboarding_completed_at`, `onboarding_variant`, `age_confirmed_at`, `blocked_at`, `weight_kg`, `height_cm`, `training_experience`, `session_minutes`, `equipment`, `training_weekdays SMALLINT[]` (ISO 1–7), `weight_tracking_enabled` | onboarding / profile | Server-side onboarding state and v2 profile. `biological_sex`, `training_days_per_week`, `target_sleep_hours` are reused (API names `sex`, `days_per_week`, `sleep_baseline_hours`) |
+| `consents.policy_locale` + partial unique `(user_id, type, version) WHERE revoked_at IS NULL` | onboarding | Consent recorded only by `POST /onboarding/consent` (no longer in `/auth/verify`) |
+| `health_screenings` | screening | One current row per user (`superseded_at IS NULL`); `status` plaintext for gating; answers in `answers_ciphertext BYTEA` (AES-256-GCM, app-level, key from settings, TRD §8); clearance as `clearance_kind` + `clearance_confirmed_at` |
+| `recurring_activities` | profile | `kind`, `weekdays SMALLINT[]`, `minutes`, `effort` + sync skeleton; one non-deleted row per kind |
+
+Derived on read (never stored): `account_state`, `effective_screening_status`, `other_activities`, `training_status`, `mesocycle_weeks` (TRD §6.4).
+
 > The full ruleset payload is the same JSON shape shipped to the client via `GET /config/ruleset` and embedded in `rulesets/recovery_ruleset.json` for parity fixtures (TRD §6). `checksum` lets the client cache and skip re-downloads; `uq_ruleset_active` guarantees a single source of active weights.
 
 ---
@@ -691,7 +718,7 @@ Implements TRD §11 for persistence:
 
 - **Secrets:** hash-only storage — `refresh_tokens.token_hash` (SHA-256), `verification_codes.code_hash`. Plaintext OTP/refresh tokens are never persisted.
 - **No passwords in MVP** (passwordless preferred); if added later, Argon2/bcrypt in a `password_hash` column on `users`.
-- **Encryption at rest** via the managed provider (Neon/Supabase); TLS in transit everywhere.
+- **Encryption at rest** via the managed provider (Neon/Supabase); TLS in transit everywhere. **v2:** special-category health data (`health_screenings` answers, later `pain_areas`) is additionally encrypted at application level with AES-256-GCM (TRD §8).
 - **Data minimization:** no free-text health notes, no body photos, no location. `country` at ISO level only; `birth_year` (not full DOB) for age bands.
 - **Consent:** `consents` is append-only and auditable (type + policy version + timestamps).
 - **Account & data deletion (`DELETE /account`):** a single transaction hard-deletes the `users` row; `ON DELETE CASCADE` removes every child row across all modules. (Alternatively, a two-phase soft delete → purge job; MVP uses cascade delete for simplicity and the "right to be forgotten".)
@@ -717,6 +744,12 @@ Implements TRD §11 for persistence:
 | `GET /coach/messages`                | `coach_messages`                                                                        | Conversation history                                     |
 | `GET/PUT /notifications/preferences` | `notification_preferences`, `push_tokens`                                               | Prefs + device push registration                         |
 | `DELETE /account`                    | `users` (+ cascade)                                                                     | Full data deletion                                       |
+| `POST /auth/start` (v2)              | `users`, `verification_codes`                                                           | Single-path auth; replaces register/login                |
+| `GET/PATCH /onboarding`, `POST /onboarding/consent`, `POST /onboarding/complete` (v2) | `user_profiles`, `consents`, `recurring_activities`, `health_screenings` (read) | Server-side onboarding state (TRD §7.3) |
+| `POST /health-screenings`, `GET /health-screenings/current`, `POST /health-screenings/current/clearance` (v2) | `health_screenings`, `user_profiles` | Encrypted answers; status-only response (TRD §7.4) |
+| `GET/PUT /recurring-activities`, `PATCH/DELETE /recurring-activities/{id}` (v2) | `recurring_activities` | Profile edits (TRD §7.5) |
+| `GET /account/export` (v2)           | all user-owned tables                                                                   | Data export incl. decrypted screening (TRD §7.7)         |
+| `GET /config/flags` (v2)             | — (settings)                                                                            | Per-slice feature flags (TRD §11)                        |
 
 ---
 

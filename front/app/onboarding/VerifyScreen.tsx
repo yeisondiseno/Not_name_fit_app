@@ -15,70 +15,125 @@ import { TextField } from "@/ui/TextField";
 
 // Utils
 import { verify as verifyRemote } from "@/api/authApi";
-import { ApiError } from "@/api/client";
+import { isUnreachable } from "@/api/authErrors";
+import { createLocalUser, getActiveUser, updateUserProfile } from "@/repositories/userRepository";
+import { reconcileOnboarding } from "@/onboarding/reconcile";
+import { wipeLocalData } from "@/session/wipeLocalData";
+import { useSessionStore } from "@/stores/appStores";
 
 // Types
-import type { OnboardingStackParamList } from "@/navigation/types";
+import type { AuthStackParamList } from "@/navigation/types";
+import type { AccountState } from "@/domain/types";
 
 const MOCK_CODE = "123456";
+const CODE_LENGTH = 6;
 
 export const VerifyScreen = () => {
   const { t } = useTranslation(["onboarding", "common"]);
-  const navigation =
-    useNavigation<NativeStackNavigationProp<OnboardingStackParamList, "Verify">>();
-  const route = useRoute<RouteProp<OnboardingStackParamList, "Verify">>();
+  const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList, "Verify">>();
+  const route = useRoute<RouteProp<AuthStackParamList, "Verify">>();
+  const setSession = useSessionStore((state) => state.setSession);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const applySession = async (
+    identifier: string,
+    accountState: AccountState,
+    onboardingStep: number,
+  ): Promise<void> => {
+    const existing = await getActiveUser();
+    if (existing?.identifier && existing.identifier !== identifier) {
+      await wipeLocalData();
+    }
+    let user = await getActiveUser();
+    if (!user) {
+      user = await createLocalUser(identifier, { accountState, onboardingStep });
+    } else {
+      user = await updateUserProfile(user.id, { identifier, accountState, onboardingStep });
+    }
+    try {
+      await reconcileOnboarding();
+    } catch {
+      // Offline right after verify: route from the verify payload.
+    }
+    if (useSessionStore.getState().accountState === "signed_out") {
+      setSession({
+        userId: user.id,
+        clientId: user.clientId,
+        identifier: user.identifier,
+        accountState,
+        onboardingStep,
+        onboardingComplete: accountState === "active" || accountState === "active_limited",
+        consentGranted: false,
+      });
+    }
+  };
+
   const handleVerify = async (): Promise<void> => {
-    if (code.trim() !== MOCK_CODE) {
-      setError(t("verifyMock"));
+    const trimmed = code.trim();
+    if (trimmed.length !== CODE_LENGTH) {
+      setError(t("errorCodeLength"));
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      await verifyRemote(route.params.identifier, code.trim(), route.params.purpose ?? "register");
+      const result = await verifyRemote(route.params.identifier, trimmed);
+      await applySession(route.params.identifier, result.account_state, result.onboarding_step);
     } catch (err) {
-      if (err instanceof ApiError && err.status >= 500) {
-        // Offline verify fallback for local dev without backend
-      } else if (err instanceof ApiError) {
-        setError(err.message);
+      const devBypass = __DEV__ && isUnreachable(err) && trimmed === MOCK_CODE;
+      if (!devBypass) {
+        setError(t(isUnreachable(err) ? "errorOffline" : "errorCodeInvalid"));
         setLoading(false);
         return;
       }
-    } finally {
-      setLoading(false);
+      await applySession(route.params.identifier, "onboarding", 0);
     }
-    navigation.navigate("Consent");
+    setLoading(false);
   };
 
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="h1">{t("verifyTitle")}</Text>
-        <Text muted>{t("verifyHint")}</Text>
-        <Text variant="meta" muted>
-          {route.params.identifier}
-        </Text>
+        <Stack gap="md">
+          <Text variant="h1" accessibilityRole="header">
+            {t("verifyTitle")}
+          </Text>
+          <Text muted>{t("verifyHint")}</Text>
+          <Text variant="labelLg">{route.params.identifier}</Text>
+        </Stack>
         <TextField
           label={t("codeLabel")}
           testID="verify-code"
           value={code}
-          onChangeText={setCode}
+          onChangeText={(value) => {
+            setCode(value.replace(/\D/g, ""));
+            setError(null);
+          }}
           keyboardType="number-pad"
-          maxLength={6}
+          textContentType="oneTimeCode"
+          autoComplete="sms-otp"
+          maxLength={CODE_LENGTH}
           error={error ?? undefined}
         />
-        <Text variant="meta" muted>
-          {t("verifyMock")}
-        </Text>
+        {__DEV__ ? (
+          <Text variant="meta" muted>
+            {t("verifyMock")}
+          </Text>
+        ) : null}
         <Button
           label={t("common:continue")}
           testID="verify-continue"
           onPress={() => void handleVerify()}
           loading={loading}
+          disabled={code.length !== CODE_LENGTH}
+          fullWidth
+        />
+        <Button
+          label={t("changeIdentifier")}
+          variant="ghost"
+          onPress={() => navigation.goBack()}
           fullWidth
         />
       </Stack>

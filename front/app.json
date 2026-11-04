@@ -17,7 +17,8 @@
           "icon": "./assets/icon.png",
           "color": "#E8FAFC"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "updates": {
       "url": "https://u.expo.dev/YOUR_EAS_PROJECT_ID"

@@ -1,42 +1,27 @@
-# Database Security Report
+# Database security — Slice B (`0003_slice_b_plan`)
 
-## Migration review — `0001_initial`
+Canonical: [`planing/security-review-backend-slice-b.md`](../../planing/security-review-backend-slice-b.md)
 
-| Check | Status | Detail |
-| ----- | ------ | ------ |
-| Secrets in migration | **Pass** | Static DDL only |
-| Destructive ops | **Pass** | Clean initial migration; downgrade defined |
-| Parameterized execution | **Pass** | Alembic `op.create_table` / static SQL |
-| Least-privilege DB roles | **Fail** | Single `DATABASE_URL`; no separate migration vs app role |
-| RLS policies | **Fail** | Not enabled on any table |
-| Sensitive column protection | **Partial** | `code_hash`, `token_hash` hashed; identifiers plaintext (expected) |
-| Indexes for auth lookups | **Partial** | No unique on `users.identifier` |
-| FK cascades on delete | **Pass** | User delete cascades to child tables |
-| pgcrypto extension | **Pass** | `gen_random_uuid()` for PKs |
+## Passed
 
-## Schema — notification tables (new in scope)
+- No secrets in the migration. Static DDL.
+- Unique `(user_id, client_id)` on `training_plans`, `plan_sessions`, `exercise_logs` — tenant isolation for LWW.
+- Partial unique `uq_training_plans_active` on `(user_id) WHERE status = 'active' AND deleted_at IS NULL`.
+- FK `ON DELETE CASCADE` from `users` and from `training_plans` → `plan_sessions`. Recurring FK `ON DELETE SET NULL`.
+- CHECK on `plan_sessions.weekday` (1–7) and `workout_logs.band_applied`.
+- Workout `source` default `'free'` keeps pre-Slice-B rows valid.
+- Downgrade documented as LOSSY for plan data.
 
-| Table | Sensitivity | App access pattern |
-| ----- | ----------- | ------------------ |
-| `notification_preferences` | Medium | User-scoped GET/PUT |
-| `push_tokens` | **High** | User registers token; **bulk read via internal job** |
-| `scheduled_notifications` | Medium | Written by scheduler; read by internal job globally |
+## Open
 
-**Risk:** `process_due_notifications` selects all due rows without tenant filter — acceptable for batch job **only if** job trigger is strongly authenticated.
+| ID | Issue |
+| -- | ----- |
+| BSEC-B-006 / A-006 | No RLS on new tables (or old ones) |
+| BSEC-B-003 | **Closed** — app-layer allowlist + server rebuild; JSONB no longer a PAR-Q sink |
+| BSEC-A-004 | `users.identifier` unique still missing |
 
-## Query patterns (Agent 14)
+## Completeness (export / delete)
 
-- **Recovery recompute:** `insert().on_conflict_do_update` with bound values — safe
-- **Sync upserts:** ORM/Core with UUID/date parsing — no SQLi; validation gaps possible (type errors)
-- **Scheduler:** Standard `select().where(user_id=...)` for band alerts
-
-## Recommendations (Agent 13)
-
-1. Add partial unique index: `CREATE UNIQUE INDEX uq_users_identifier_active ON users (identifier) WHERE deleted_at IS NULL`
-2. Enable RLS on `sleep_logs`, `workout_logs`, `daily_checkins`, `nutrition_checkins`, `recovery_scores`, `push_tokens`, `notification_preferences`, `coach_messages`
-3. Separate DB roles: `fit_app` (DML only) vs `fit_migrate` (DDL)
-4. Audit table optional for ruleset activation (`publish_ruleset.py`)
-
-## Backup / PITR
-
-Not in repo scope — flag for ops: health data requires encrypted backups and tested restore.
+- Export selects `TrainingPlan`, `PlanSession`, `ExerciseLog` by `user_id` and includes workout extra columns.
+- Account delete is hard `DELETE FROM users`; CASCADE covers the new tables.
+- Sync uses soft-delete (`deleted_at`). Unique active plan ignores soft-deleted rows.

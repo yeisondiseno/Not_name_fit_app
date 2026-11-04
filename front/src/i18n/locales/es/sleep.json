@@ -2,8 +2,13 @@
   "title": "Sueño",
   "logToday": "Registrar sueño de hoy",
   "hoursLabel": "Horas dormidas",
-  "qualityLabel": "Calidad (1–5)",
+  "qualityLabel": "Calidad del sueño",
   "trendTitle": "Tendencia (7 días)",
   "emptyTrend": "Registra sueño para ver tu tendencia",
-  "baselineHint": "Objetivo: {{hours}} h"
+  "baselineHint": "Objetivo: {{hours}} h",
+  "qualityMin": "Muy mala",
+  "qualityMax": "Excelente",
+  "hoursError": "Ingresa horas entre 0 y 24",
+  "copiedFromYesterday": "Copiado de ayer",
+  "nothingYesterday": "Ayer no registraste sueño"
 }

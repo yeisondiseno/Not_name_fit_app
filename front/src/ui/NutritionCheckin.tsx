@@ -1,7 +1,7 @@
 // React
 import { useMemo } from "react";
 // React Native
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 // Libraries
 import { useTranslation } from "react-i18next";
 
@@ -14,7 +14,7 @@ import { Text } from "@/ui/Text";
 import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
 
 type NutritionCheckinProps = {
-  adherence: number;
+  adherence: number | null;
   hydration: boolean | null;
   onAdherenceChange: (value: number) => void;
   onHydrationChange: (value: boolean) => void;
@@ -30,7 +30,7 @@ export const NutritionCheckin = ({
   onSubmit,
   loading,
 }: NutritionCheckinProps) => {
-  const { t } = useTranslation("nutrition");
+  const { t } = useTranslation(["nutrition", "common"]);
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
@@ -40,35 +40,56 @@ export const NutritionCheckin = ({
     { value: "3" as const, label: t("adherence3") },
   ];
 
+  const hydrationOptions = [
+    { value: "yes" as const, label: t("common:yes") },
+    { value: "no" as const, label: t("common:no") },
+  ];
+  const hydrationValue = hydration === null ? null : hydration ? "yes" : "no";
+  const canSubmit = adherence !== null && hydration !== null;
+  const submitHint =
+    adherence === null
+      ? t("submitHintAdherence")
+      : hydration === null
+        ? t("submitHintHydration")
+        : undefined;
+
   return (
     <View style={styles.wrap}>
-      <Text variant="label">{t("adherenceLabel")}</Text>
+      <Text variant="h3" accessibilityRole="header">
+        {t("checkinTitle")}
+      </Text>
+      <Text variant="labelLg" accessible={false}>
+        {t("adherenceLabel")}
+      </Text>
       <SegmentedControl
+        label={t("adherenceLabel")}
         options={adherenceOptions}
-        value={String(adherence) as "1" | "2" | "3"}
+        value={adherence === null ? null : (String(adherence) as "1" | "2" | "3")}
         onChange={(value) => onAdherenceChange(Number(value))}
+        vertical
       />
-      <Text variant="label">{t("hydrationLabel")}</Text>
-      <View style={styles.row}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => onHydrationChange(true)}
-          style={[styles.chip, hydration === true ? styles.chipActive : null]}
-        >
-          <Text variant="label">Sí / Yes</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => onHydrationChange(false)}
-          style={[styles.chip, hydration === false ? styles.chipActive : null]}
-        >
-          <Text variant="label">No</Text>
-        </Pressable>
-      </View>
+      <Text variant="labelLg" accessible={false}>
+        {t("hydrationLabel")}
+      </Text>
+      <SegmentedControl
+        label={t("hydrationLabel")}
+        options={hydrationOptions}
+        value={hydrationValue}
+        onChange={(value) => onHydrationChange(value === "yes")}
+      />
       <Text variant="meta" muted>
         {t("photoVoiceNotice")}
       </Text>
-      <Button label={t("checkinTitle")} onPress={onSubmit} loading={loading} fullWidth />
+      <Button
+        label={t("common:save")}
+        testID="nutrition-save"
+        onPress={onSubmit}
+        loading={loading}
+        disabled={!canSubmit}
+        keepAccessible={Boolean(submitHint)}
+        accessibilityHint={submitHint}
+        fullWidth
+      />
     </View>
   );
 };
@@ -76,18 +97,4 @@ export const NutritionCheckin = ({
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     wrap: { gap: theme.spacing.lg },
-    row: { flexDirection: "row", gap: theme.spacing.sm },
-    chip: {
-      minHeight: theme.layout.touchTarget,
-      paddingHorizontal: theme.spacing.lg,
-      borderRadius: theme.radius.md,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    chipActive: {
-      borderColor: theme.colors.secondaryOnSurface,
-      backgroundColor: theme.colors.backgroundMuted,
-    },
   });

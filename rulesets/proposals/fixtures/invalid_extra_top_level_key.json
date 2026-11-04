@@ -1,0 +1,13 @@
+{
+  "name": "invalid_extra_top_level_key",
+  "description": "Unknown property at root (strict forbid)",
+  "schema_version": "diff.schema.v1",
+  "document": {
+    "schema_version": "diff.schema.v1",
+    "ops": [],
+    "reason": "coach guessed free text"
+  },
+  "expected": {
+    "valid": false
+  }
+}

@@ -1,6 +1,7 @@
 // React
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 // Libraries
+import { useNavigation, useRoute, type NavigationProp, type RouteProp } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 
 // Components
@@ -9,13 +10,15 @@ import { Card } from "@/ui/Card";
 import { Sheet } from "@/ui/Sheet";
 import { SleepLogForm } from "@/ui/SleepLogForm";
 import { Text } from "@/ui/Text";
-import { TrendMini } from "@/ui/TrendMini";
+import { TrendMini, type TrendPoint } from "@/ui/TrendMini";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
 
+// Hooks
+import { useLogAction } from "@/hooks/useLogAction";
+
 // Utils
 import { offsetIsoDate, todayIsoDate } from "@/db/database";
-import { computeAndPersistRecoveryIndex } from "@/recovery/useRecoveryIndex";
 import { getActiveUser } from "@/repositories/userRepository";
 import {
   copySleepFromDate,
@@ -23,21 +26,44 @@ import {
   getSleepLogsRange,
   upsertSleepLog,
 } from "@/repositories/sleepRepository";
-import { useLocaleStore, useSessionStore } from "@/stores/appStores";
+import { useFeedbackStore } from "@/stores/feedbackStore";
+
+// Types
+import type { MainTabParamList } from "@/navigation/types";
+
+// Constants
+const MAX_HOURS = 24;
+
+const parseHours = (raw: string): number | null => {
+  const value = Number(raw.replace(",", "."));
+  return Number.isFinite(value) && value >= 0 && value <= MAX_HOURS ? value : null;
+};
 
 export const SleepScreen = () => {
-  const { t, i18n } = useTranslation("sleep");
-  const userId = useSessionStore((state) => state.userId);
-  const localeOverride = useLocaleStore((state) => state.localeOverride);
-  const locale = localeOverride ?? (i18n.language.startsWith("en") ? "en" : "es");
+  const { t } = useTranslation(["sleep", "common"]);
+  const navigation = useNavigation<NavigationProp<MainTabParamList>>();
+  const route = useRoute<RouteProp<MainTabParamList, "Sleep">>();
+  const { run, loading, userId } = useLogAction();
+  const showSnackbar = useFeedbackStore((state) => state.showSnackbar);
   const date = todayIsoDate();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hours, setHours] = useState("7.5");
-  const [quality, setQuality] = useState(3);
-  const [loading, setLoading] = useState(false);
-  const [trendPoints, setTrendPoints] = useState<{ date: string; value: number }[]>([]);
+  const [quality, setQuality] = useState<number | null>(null);
+  const [hoursError, setHoursError] = useState<string | null>(null);
+  const [trendPoints, setTrendPoints] = useState<TrendPoint[]>([]);
   const [baseline, setBaseline] = useState(8);
 
+  const loadTrend = useCallback(
+    async (uid: string): Promise<void> => {
+      const logs = await getSleepLogsRange(uid, offsetIsoDate(date, -6), date);
+      setTrendPoints(
+        logs.map((log) => ({ date: log.date, value: log.hours * 10, label: `${log.hours} h` })),
+      );
+    },
+    [date],
+  );
+
+  // External system: local SQLite reads for today's log, baseline, and trend.
   useEffect(() => {
     if (!userId) {
       return;
@@ -50,38 +76,66 @@ export const SleepScreen = () => {
         setHours(String(existing.hours));
         setQuality(existing.quality);
       }
-      const from = offsetIsoDate(date, -6);
-      const logs = await getSleepLogsRange(userId, from, date);
-      setTrendPoints(logs.map((log) => ({ date: log.date, value: log.hours * 10 })));
-    })();
-  }, [userId, date]);
+      await loadTrend(userId);
+    })().catch(() => undefined);
+  }, [userId, date, loadTrend]);
+
+  useEffect(() => {
+    if (route.params?.openLog) {
+      setSheetOpen(true);
+    }
+  }, [route.params?.openLog]);
+
+  const openCheckInAfterSave = useCallback((): void => {
+    if (!route.params?.openCheckInAfterSleep) {
+      return;
+    }
+    navigation.navigate("Today", { screen: "CheckIn" });
+  }, [navigation, route.params?.openCheckInAfterSleep]);
 
   const baselineHint = useMemo(() => t("baselineHint", { hours: baseline }), [t, baseline]);
 
   const saveSleep = async (): Promise<void> => {
-    if (!userId) {
+    const parsedHours = parseHours(hours);
+    if (parsedHours === null) {
+      setHoursError(t("hoursError"));
       return;
     }
-    setLoading(true);
-    const parsedHours = Number(hours);
-    await upsertSleepLog(userId, date, parsedHours, quality);
-    await computeAndPersistRecoveryIndex(userId, date, locale);
-    const from = offsetIsoDate(date, -6);
-    const logs = await getSleepLogsRange(userId, from, date);
-    setTrendPoints(logs.map((log) => ({ date: log.date, value: log.hours * 10 })));
-    setLoading(false);
-    setSheetOpen(false);
+    if (!userId || quality === null) {
+      return;
+    }
+    setHoursError(null);
+    const saved = await run(async () => {
+      await upsertSleepLog(userId, date, parsedHours, quality);
+    });
+    if (saved) {
+      await loadTrend(userId).catch(() => undefined);
+      setSheetOpen(false);
+      openCheckInAfterSave();
+    }
   };
 
   const handleSameAsYesterday = async (): Promise<void> => {
     if (!userId) {
       return;
     }
-    const copied = await copySleepFromDate(userId, offsetIsoDate(date, -1), date);
-    if (copied) {
-      await computeAndPersistRecoveryIndex(userId, date, locale);
-      setHours(String(copied.hours));
-      setQuality(copied.quality);
+    const yesterday = offsetIsoDate(date, -1);
+    const source = await getSleepLog(userId, yesterday).catch(() => null);
+    if (!source) {
+      showSnackbar({ tone: "info", message: t("nothingYesterday") });
+      return;
+    }
+    const saved = await run(
+      async () => {
+        await copySleepFromDate(userId, yesterday, date);
+      },
+      { successMessage: t("copiedFromYesterday") },
+    );
+    if (saved) {
+      setHours(String(source.hours));
+      setQuality(source.quality);
+      await loadTrend(userId).catch(() => undefined);
+      openCheckInAfterSave();
     }
   };
 
@@ -92,7 +146,7 @@ export const SleepScreen = () => {
           <Text muted>{baselineHint}</Text>
           <Button label={t("logToday")} testID="sleep-log-today" onPress={() => setSheetOpen(true)} fullWidth />
           <Button
-            label={t("sameAsYesterday", { ns: "common" })}
+            label={t("common:sameAsYesterday")}
             variant="secondary"
             onPress={() => void handleSameAsYesterday()}
             fullWidth
@@ -111,7 +165,11 @@ export const SleepScreen = () => {
         <SleepLogForm
           hours={hours}
           quality={quality}
-          onHoursChange={setHours}
+          hoursError={hoursError}
+          onHoursChange={(value) => {
+            setHours(value);
+            setHoursError(null);
+          }}
           onQualityChange={setQuality}
           onSubmit={() => void saveSleep()}
           loading={loading}

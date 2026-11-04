@@ -1,0 +1,27 @@
+{
+  "name": "4d_intermediate_home_dumbbells",
+  "description": "4-day intermediate home dumbbells → upper/lower × 2 at intermediate start volume",
+  "template_version": "plan_templates.v1",
+  "inputs": {
+    "goal": "recomposition",
+    "training_status": "intermediate",
+    "days_per_week": 4,
+    "session_minutes": 60,
+    "equipment": "home_dumbbells",
+    "training_weekdays": [1, 2, 4, 5],
+    "recurring_activities": [],
+    "effective_screening_status": "cleared"
+  },
+  "expected": {
+    "session_count": 4,
+    "session_kinds": ["strength", "strength", "strength", "strength"],
+    "session_name_keys": [
+      "plan.session.upperA",
+      "plan.session.lowerA",
+      "plan.session.upperB",
+      "plan.session.lowerB"
+    ],
+    "mesocycle_weeks": 6,
+    "sets_per_exercise": 3
+  }
+}

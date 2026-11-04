@@ -15,14 +15,17 @@ import {
   upsertRecoveryScore,
 } from "@/repositories/recoveryScoreRepository";
 import { computeScore } from "@/recovery/computeScore";
+import { explainScore, type ScoreReason } from "@/recovery/explainScore";
 import { getBundledRuleset } from "@/recovery/ruleset";
 
 // Types
 import type { LocalRecoveryScore } from "@/domain/types";
-import type { BandCopy, ScoreOutput } from "@/recovery/types";
+import type { BandCopy, ScoreInputs, ScoreOutput } from "@/recovery/types";
 
 export type RecoveryIndexView = ScoreOutput & {
   bandCopy: BandCopy;
+  /** Why the index is what it is today; null when no single factor stands out. */
+  reason: ScoreReason | null;
   persisted: LocalRecoveryScore | null;
 };
 
@@ -55,34 +58,35 @@ export const computeAndPersistRecoveryIndex = async (
     getWorkoutLogsRange(userId, windowStart, date),
   ]);
 
-  const score = computeScore(
-    {
-      date,
-      locale,
-      baseline: {
-        target_sleep_hours: user?.targetSleepHours ?? 8,
-        training_days_per_week: user?.trainingDaysPerWeek ?? 4,
-      },
-      sleep: sleep ? { hours: sleep.hours, quality: sleep.quality } : null,
-      checkin: checkin
-        ? { energy: checkin.energy, mood: checkin.mood, soreness: checkin.soreness }
-        : null,
-      nutrition: nutrition
-        ? { adherence: nutrition.adherence, hydration: nutrition.hydration ?? undefined }
-        : null,
-      workouts: workouts.map((w) => ({
+  const inputs: ScoreInputs = {
+    date,
+    locale,
+    baseline: {
+      target_sleep_hours: user?.targetSleepHours ?? 8,
+      training_days_per_week: user?.trainingDaysPerWeek ?? 4,
+    },
+    sleep: sleep ? { hours: sleep.hours, quality: sleep.quality } : null,
+    checkin: checkin
+      ? { energy: checkin.energy, mood: checkin.mood, soreness: checkin.soreness }
+      : null,
+    nutrition: nutrition
+      ? { adherence: nutrition.adherence, hydration: nutrition.hydration ?? undefined }
+      : null,
+    workouts: workouts
+      .filter((w) => !w.outcome || !["skipped", "replaced"].includes(w.outcome))
+      .map((w) => ({
         date: w.date,
         duration_min: w.durationMin,
         rpe: w.rpe,
       })),
-    },
-    ruleset,
-  );
+  };
+  const score = computeScore(inputs, ruleset);
 
   const persisted = await upsertRecoveryScore(userId, date, score);
   return {
     ...score,
     bandCopy: resolveBandCopy(score, locale),
+    reason: explainScore(score, inputs),
     persisted,
   };
 };
@@ -130,6 +134,7 @@ export const useRecoveryIndex = (
           setData({
             ...partial,
             bandCopy: resolveBandCopy(partial, locale),
+            reason: explainScore(partial, null),
             persisted: cached,
           });
         }

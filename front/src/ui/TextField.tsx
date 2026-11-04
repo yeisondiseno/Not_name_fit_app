@@ -15,21 +15,32 @@ type TextFieldProps = TextInputProps & {
   testID?: string;
 };
 
-export const TextField = ({ label, error, style, testID, ...rest }: TextFieldProps) => {
+export const TextField = ({
+  label,
+  error,
+  style,
+  testID,
+  accessibilityLabel,
+  ...rest
+}: TextFieldProps) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
     <View style={styles.wrap}>
-      <Text variant="label">{label}</Text>
+      <Text variant="label" accessible={false}>
+        {label}
+      </Text>
       <TextInput
         testID={testID}
-        style={[styles.input, style]}
+        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityHint={error}
+        style={[styles.input, error ? styles.inputInvalid : null, style]}
         placeholderTextColor={theme.colors.foregroundFaint}
         {...rest}
       />
       {error ? (
-        <Text variant="meta" style={styles.error}>
+        <Text variant="meta" style={styles.error} accessibilityLiveRegion="polite">
           {error}
         </Text>
       ) : null}
@@ -43,7 +54,7 @@ const makeStyles = (theme: Theme) =>
     input: {
       minHeight: theme.layout.touchTarget,
       borderWidth: 1,
-      borderColor: theme.colors.border,
+      borderColor: theme.colors.borderStrong,
       borderRadius: theme.radius.md,
       paddingHorizontal: theme.spacing.lg,
       fontFamily: theme.typography.body.fontFamily,
@@ -51,5 +62,6 @@ const makeStyles = (theme: Theme) =>
       color: theme.colors.foreground,
       backgroundColor: theme.colors.card,
     },
+    inputInvalid: { borderColor: theme.colors.danger },
     error: { color: theme.colors.danger },
   });

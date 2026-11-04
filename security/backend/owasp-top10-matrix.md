@@ -1,16 +1,16 @@
-# OWASP Top 10 (2021) — Matrix
+# OWASP Top 10 (2021) — Slice B backend
 
-| ID | Category | Result | Notes |
-| --- | --- | --- | --- |
-| A01 | Broken Access Control | **Fail** | Unauthenticated `/internal/run-reminders`; no RLS (BSEC-001, BSEC-008) |
-| A02 | Cryptographic Failures | **Fail** | Default JWT secret; OTP exposed in API (BSEC-002, BSEC-006) |
-| A03 | Injection | **Pass** | Parameterized SQLAlchemy only (static review) |
-| A04 | Insecure Design | **Fail** | OTP returned in-band; cron secret defined but unused |
-| A05 | Security Misconfiguration | **Fail** | CORS `*` + credentials; public Swagger; dev defaults (BSEC-005, BSEC-006, BSEC-009) |
-| A06 | Vulnerable Components | **Partial** | Dependency audit not run (tool unavailable); no known CVEs manually flagged |
-| A07 | Authentication Failures | **Fail** | Backdoor OTP, missing verify rate limit (BSEC-003, BSEC-004) |
-| A08 | Software/Data Integrity | **Pass** | Lockfile present (`uv.lock`); no unsigned webhooks in scope |
-| A09 | Logging Failures | **Partial** | structlog + request_id added; auth failures not explicitly logged |
-| A10 | SSRF | **Pass** | No user-controlled URL fetch in reviewed code |
+Canonical: [`planing/security-review-backend-slice-b.md`](../../planing/security-review-backend-slice-b.md)
 
-**Overall:** **FAIL** — 6 categories fail or partial with blocking auth/access issues.
+| ID | Result | Notes |
+| -- | ------ | ----- |
+| A01 Broken Access Control | **Pass** + Medium residual | Tenant IDOR Pass; B-001/B-002 **closed**; RLS Medium (B-006 / A-006) |
+| A02 Cryptographic Failures | **Pass** | Snapshot allowlisted (B-003 **closed**); AES-GCM unchanged for screenings |
+| A03 Injection | **Pass** | Parameterized SQL; snapshot mass-assignment closed (B-003) |
+| A04 Insecure Design | **Pass** + Medium residual | Safety gate on sync + revoke (B-001/B-002 closed); regenerate B-004 |
+| A05 Misconfiguration | **Fail (Medium)** | Residual A-005, A-007 |
+| A06 Vulnerable Components | **Fail (process)** | A-010 |
+| A07 Auth Failures | **Pass** | Unchanged |
+| A08 Integrity Failures | **Partial** | Server does not regenerate (B-004) |
+| A09 Logging & Monitoring | **Pass** | Parity log clean; Sentry `/sync` Low (B-008) |
+| A10 SSRF | **Pass** | No user-controlled fetch |

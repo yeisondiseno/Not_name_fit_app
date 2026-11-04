@@ -22,8 +22,42 @@ planing/    Product / architecture docs
 - Docker o Podman (opcional, para Postgres local)
   - Fedora: `sudo dnf install podman-compose` y luego `make up`
   - Docker: `docker compose` o plugin `docker-compose`
+- JDK 21 (or 17) **with `javac`** for Android builds — Fedora: `sudo dnf install java-21-openjdk-devel` (the JRE alone fails with `does not provide the required capabilities: [JAVA_COMPILER]`)
+- Android SDK + an AVD (see [Run on Android Emulator](#run-on-android-emulator-pc))
 
-## Quick start
+## Local dev — one command
+
+[`scripts/dev-local.sh`](scripts/dev-local.sh) brings up the whole stack:
+
+```bash
+make dev                          # or: bash scripts/dev-local.sh
+```
+
+What it does, in order:
+
+1. Checks `uv`, `pnpm`, `adb` and finds a JDK 21/17 with `javac` (sets `JAVA_HOME`)
+2. Installs deps (`uv sync --group dev`, `pnpm install`)
+3. Starts Postgres (`make up`) and runs migrations (`make migrate`)
+4. Starts FastAPI on `:8000` in the background and waits for `/health` (reuses it if already up)
+5. Boots the emulator if no device is connected (`-memory 2048`) and runs `adb reverse tcp:8000` so the app reaches the API at `localhost:8000` (emulator or USB phone)
+6. Builds + installs the dev client (`pnpm android`) the first time, otherwise just starts Metro (`expo start --dev-client --android`)
+
+`Ctrl+C` stops Metro, the backend and the emulator it started. Postgres keeps running — stop it with `make down`.
+
+| Option           | Effect                                                     |
+| ---------------- | ---------------------------------------------------------- |
+| `--rebuild`      | Force the native build (after adding/updating native deps) |
+| `--skip-install` | Skip `uv sync` / `pnpm install`                            |
+| `--no-emulator`  | Use a USB device already connected (USB debugging on)      |
+| `--avd NAME`     | Emulator to boot (default: `$AVD` or the first listed)     |
+
+Pass options through make with `ARGS`, e.g. `make dev ARGS="--skip-install --rebuild"`.
+
+Logs: `.dev-logs/back.log`, `.dev-logs/emulator.log`. `EXPO_PUBLIC_API_URL` is exported as `http://localhost:8000` and overrides `front/.env`.
+
+> The web target (`pnpm web`) is not supported: `expo-secure-store` has no web implementation and the app stays on the loading skeleton.
+
+## Quick start (manual)
 
 ```bash
 # Backend
@@ -75,7 +109,7 @@ sdkmanager "platform-tools" "emulator" "platforms;android-34" "system-images;and
 avdmanager create avd -n Pixel6_API34 -k "system-images;android-34;google_apis;x86_64" -d pixel_6
 ```
 
-Every time you want to run the app:
+Every time you want to run the app — prefer `make dev` ([Local dev — one command](#local-dev--one-command)); manual equivalent with Expo Go:
 
 ```bash
 # Terminal 1 — DB + backend
@@ -107,14 +141,14 @@ For a dev build use `MAESTRO_APP_ID=com.notnamefit.app make e2e`.
 
 ## Documentation
 
-| Doc | Role |
-| --- | ---- |
-| [`planing/PRD.md`](planing/PRD.md) | Product requirements |
-| [`planing/TRD.md`](planing/TRD.md) | Technical decisions |
-| [`planing/implementation-plan.md`](planing/implementation-plan.md) | Build sequence |
-| [`planing/back-schema.md`](planing/back-schema.md) | Backend schema & modules |
-| [`planing/app-flow.md`](planing/app-flow.md) | Navigation & flows |
-| [`planing/ui-ux-brief.md`](planing/ui-ux-brief.md) | UI/UX constraints |
+| Doc                                                                | Role                     |
+| ------------------------------------------------------------------ | ------------------------ |
+| [`planing/PRD.md`](planing/PRD.md)                                 | Product requirements     |
+| [`planing/TRD.md`](planing/TRD.md)                                 | Technical decisions      |
+| [`planing/implementation-plan.md`](planing/implementation-plan.md) | Build sequence           |
+| [`planing/back-schema.md`](planing/back-schema.md)                 | Backend schema & modules |
+| [`planing/app-flow.md`](planing/app-flow.md)                       | Navigation & flows       |
+| [`planing/ui-ux-brief.md`](planing/ui-ux-brief.md)                 | UI/UX constraints        |
 
 ## License
 

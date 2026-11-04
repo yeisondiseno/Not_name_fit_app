@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: intermediate-program-review
+expected_outcome: |
+  An English review that quantifies weekly sets per muscle (flagging excessive chest volume and very low hamstrings/back), recommends redistributing volume toward ~10-20 sets for lagging muscles with ≥2x/week frequency, adds hip hinge/hamstring work, advises against failure on every set (0-3 RIR), and suggests lengthened-bias exercise choices.
