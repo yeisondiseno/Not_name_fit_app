@@ -6,7 +6,7 @@ description: >
 
 # Brand Design System (Cursor)
 
-Read and follow **[.claude/skills/brand-design-system/SKILL.md](../../.claude/skills/brand-design-system/SKILL.md)** in full.
+Read and follow **[.claude/skills/brand-design-system/SKILL.md](../../../.claude/skills/brand-design-system/SKILL.md)** in full.
 
 Parent pipeline: **[product-factory](../product-factory/SKILL.md)** (agents 01–04, 13–14, 18–23).
 

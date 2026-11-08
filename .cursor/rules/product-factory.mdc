@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Product Factory — Global Rules
 
-Read the full orchestrator: [.claude/skills/product-factory/SKILL.md](../.claude/skills/product-factory/SKILL.md)
+Read the full orchestrator: [.claude/skills/product-factory/SKILL.md](../../.claude/skills/product-factory/SKILL.md)
 
 ## Language
 
@@ -20,14 +20,14 @@ the next cycle until the pivot-or-persevere call is recorded:
 
 | Trigger | Invoke |
 | ------- | ------ |
-| Before Agent 03 (PRD), 11/12 (frontend), or 13/14 (backend) activation | **Agent 24** — [.claude/agents/24-lean-strategist.md](../.claude/agents/24-lean-strategist.md) or Cursor subagent `lean-strategist` |
-| After release/launch (22/23) or a failed Agent 25 experiment, before next cycle | **Agent 26** — [.claude/agents/26-innovation-accountant.md](../.claude/agents/26-innovation-accountant.md) or Cursor subagent `innovation-accountant` |
+| Before Agent 03 (PRD), 11/12 (frontend), or 13/14 (backend) activation | **Agent 24** — [.claude/agents/24-lean-strategist.md](../../.claude/agents/24-lean-strategist.md) or Cursor subagent `lean-strategist` |
+| After release/launch (22/23) or a failed Agent 25 experiment, before next cycle | **Agent 26** — [.claude/agents/26-innovation-accountant.md](../../.claude/agents/26-innovation-accountant.md) or Cursor subagent `innovation-accountant` |
 
 - **Block build** if no `experiment-card.md` with a pre-registered threshold covers the change.
 - **Block next cycle** if no `pivot-decision.md` with a named pivot type (or explicit persevere) is recorded.
 - Vanity metrics (total users, downloads, page views, followers) are never accepted as decision inputs.
 - **Exempt:** Agents 15, 16, 17 — compliance/security bars are never market-validated.
-- Policy: [.claude/references/product-gates.md](../.claude/references/product-gates.md#learning-on-build) · Doctrine: [.claude/references/lean-principles.md](../.claude/references/lean-principles.md)
+- Policy: [.claude/references/product-gates.md](../../.claude/references/product-gates.md#learning-on-build) · Doctrine: [.claude/references/lean-principles.md](../../.claude/references/lean-principles.md)
 
 ## Mandatory security review (non-negotiable)
 
@@ -35,16 +35,24 @@ Do **not** mark frontend or backend work as complete until security agents have 
 
 | After changes from | Invoke |
 | ------------------ | ------ |
-| Agent 11 (Layout Build) or 12 (React Frontend) | **Agent 16** — [.claude/agents/16-frontend-security.md](../.claude/agents/16-frontend-security.md) or Cursor subagent `frontend-security` |
-| Agent 13 (Database) or 14 (Backend) | **Agent 17** — [.claude/agents/17-backend-security.md](../.claude/agents/17-backend-security.md) or Cursor subagent `backend-security` |
+| Agent 11 (Layout Build) or 12 (React Frontend) | **Agent 16** — [.claude/agents/16-frontend-security.md](../../.claude/agents/16-frontend-security.md) or Cursor subagent `frontend-security` |
+| Agent 13 (Database) or 14 (Backend) | **Agent 17** — [.claude/agents/17-backend-security.md](../../.claude/agents/17-backend-security.md) or Cursor subagent `backend-security` |
 
 - **Block merge/release** on open Critical/High findings.
 - Full-stack changes require **both** 16 and 17.
-- Policy: [.claude/references/product-gates.md](../.claude/references/product-gates.md#security-on-change)
+- Policy: [.claude/references/product-gates.md](../../.claude/references/product-gates.md#security-on-change)
 
 ## Agent source of truth
 
 - Definitions: `.claude/agents/`
+- Cursor subagents: `.cursor/agents/` — one thin pointer per `.claude/agents/` file (same `name`), never a copy of the spec
 - Skills: `.claude/skills/`
 - Gates: `.claude/references/product-gates.md`
 - Lean doctrine: `.claude/references/lean-principles.md`
+
+## Dual runtime (Claude Code + Cursor)
+
+Every agent, skill and rule must work in both tools. Source of truth stays in `.claude/`;
+when one is added or its behaviour changes, add or update its Cursor pointer in the same
+change: `.cursor/agents/<name>.md`, `.cursor/skills/<name>/SKILL.md`,
+`.cursor/rules/<name>.mdc` (for each `.claude/rules/*.md`).
