@@ -94,8 +94,11 @@ Policy detail: [product-gates.md](../../references/product-gates.md#learning-on-
 ### Dual runtime (Claude + Cursor)
 
 - **Source of truth:** `.claude/agents/`, `.claude/skills/`, `.claude/references/`
-- **Cursor:** `.cursor/skills/`, `.cursor/rules/product-factory.mdc`, `.cursor/agents/` for
-  subagents 16/17 (security) and **24/26** (learning gates)
+- **Cursor:** `.cursor/skills/` and `.cursor/rules/` (`product-factory.mdc`, `coach-pairing.mdc`,
+  `code-patterns.mdc`) point to `.claude/`; `.cursor/agents/` has one subagent pointer per
+  `.claude/agents/` file (agents 01–26, the coaching trio and the impeccable helpers)
+- Every new or changed agent, skill or rule under `.claude/` gets its thin Cursor pointer in
+  `.cursor/` in the same change
 
 ## How to use
 

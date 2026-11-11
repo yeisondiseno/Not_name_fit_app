@@ -103,7 +103,7 @@ as a **channel** signal (A-010) to Agent 26, not as a product kill.
 | **Co-gate (A-001)** | % of qualified with ≥ 1 non-"Ninguna" option in P7. **Success ≥ 40%** · **Kill < 20%** |
 | **Secondary** | As in `survey-v1.md` decision table: A-004 (P15), A-005 (P13), A-006 weak (P18), A-010 opt-in per channel, recruitment P22 ≥ 20% / P23 ≥ 10% |
 | **Kill / pivot** | Either kill zone → G1 cannot open; Agent 26 decides between a **customer-need pivot** (e.g. "No ver resultados" or "Saber qué comer" dominates) and a **customer-segment pivot** (problem stronger in a non-qualified segment) |
-| **Result** | _To be filled by Agent 25_ |
+| **Result** | _To be filled by Agent 25 at n ≥ 100._ Interim 2026-11-03 (10 qualified, **not decision-grade**, no call made): [`survey-v1-readout.md`](survey-v1-readout.md) |
 
 ---
 
@@ -274,3 +274,5 @@ cycle 1. A + B + C can reach users in mid-January 2027 if G1 passes on schedule.
 | ---- | ------ |
 | 2026-10-29 | Initial pre-registration: gate ruling on R1, EXP-001…EXP-005, Q2 comparison design, guardrails, rollback map |
 | 2026-10-29 | PO override of the staged ruling; in-person concierge by the founder; waitlist arm dropped (§10.1) |
+| 2026-10-29 | Small-cohort ruling (Agent 24). Analog runs below the EXP-002 minimum, or with participants not recruited from P23, are pre-registered as **EXP-002a** (operational run: cannot open or close G1; no success, kill or ITERATE call on A-006/A-007; does not consume the middle-zone loop or the recruitment extension; §8 guardrails fully binding). EXP-002a data pool into EXP-002 only under five conditions fixed at each participant's day 0 (P23 route, frozen protocol, Cleared, inside one 14+7-day enrollment window, outside 2026-12-15 → 2027-01-10). Staggered day 1s allowed; "starter", "yellow/red participant-day" and "reported outcome" defined; unasked ruleset inputs (sleep quality, mood) fixed at the midpoint 3. No EXP-002 threshold, sample size, duration or match definition changed. Protocol, field contract and data handling: [`concierge/README.md`](concierge/README.md) |
+| 2026-11-03 | EXP-001 recruitment miss at day 14 (10/100 qualified; channel mix unverifiable because v1.0 had no `canal` field). One-time 7-day extension invoked under §1 → fielding closes **2026-11-10**; a second miss goes to Agent 26 as an A-010 channel signal. Instrument v1.1 makes the form match `survey-v1.md` (split merged options, add P23 and `canal`, single-select and skip logic). No threshold, sample size, duration or comparison changed. Interim readout: [`survey-v1-readout.md`](survey-v1-readout.md) |

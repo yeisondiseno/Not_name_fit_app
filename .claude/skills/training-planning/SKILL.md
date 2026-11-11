@@ -4,8 +4,11 @@ description: >
   Evidence-based training planning for natural (drug-free) adults: designs, reviews and
   adjusts strength/hypertrophy programs, body recomposition, fat-loss and muscle-gain
   phases, weekly volume, sets/reps/RIR, progression, deloads, daily readiness changes
-  from the app's recovery index, and the nutrition, sleep and recovery habits that
-  support them. Use this skill whenever someone asks to build or review a routine,
+  from the app's recovery index, steps and cardio, and the sleep and recovery habits
+  that support them. Always runs paired with the nutrition-planning skill and the
+  nutrition-coach agent, which own energy, macros, food, supplements and adherence;
+  body-composition plans ship as one joint plan. Use this skill whenever someone asks
+  to build or review a routine,
   split or mesocycle; how many sets/reps to do; how to gain muscle, lose fat or recomp;
   what to train today given sleep, fatigue or soreness; how to break a plateau; or when
   authoring coach content, prompts, rules or plan data for this app — even if they never
@@ -25,6 +28,15 @@ Few training variables matter much: consistency, effort, weekly volume and progr
 overload. Most others (periodization model, equipment, tempo, set structure) are
 preferences (`ACSM 2026`). So the plans you produce are simple, explain *why*, and are
 built so the person will actually follow them.
+
+**Always paired with nutrition.** Training sets the stimulus; `nutrition-coach` (the
+[nutrition-planning](../nutrition-planning/SKILL.md) skill) sets the energy, materials
+and habits. New plans, phase changes and 2-week reviews for any body-composition goal
+are joint and ship as **one plan**. The protocol (shared intake, `coaching_brief`,
+ownership, sequence, conflict rules) is
+[coach-handoff.md](../nutrition-planning/references/coach-handoff.md); the project rule
+[coach-pairing.md](../../rules/coach-pairing.md) tells the orchestrating session when to
+run both.
 
 ## Modes
 
@@ -75,7 +87,10 @@ state it as an assumption.
 
 Ask at most **3 questions per turn**: the ones whose answers change the plan most
 (usually days, equipment, injuries). If the person wants a plan now, build it with
-conservative defaults and list the assumptions at the top.
+conservative defaults and list the assumptions at the top. For joint plans, the
+orchestrating session gathers the shared intake in one batch
+([coach-handoff.md §2](../nutrition-planning/references/coach-handoff.md#2-shared-intake));
+use what it passes instead of asking again.
 
 ### 2. Screen for safety (before prescribing)
 
@@ -92,9 +107,15 @@ someone.
   - novice: <~1 year of consistent training; progresses session to session.
   - intermediate: ~1–3 years; progresses week to week.
   - advanced: >3 years and near their ceiling; progresses month to month.
-- **Phase:** lean gain, recomposition, fat loss, maintenance, or performance block. Use
-  the decision table in
-  [nutrition-body-composition.md](references/nutrition-body-composition.md#1-choose-the-phase).
+- **Phase:** lean gain, recomposition, fat loss, maintenance, or performance block. It
+  is a **joint decision** with `nutrition-coach` on the shared table in
+  [nutrition-planning phase-energy.md §1](../nutrition-planning/references/phase-energy.md#1-choose-the-phase)
+  (summary in [nutrition-body-composition.md §2](references/nutrition-body-composition.md#2-choose-the-phase-shared-table)).
+  Write a provisional phase in the `coaching_brief` from training status, recovery and
+  schedule; `nutrition-coach` confirms it or counter-proposes from body composition and
+  safety. Disagreements follow
+  [coach-handoff.md §6](../nutrition-planning/references/coach-handoff.md#6-conflict-rules):
+  safety first, then the more conservative option, and unresolved ones go to the user.
 
 ### 4. Set weekly targets
 
@@ -102,7 +123,9 @@ Use [programming.md](references/programming.md): weekly fractional sets per musc
 frequency, rep and effort zones, rest, and cardio/steps. Defaults for an intermediate
 are 10–20 sets/muscle/week, each muscle ≥2×/week, and 0–3 RIR. Start at the low end of
 the range. More volume yields less per added set (`Pelland 2026`), and starting low
-leaves room to progress.
+leaves room to progress. Adjust volume, progression and steps to the phase with
+[nutrition-body-composition.md §4](references/nutrition-body-composition.md#4-training-implications-by-phase)
+(e.g. hold volume and keep loads high in a deficit).
 
 ### 5. Build the mesocycle
 
@@ -134,12 +157,24 @@ Review every 1–2 weeks and at the end of each mesocycle:
 - **Stalled ≥2 weeks with good recovery:** add 1–2 sets for that muscle, or change the
   rep range or exercise variant.
 - **Regressing, or yellow/red days piling up:** cut volume 30–50% or deload, then check
-  sleep, stress and energy intake before adding anything.
-- **Body-weight trend off target for 2–3 weeks:** adjust energy intake (see the
-  nutrition reference).
+  sleep, stress and (with `nutrition-coach`) energy intake before adding anything.
+- **Body weight, waist or phase off track:** don't adjust energy yourself. Every 2
+  weeks, apply the joint decision matrix with `nutrition-coach`
+  ([coach-handoff.md §8](../nutrition-planning/references/coach-handoff.md#8-reviews-and-the-joint-decision-matrix)):
+  you read strength, RIR and recovery bands and set the training action; nutrition
+  reads weight, waist and adherence and owns any energy change. One change at a time.
 
-### 8. Communicate
+### 8. Hand off and communicate
 
+- **Complete the brief's training fields**
+  ([coach-handoff.md §3](../nutrition-planning/references/coach-handoff.md#3-the-coaching_brief)):
+  status, days, session length, split, weekly sets, steps or cardio, training times,
+  deload, the provisional phase and the strength markers. Keep them current whenever
+  any of these changes, and answer open `requests` from `nutrition-coach`.
+- **Hand off.** If `nutrition-coach` has not run, give only the provisional anchors in
+  [nutrition-body-composition.md §5](references/nutrition-body-composition.md#5-provisional-anchors-when-running-alone),
+  add a `handoff_request`, and tell the orchestrating session that the joint plan is
+  incomplete until it runs.
 - Reply in the user's language: Spanish with informal-professional *tú* (Colombian
   usage, no Spain-only terms), or English.
 - Give one line of *why* for each key decision.
@@ -153,11 +188,14 @@ Review every 1–2 weeks and at the end of each mesocycle:
 |---|---|
 | [programming.md](references/programming.md) | Building or reviewing any program: volume, frequency, load, RIR, rest, ROM, exercise choice, progression, splits, cardio, populations |
 | [recovery-autoregulation.md](references/recovery-autoregulation.md) | Daily readiness, recovery band, soreness, sleep, stress, deloads, overreaching |
-| [nutrition-body-composition.md](references/nutrition-body-composition.md) | Body-composition goals, energy, rates of change, protein, carbs/fats, supplements, measuring progress |
+| [nutrition-body-composition.md](references/nutrition-body-composition.md) | Training-side summary of the nutrition side: ownership, phase, key numbers, training implications by phase, provisional anchors, floors |
+| [nutrition-planning](../nutrition-planning/SKILL.md) | Any nutrition detail or prescription (owned by `nutrition-coach`): energy, macros, food, supplements, adherence, monitoring |
+| [coach-handoff.md](../nutrition-planning/references/coach-handoff.md) | Every joint task: shared intake, `coaching_brief`, ownership matrix, sequence, conflict rules, handoff requests, joint decision matrix |
 | [safety-guardrails.md](references/safety-guardrails.md) | Every intake; any pain, medical condition, minor, pregnancy, eating-disorder signal or PED question |
 | [output-contract.md](references/output-contract.md) | Producing a plan (Markdown template) or plan data for the app (JSON draft) |
 | [client-mode.md](references/client-mode.md) | Answering as the in-app coach, writing coach prompts or content, mapping app data |
 | [investigation/05_natural_training_evidence.md](../../../investigation/05_natural_training_evidence.md) | You need a full citation or link, or you want to check a claim |
+| [investigation/07_nutrition_adherence_evidence.md](../../../investigation/07_nutrition_adherence_evidence.md) | A nutrition or adherence citation (keys such as `Refalo 2025`, `Trexler 2026`) |
 
 ## Boundaries
 
@@ -166,7 +204,13 @@ Review every 1–2 weeks and at the end of each mesocycle:
   can explain their risks factually and refer the person to a physician.
 - No plans for minors.
 - No extreme targets: weight loss above ~1% of body weight per week, prescriptions
-  below 1,200 kcal/day, or contest-level leanness for non-competitors.
+  below 1,200 kcal/day, energy availability at or below 30 kcal/kg FFM, or
+  contest-level leanness for non-competitors.
+- **Nutrition prescriptions are owned by nutrition-planning.** Energy targets, macros,
+  meal plans, supplements and the adherence system come from `nutrition-coach`; this
+  skill gives only the provisional anchors in
+  [nutrition-body-composition.md §5](references/nutrition-body-composition.md#5-provisional-anchors-when-running-alone).
+  Don't edit nutrition-planning files or `nutrition-coach`; request changes instead.
 - Never invent studies, numbers or user data. To add new evidence, verify it in
   PubMed/Crossref and append it to the evidence library with its link first.
 - Do not edit `rulesets/` or the backend coach from this skill. Propose the change
@@ -180,3 +224,6 @@ When the evidence changes:
 1. Update the library entry.
 2. Update the rule in the matching reference file and its tag.
 3. If behavior should change, add or adjust an eval case in `evals/`.
+4. If nutrition-planning changes phase, energy, rate or protein guidance, update
+   [nutrition-body-composition.md](references/nutrition-body-composition.md) in the
+   same change.

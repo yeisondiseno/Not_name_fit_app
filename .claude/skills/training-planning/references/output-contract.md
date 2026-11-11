@@ -4,13 +4,27 @@ Three shapes, chosen by mode and purpose.
 
 ## 1. Human plan (studio mode)
 
-Use this template for any full plan. Every plan needs three sections: the
-**assumptions** (so the reader knows what the plan is built on), the **weekly volume
-check** (it catches the most common program error), and the **daily adjustments**
-section (it ties the plan to the recovery index).
+A full plan for any body-composition goal is **one joint plan** with `nutrition-coach`
+([coach-handoff.md §5](../../nutrition-planning/references/coach-handoff.md#5-sequence)):
+
+1. the `coaching_brief` at the top
+   ([coach-handoff.md §3](../../nutrition-planning/references/coach-handoff.md#3-the-coaching_brief)),
+   with the training fields filled by you and the nutrition fields by `nutrition-coach`;
+2. the training section below;
+3. the **Nutrition** section, filled by `nutrition-coach` per
+   [nutrition-planning output-contract §1](../../nutrition-planning/references/output-contract.md#1-nutrition-section-of-the-joint-plan-studio).
+   If it has not run yet, put the provisional anchors from
+   [nutrition-body-composition.md §5](nutrition-body-composition.md#5-provisional-anchors-when-running-alone)
+   there, plus the `handoff_request`, and say the plan is incomplete.
+
+Every training section needs three parts: the **assumptions** (so the reader knows what
+the plan is built on), the **weekly volume check** (it catches the most common program
+error), and the **daily adjustments** section (it ties the plan to the recovery index).
 
 ```markdown
 # <Plan name>: <goal>, <days>×/week, <weeks> weeks
+
+<coaching_brief YAML block>
 
 ## Summary
 - **Who:** <status, relevant context>  **Phase:** <lean gain | recomposition | fat loss | maintenance>
@@ -40,17 +54,24 @@ section (it ties the plan to the recovery index).
 ## Daily adjustments (recovery band)
 - Green: … · Yellow: … · Red: …
 
-## Nutrition and recovery anchors
-<phase target rate, protein g/kg (or food anchors in client mode), sleep, steps>
+## Recovery anchors
+<sleep target, steps/cardio, stress plan; how the phase changes volume and progression>
+
+## Nutrition
+<filled by nutrition-coach (nutrition-planning output-contract §1);
+ provisional anchors + handoff_request if it has not run>
 
 ## Safety notes
-<only if relevant>
+<only if relevant; one combined list for both coaches>
 
 ## Evidence notes
 - <decision>: <Author Year> — <one-line why>
 ```
 
 Keep the evidence notes to the 4–8 decisions that matter. This is not a bibliography.
+Sleep and steps live under **Recovery anchors** (training-owned); alcohol, caffeine and
+food live under **Nutrition**, so the joint plan never states two targets for the same
+thing.
 
 ## 2. Client-mode reply (in-app coach)
 
