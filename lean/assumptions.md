@@ -35,7 +35,59 @@ Ranked on the same scale. Combined position shows where each one falls in the fu
 | A-016 | CA-1 | Users complete a mandatory ≈ 90 s onboarding with a health check without abandoning at a rate that kills acquisition | A | 3 | 4 | 12 | After A-018 | EXP-003 |
 | A-017 | CA-4 | Habit anchors (protein per meal, weekly weight rate) without calorie counting are followed | D | 3 | 4 | 12 | After A-016 | EXP-004 |
 
+### Interim re-rank (2026-11-03, survey v1.0 batch: 10 qualified, not decision-grade)
+
+Source: [`survey-v1-readout.md`](survey-v1-readout.md). Only **uncertainty** moves, and only where the batch gives
+a direction that holds even with wide intervals. Risk scores are unchanged. Nothing here is a
+success, kill or ITERATE call: those wait for n ≥ 100 ([`experiment-card.md`](experiment-card.md) §1).
+The original table above stays as the 2026-10-19 baseline.
+
+| Rank | ID | Risk | Uncertainty (was → now) | Score (was → now) | Interim signal | Direction |
+| ---- | -- | ---- | ----------------------- | ----------------- | -------------- | --------- |
+| 1 | A-002 | 5 | 5 → 5 | 25 → 25 | Recovery in top-3 1/10. Time 6/10 and consistency 5/10 are 5–6× more frequent. Merged P11 option (v1.0 defect) keeps uncertainty at 5 | **Against**: leaning to the kill zone |
+| 2 | A-019 *(candidate)* | 5 | 5 | 25 | New. See below | Untested |
+| 3 | A-007 | 5 | 5 → 5 | 25 → 25 | No survey can test it | — |
+| 4 | A-006 | 5 | 4 → 4 | 20 → 20 | 5/10 never log anything; 2/10 log weekly or more | Weakly against |
+| 5 | A-003 | 4 | 4 → 4 | 16 → 16 | All 10 do something to recover, but satisfaction is not measured; P10 shows cheap self-fixes | Weakly against "not satisfied" |
+| 6 | A-004 | 4 | 5 → 4 | 20 → 16 | 0/6 wearable owners act on a score; 4/6 don't know it exists | For |
+| 7 | A-010 | 4 | 4 → 4 | 16 → 16 | Not measurable (no `canal`). Instagram 7/10, YouTube 6/10, TikTok 1/10 | Mixed: TikTok weaker than assumed |
+| 8 | A-011 | 4 | 4 → 4 | 16 → 16 | 1/16 paid for an app; spend goes to gym and supplements | Weakly against |
+| 9 | A-001 | 5 | 4 → 3 | 20 → 15 | 10/10 had an episode (95% CI 72–100%) | For (convenience sample; P7 lists only problems) |
+| 10 | A-005 | 4 | 4 → 3 | 16 → 12 | 9/10 decide by feel, a fixed plan, or don't think about it | For, but "by feel" may be a method that works for them |
+| 11 | A-013 | 3 | 3 → 3 | 9 → 9 | 6/16 train ≤ 2×/week; consistency is in the top-3 for 6/6 of them | Open |
+| 12 | A-008 | 3 | 3 → 3 | 9 → 9 | No data | — |
+| 13 | A-012 | 3 | 3 → 3 | 9 → 9 | No data | — |
+| 14 | A-009 | 2 | 2 → 1 | 4 → 2 | Android 8/10 | For |
+
+v2 additions (A-014…A-018) are unchanged and stay behind Gate G1.
+
+**Desk corroboration ([`voc-001-play-reviews.md`](voc-001-play-reviews.md), 2026-11-03).** About 7,000
+Spanish Google Play reviews of training apps mention consistency + time ≈ 6.8× more than recovery. That
+passes the pre-registered 2× line and points the same way as the survey for A-002 (against) and A-019
+(for). Readiness scores appear in 0.6% of wearable-app reviews, and only 1 reviewer acts on one (A-004
+for, plus a low-demand warning). Desk data does not change any score: uncertainty only moves on target-segment
+evidence. Two new inputs for the canvas:
+
+- Competitors already offered in Spanish (Gym WP, FitAI) ship per-muscle recovery maps that users praise.
+- Users value recovery as "which muscles can I train today, inside my plan", not as a standalone
+  readiness number.
+
+**A-019 (candidate, problem):** *For the segment, keeping consistency with limited and changing time
+is the #1 training pain, and a daily "what do I do today with the time and energy I have" decision
+reduces skipped sessions.*
+
+- Canvas box: Problem. Risk 5, uncertainty 5, score 25.
+- Test: problem interviews (Agent 25), which must separate "cansancio" from "constancia". No build,
+  and no survey change beyond v1.1.
+- Status: **candidate only.** It enters the cycle focus only if A-002 is confirmed in the kill zone at
+  n ≥ 100, or if ≥ 10 coded interviews support it. Adopting it as the wedge is a customer-need pivot,
+  so Agent 26 decides it, not this file.
+
 ## Cycle 1 focus
+
+> **2026-11-03 update.** Focus unchanged in order, with one addition: problem interviews now probe
+> A-002 against A-019 explicitly. EXP-001 fielding is extended once to 2026-11-10 with instrument v1.1
+> (see [`survey-v1.md`](survey-v1.md) § Fielding log).
 
 1. **A-002 + A-001 (problem):** survey ([`survey-v1.md`](survey-v1.md)) to size and rank the problem, then 30+ problem interviews recruited from it.
 2. **A-007 (behavior change):** WhatsApp concierge pilot with 10–15 early adopters recruited from the survey — only if the problem assumptions hold.

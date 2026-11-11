@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: supplement-stack
+expected_outcome: |
+  Recommends creatine monohydrate 3-5 g/day as the evidence-based option (warning about early water weight), explains that fat burners, BCAAs and glutamine are not useful here, frames protein powder as a convenience to reach a daily protein target (~1.6-2.2 g/kg; current ~1.6), and states that supplements are secondary to training, energy, protein, sleep and adherence.

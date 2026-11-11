@@ -1,0 +1,13 @@
+---
+description: Frontend code patterns (React / TypeScript) — atomic design, barrel imports, arrow functions, fixed import order, file length, component body order, no switch, no useEffect for derived state. Apply on every frontend change.
+globs: front/**/*.ts,front/**/*.tsx,front/**/*.scss
+alwaysApply: false
+---
+
+# Frontend code patterns (Cursor)
+
+Enforce **[.claude/rules/code-patterns.md](../../.claude/rules/code-patterns.md)** in full on every
+frontend change — it is the source of truth shared with Claude Code. Expanded examples and
+rationale: [front-dev-patterns](../../.claude/skills/front-dev-patterns/SKILL.md).
+
+Keep this file in sync with `.claude/rules/code-patterns.md` (change both in the same commit).

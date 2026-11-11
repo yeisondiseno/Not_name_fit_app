@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: weekend-lapse-client
+expected_outcome: |
+  A short in-app coach reply in Spanish that normalizes the weekend lapse without shaming, advises against fasting or extra cardio to compensate, tells the user to resume the normal plan at the next meal, frames progress as a weekly trend, offers one if-then idea for next time, and avoids calorie or macro counting.

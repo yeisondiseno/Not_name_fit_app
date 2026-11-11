@@ -4,6 +4,7 @@
 **Date:** October 29, 2026
 **Scope:** Peer-reviewed evidence for drug-free adults on hypertrophy, strength, body recomposition, training planning, recovery, nutrition and supplements.
 **Used by:** the `training-planning` skill ([.claude/skills/training-planning/SKILL.md](../.claude/skills/training-planning/SKILL.md)) and the `training-coach` agent. Rules in the skill cite this file by key (e.g. `Pelland 2026`).
+**Companion library:** nutrition, diet adherence and progress-monitoring evidence is extended in [07_nutrition_adherence_evidence.md](07_nutrition_adherence_evidence.md) (used by `nutrition-planning` / `nutrition-coach`; its keys marked →05 point back here).
 
 ---
 
@@ -156,6 +157,8 @@
 - **Impellizzeri 2020** — Conceptual and statistical pitfalls of the acute:chronic workload ratio. [doi](https://doi.org/10.1123/ijspp.2019-0864)
 
 ## 8. Nutrition
+
+> Extended in [library 07](07_nutrition_adherence_evidence.md): e.g. protein in a deficit (`Refalo 2025`, which library 07 treats as superseding `Helms 2014b`), lean-gain rates (`Trexler 2026`), adherence and monitoring.
 
 **Protein**
 - **Morton 2018** — Protein's benefit on RT gains plateaus ~1.62 g/kg/day (CI to ~2.2). [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC5867436/)

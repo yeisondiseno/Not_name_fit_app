@@ -339,7 +339,7 @@ graph TD
 
 ## 7. Food (Comida)
 
-Owner: Training Coach. Source: [nutrition-body-composition.md](../.claude/skills/training-planning/references/nutrition-body-composition.md) (client-mode anchors; no calorie or macro counting in the app).
+Owner: Nutrition Coach, paired with Training Coach. Source: [nutrition-planning output-contract §2](../.claude/skills/nutrition-planning/references/output-contract.md#2-client-mode-nutrition-reply) and `rulesets/nutrition/anchors.v1.json` (client-mode anchors; no calorie or macro counting in the app).
 
 ### 7.1 Main view
 

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: recomp-colombian-plan
+expected_outcome: |
+  A Spanish nutrition plan for a novice in recomposition that sets energy at maintenance or a small deficit with protein around 1.6-2.2 g/kg, is built on the person's Colombian eating pattern with protein anchors per meal, respects the wish not to count calories with a lighter tracking tier, includes if-then plans and a no-compensation lapse rule, monitors trend weight + waist + strength, and coordinates with the training plan instead of redesigning it.
