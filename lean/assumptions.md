@@ -83,6 +83,31 @@ reduces skipped sessions.*
   n ≥ 100, or if ≥ 10 coded interviews support it. Adopting it as the wedge is a customer-need pivot,
   so Agent 26 decides it, not this file.
 
+### v3 additions (2026-11-11, from `planing/app-flow.md` v3)
+
+Same scale. All are **solution/product or segment** bets. They are built under the 2026-10-29 override
+(see [`learning-log.md`](learning-log.md), entry 2026-11-11), so they are **not** gated by G1. They are
+learned from **real-client observation**, with no A/B. **Thresholds: to be defined with the first data,
+set by the PO before each run.** None is pre-registered here, and none changes the card.
+
+| ID | Assumption | Slice | Risk | Uncertainty | Score | Combined position | Observed through (events only, no values) | Threshold |
+| -- | ---------- | ----- | ---- | ----------- | ----- | ----------------- | ------------------------------------------ | --------- |
+| A-022 | **DEFERRED / descriptive (PO, 2026-11-11).** The first real clients (US, English, imperial units) are an adequate stand-in for, or a better beachhead than, the canvas segment (adults 25–45 in Colombia, es-CO). **Status: not tested.** The real-client test stays in Colombia, so the segment stays as in the canvas; US data, if any, is descriptive only and does not count toward EXP-003, G1 or G2. iOS not decided. Reopens only if the PO opens a US cohort | All | 4 | 5 | 20 (frozen; not on the cycle's critical path) | Was with A-014 / A-006; now **parked**, out of the active ranking | Region tag on every funnel; US data read separately and never pooled with Colombia | None. Not applicable while deferred |
+| A-021 | Home users who declare an equipment inventory with exact weights complete the plan the inventory yields (inventory finished, plan feasible for the days asked, sessions done) | B | 4 | 4 | 16 | With A-015 / A-011 (16) | Inventory started / completed / abandoned; days offered vs asked; sessions done per plan place | To define with the first data |
+| A-024 | Per-set logging inside a guided session is completed often enough to feed progression, without hurting session completion (this is separate from the 30 s daily loop of A-006) | B | 4 | 4 | 16 | With A-015 (16) | Sets logged ÷ planned sets (counts); session outcome mix `done / adjusted / partial / skipped`; exits mid-session | To define with the first data |
+| A-025 | Users accept a mesocycle-closing proposal built from their own data. Caveat: only users who last 4 weeks ever see it (survivor bias), and it is a system card, not a coach proposal, so it is **not** pooled into EXP-005 / A-018 | B | 3 | 5 | 15 | With A-018 (15) | Closing proposal shown / accepted / not now; users reaching week 4 ÷ users with a plan | To define with the first data |
+| A-020 | Moving questions out of onboarding into a mini-onboarding per block (Training, Food, Sleep) raises activation without leaving users who never open a block unscreened or unplanned | A | 3 | 4 | 12 | With A-016 / A-017 (12) | Funnel A: consent → 4 data saved. Funnel B: Training mini-onboarding start → plan reveal. Share of users who reach Today but never open Training | To define with the first data |
+| A-026 | A daily-routine Home (strength / complementary / walk or rest) plus a manual walk form (minutes or steps) is used daily; hand-entered walks are logged, not ignored | C | 3 | 4 | 12 | With A-016 / A-017 (12) | Routine items shown vs opened vs completed, by kind; walk logged by input mode | To define with the first data |
+| A-023 | **DEFERRED / descriptive (depends on the US cohort).** Defaulting units by device region (imperial in the US, metric elsewhere), always editable, is the right default. In a Colombian test the default is metric, so the imperial branch is not exercised | A | 2 | 3 | 6 | After A-013 (9); parked | Share of users who change the default unit (boolean), by region; descriptive only | None. Not applicable while deferred |
+
+Notes:
+
+- **A-016 is superseded in v3, not edited.** "Onboarding completion" as pre-registered (consent → "Start my plan") cannot be measured the same way, because the plan reveal moved to the Training mini-onboarding. A-020 replaces it as the working assumption; the card's thresholds for A-016 stay in the card, unevaluated for v3.
+- **No new top-ranked assumption.** Nothing in v3 outranks A-002 and A-007 (both 25). The riskiest open question for this cycle is still the problem and the behavior-change assumptions behind EXP-001 and EXP-002.
+- **A-022 resolved as deferred (PO, 2026-11-11).** v3 designs for US clients and imperial units, but the real-client test stays in Colombia (es-CO), so the canvas segment is unchanged and no segment drift is open. The US cohort is descriptive only. A **customer-segment** pivot stays Agent 26's call with evidence; none is raised.
+- **Cohort dependence of the other v3 assumptions.** A-020, A-024, A-025 and A-026 do not depend on the US cohort and are read on Colombian users. **A-021** (equipment inventory) is read on Colombian users too; the US-typical increments in `app-flow.md` §6.7 (5 lb steps, 45 lb bar, plates) are a market assumption and are **deferred**, not tested. With A-022 and A-023 parked, the active v3 list is A-021, A-024, A-025, A-020, A-026 (thresholds still to define with the first data, set by the PO before each run).
+- Vetoed as inputs for all of the above: total users, signups, downloads, total sets or sessions logged without a denominator.
+
 ## Cycle 1 focus
 
 > **2026-11-03 update.** Focus unchanged in order, with one addition: problem interviews now probe

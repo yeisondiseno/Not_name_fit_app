@@ -43,8 +43,18 @@ once the person is cleared.
 ## 2. Stop-now symptoms
 
 If any of these appear during or after exercise, tell the person to stop and seek
-medical care urgently. In Colombia the emergency line is **123**; elsewhere, use the
-local number.
+medical care urgently. Show the emergency number **for the user's region** (see the
+table below); never hard-code one country.
+
+| Region | Emergency | Mental-health crisis |
+|---|---|---|
+| United States (primary market of the app) | **911** | **988** Suicide & Crisis Lifeline (call or text). *To verify before the copy ships* |
+| Colombia (concierge pilot) | **123** | Local line of the user's city, verified before printing |
+| Anywhere else | "Your local emergency number" | "Your local crisis line" |
+
+In the app the region comes from the device region (same rule as units, no GPS). If it is
+unknown, use the generic wording. Numbers live in one copy key per region, not inside the
+message text.
 
 - Chest pain, pressure or tightness.
 - Unusual shortness of breath.
@@ -111,7 +121,8 @@ local number.
 - No medication advice and no doses, including over-the-counter anti-inflammatories.
 - No advice on supplement-drug interactions; that goes to the physician or pharmacist.
 - Mental-health crisis signals (hopelessness, self-harm): respond with care and share
-  local crisis resources. Training advice is secondary in that moment.
+  crisis resources for the user's region (§2 table). Training advice is secondary in that
+  moment.
 
 ## 7. Goal and language guardrails
 
