@@ -30,6 +30,7 @@ from app.db.models import (
     WorkoutType,
 )
 from app.logging_config import get_logger
+from app.modules.logs.body_weight import log_weight_kg
 from app.modules.logs.routine_logs import (
     upsert_complementary_log,
     upsert_rest_log,
@@ -947,7 +948,9 @@ async def pull_changes(
             {
                 "client_id": str(r.client_id),
                 "measured_on": r.measured_on.isoformat(),
-                "weight_kg": float(r.weight_kg),
+                "weight_kg": log_weight_kg(r),
+                "weight_value": float(r.weight_value) if r.weight_value is not None else log_weight_kg(r),
+                "weight_unit": r.weight_unit.value if r.weight_unit else "kg",
                 "updated_at": r.updated_at.isoformat(),
                 "deleted_at": _iso(r.deleted_at),
                 "server_updated_at": r.server_updated_at.isoformat(),

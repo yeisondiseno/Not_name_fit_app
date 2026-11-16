@@ -335,7 +335,8 @@ async def build_export(
             {
                 "client_id": str(b.client_id),
                 "measured_on": b.measured_on.isoformat(),
-                "weight_kg": float(b.weight_kg),
+                "weight_value": float(b.weight_value) if b.weight_value is not None else float(b.weight_kg),
+                "weight_unit": b.weight_unit.value if b.weight_unit else "kg",
                 "deleted_at": _iso(b.deleted_at),
             }
             for b in body_weights

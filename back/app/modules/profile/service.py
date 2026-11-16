@@ -13,11 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import (
     BiologicalSex,
     EquipmentAccess,
+    HeightUnit,
     LocaleCode,
     RecurringActivity,
     TrainingExperience,
     UserGoal,
     UserProfile,
+    WeightUnit,
 )
 from app.modules.onboarding.domain.state import MESOCYCLE_WEEKS
 from app.modules.onboarding.schemas import RecurringActivityInput
@@ -87,7 +89,15 @@ async def build_profile_v2(session: AsyncSession, profile: UserProfile) -> Profi
         days_per_week=days,
         training_weekdays=sorted(profile.training_weekdays) if profile.training_weekdays else None,
         session_minutes=profile.session_minutes,
-        equipment=profile.equipment.value if profile.equipment else None,
+        equipment=(
+            profile.equipment.value
+            if profile.equipment
+            else (
+                "full_gym"
+                if profile.training_place is not None and profile.training_place.value == "gym"
+                else "bodyweight"
+            )
+        ),
         other_activities=sorted({a.kind.value for a in activities}),
         sleep_baseline_hours=sleep,
         weight_tracking_enabled=profile.weight_tracking_enabled,
@@ -108,9 +118,14 @@ def apply_profile_values(profile: UserProfile, values: dict[str, Any]) -> None:
         elif name == "sex":
             profile.biological_sex = SEX_TO_DB[value]
         elif name == "weight_kg":
-            profile.weight_kg = Decimal(str(value)).quantize(Decimal("0.1"))
+            kg = Decimal(str(value)).quantize(Decimal("0.1"))
+            profile.weight_kg = kg
+            profile.weight_value = kg
+            profile.weight_unit = WeightUnit.kg
         elif name == "height_cm":
             profile.height_cm = value
+            profile.height_value = Decimal(str(value))
+            profile.height_unit = HeightUnit.cm
         elif name == "goal":
             profile.goal = UserGoal(value)
         elif name == "training_experience":
