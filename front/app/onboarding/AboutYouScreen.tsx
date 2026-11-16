@@ -32,9 +32,12 @@ import {
   isUnderAge,
   isValidBirthYear,
 } from "@/onboarding/ageGate";
+import { patchOnboarding } from "@/api/onboardingApi";
+import { applyOnboardingState } from "@/onboarding/reconcile";
 import { persistOnboardingWrite, readCachedProfile, useOnboardingState } from "@/onboarding/useOnboardingState";
+import { wipeOnboardingBlock } from "@/onboarding/wipeOnBlock";
 import { progressForScreen, SCREEN_ABOUT_YOU } from "@/onboarding/screens";
-import { trackEvent, flushAgeGateBuffer, markBlocked } from "@/analytics/events";
+import { trackEvent, flushAgeGateBuffer } from "@/analytics/events";
 import { patchProfile } from "@/api/profileApi";
 import { useFeedbackStore } from "@/stores/feedbackStore";
 import { useFlag } from "@/flags/useFlag";
@@ -119,16 +122,13 @@ export const AboutYouScreen = ({ mode = "onboarding" }: AboutYouScreenProps) => 
     }
     setLoading(true);
     if (isUnderAge(birthYear, yearNow)) {
-      markBlocked();
+      await wipeOnboardingBlock();
       await persistOnboardingWrite({
         op: "patch_screen",
-        payload: {
-          screen: SCREEN_ABOUT_YOU,
-          values: { birth_year: birthYear, sex },
-          client_updated_at: isoNow(),
-        },
+        payload: {},
         profilePatch: { birth_year: birthYear, sex },
         accountState: "blocked",
+        skipOutbox: true,
       });
       setLoading(false);
       return;
@@ -179,12 +179,23 @@ export const AboutYouScreen = ({ mode = "onboarding" }: AboutYouScreenProps) => 
       return;
     }
     if (isMinorOnBirthDate(isoDate)) {
-      markBlocked();
+      await wipeOnboardingBlock();
       await persistOnboardingWrite({
         op: "patch_screen",
-        payload: { screen: SCREEN_ABOUT_YOU, values, client_updated_at: isoNow() },
+        payload: {},
         accountState: "blocked",
+        skipOutbox: true,
       });
+      try {
+        const state = await patchOnboarding({
+          screen: SCREEN_ABOUT_YOU,
+          values,
+          client_updated_at: isoNow(),
+        });
+        await applyOnboardingState(state);
+      } catch {
+        /* Offline: local blocked state stands; no durable DOB copy. */
+      }
       setLoading(false);
       return;
     }

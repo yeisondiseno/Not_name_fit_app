@@ -1,0 +1,48 @@
+# v3 minimal onboarding (requires v3_onboarding_minimal=true on server + client flags).
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-start
+    timeout: 30000
+- tapOn:
+    id: welcome-start
+- tapOn:
+    id: identify-identifier
+- inputText: ${TEST_EMAIL}
+- hideKeyboard
+- tapOn:
+    id: identify-continue
+- extendedWaitUntil:
+    visible:
+      id: verify-code
+    timeout: 15000
+- tapOn:
+    id: verify-code
+- inputText: "123456"
+- hideKeyboard
+- tapOn:
+    id: verify-continue
+- extendedWaitUntil:
+    visible:
+      id: consent-accept
+    timeout: 15000
+- tapOn:
+    id: consent-health
+- tapOn:
+    id: consent-age
+- tapOn:
+    id: consent-accept
+- extendedWaitUntil:
+    visible:
+      id: aboutyou-continue
+    timeout: 10000
+- tapOn: "Female"
+- tapOn:
+    id: aboutyou-continue
+- extendedWaitUntil:
+    visible:
+      id: tab-today
+    timeout: 20000

@@ -27,6 +27,7 @@ from app.db.models import (
     RecurringActivity,
     SleepLog,
     TrainingPlan,
+    UnitSystem,
     User,
     UserGoal,
     UserProfile,
@@ -61,6 +62,23 @@ async def block_account(session: AsyncSession, profile: UserProfile, now: dateti
     profile.target_sleep_hours = Decimal("7.0")
     profile.weight_tracking_enabled = False
     profile.display_name = None
+    profile.region_source = None
+    profile.country = None
+    profile.unit_system = UnitSystem.metric
+    profile.weight_value = None
+    profile.weight_unit = None
+    profile.height_value = None
+    profile.height_unit = None
+    profile.training_place = None
+    profile.training_setup_completed_at = None
+    profile.food_setup_completed_at = None
+    profile.sleep_setup_completed_at = None
+    profile.training_setup_step = 0
+    profile.food_setup_step = 0
+    profile.sleep_setup_step = 0
+    profile.usual_bedtime = None
+    profile.usual_wake_time = None
+    profile.sleep_quality_baseline = None
     profile.updated_at = now
     await supersede_active_plans(session, user_id, now)
     await session.execute(delete(Consent).where(Consent.user_id == user_id))

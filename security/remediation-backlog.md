@@ -25,3 +25,14 @@
 - **Critical/High open from Lineicons review:** none → **do not block** on this change
 - **SEC-FE-001:** remediated in tree — re-verify in production EAS env
 - Medium items (011, 013): fix before production preferred; not Critical/High blockers
+
+### Slice 1 v3 client (2026-11-16)
+
+| ID | Severity | OWASP | Owner | Action | Status |
+| -- | -------- | ----- | ----- | ------ | ------ |
+| SEC-FE-V3-001 | **Critical** | A02/A04 | 12 | Strip `birth_date` from outbox SQLite; in-memory-only API transmit | **open** |
+| SEC-FE-V3-002 | **High** | A04/A02 | 12 | Wipe outbox (or block enqueue) on age-gate `blocked` | **open** |
+| SEC-FE-V3-003 | **High** | A02 | 12 | (Merged fix with -001) No DOB in outbox while offline/pending | **open** |
+| SEC-FE-V3-M01 | Medium | A09 | 12 | Emit `consent_accepted` per analytics v3 spec | open |
+
+**Slice 1 v3 gate: BLOCKED** until SEC-FE-V3-001 and SEC-FE-V3-002 closed. Detail: `security/slice-1-v3-audit-report.md`.

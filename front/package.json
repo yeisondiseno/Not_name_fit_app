@@ -17,6 +17,7 @@
     "test:parity": "jest src/recovery/__tests__/parity.test.ts src/nutrition/__tests__/parity.test.ts src/plan/__tests__/applyDiff.test.ts src/plan/__tests__/proposalSafety.test.ts src/units/__tests__/parity.test.ts",
     "e2e": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/02-log-index-happy-path.yaml",
     "e2e:onboarding": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/01-onboarding-to-today.yaml",
+    "e2e:onboarding-v3": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/05-onboarding-v3-minimal.yaml",
     "e2e:onboarding-resume": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/03-onboarding-resume.yaml",
     "e2e:under-18": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/04-under-18-blocked.yaml"
   },

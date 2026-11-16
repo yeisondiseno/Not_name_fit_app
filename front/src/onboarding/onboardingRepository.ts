@@ -47,7 +47,12 @@ export const listOutbox = async (): Promise<OutboxEntry[]> => {
   return rows.map(mapEntry);
 };
 
-export const enqueueOutbox = async (op: OutboxOp, payload: unknown): Promise<OutboxEntry> => {
+export const enqueueOutbox = async (
+  op: OutboxOp,
+  payload: unknown,
+  preparedPayload?: unknown,
+): Promise<OutboxEntry> => {
+  const durable = preparedPayload ?? payload;
   const db = await getDatabase();
   const last = await db.getFirstAsync<{ seq: number }>(
     "SELECT seq FROM onboarding_outbox ORDER BY seq DESC LIMIT 1;",
@@ -57,7 +62,7 @@ export const enqueueOutbox = async (op: OutboxOp, payload: unknown): Promise<Out
     id: randomId(),
     seq,
     op,
-    payloadJson: JSON.stringify(payload),
+    payloadJson: JSON.stringify(durable),
     attempts: 0,
     lastErrorCode: null,
     createdAt: isoNow(),

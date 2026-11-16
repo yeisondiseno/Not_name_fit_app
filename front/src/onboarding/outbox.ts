@@ -14,6 +14,7 @@ import {
   type FlushResult,
 } from "@/onboarding/outboxFlush";
 import { sendHealthScreeningWith } from "@/onboarding/outboxHealth";
+import { clearPendingBirthDate, takePendingBirthDate } from "@/onboarding/pendingBirthDate";
 import { deletePendingScreening, getPendingScreening } from "@/screening/screeningStore";
 
 export type { FlushDeps, FlushResult } from "@/onboarding/outboxFlush";
@@ -37,11 +38,20 @@ export const sendOutboxEntry = async (entry: OutboxEntry): Promise<void> => {
     return;
   }
   if (entry.op === "patch_screen") {
+    const values = { ...((payload.values ?? {}) as Record<string, unknown>) };
+    if (payload.uses_pending_birth_date) {
+      const birth = await takePendingBirthDate();
+      if (!birth) {
+        throw new ApiError("pending_birth_date_missing", 422);
+      }
+      values.birth_date = birth;
+    }
     await patchOnboarding({
       screen: Number(payload.screen),
-      values: (payload.values ?? {}) as Record<string, unknown>,
+      values,
       client_updated_at: String(payload.client_updated_at),
     });
+    await clearPendingBirthDate();
     return;
   }
   if (entry.op === "complete") {
