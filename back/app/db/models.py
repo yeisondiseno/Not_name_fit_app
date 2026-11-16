@@ -119,6 +119,15 @@ class TrainingPlace(str, enum.Enum):
     home = "home"
 
 
+class EquipmentPackage(str, enum.Enum):
+    full_gym = "full_gym"
+
+
+class InventorySource(str, enum.Enum):
+    user = "user"
+    migrated_v2 = "migrated_v2"
+
+
 class LocaleCode(str, enum.Enum):
     es = "es"
     en = "en"
@@ -427,6 +436,43 @@ class UserProfile(Base):
     )
 
 
+class EquipmentInventory(Base):
+    __tablename__ = "equipment_inventories"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    place: Mapped[TrainingPlace] = mapped_column(
+        Enum(TrainingPlace, name="training_place", create_type=False), nullable=False
+    )
+    package: Mapped[EquipmentPackage | None] = mapped_column(
+        Enum(EquipmentPackage, name="equipment_package"), nullable=True
+    )
+    items: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    weights_known: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default=text("1"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
+    server_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+
+    __table_args__ = (
+        CheckConstraint("source IN ('user', 'migrated_v2')", name="ck_equipment_inventories_source"),
+        CheckConstraint("jsonb_typeof(items) = 'object'", name="ck_equipment_inventories_items_object"),
+        CheckConstraint("pg_column_size(items) <= 4096", name="ck_equipment_inventories_items_size"),
+        CheckConstraint(
+            "(package IS NULL) OR (package = 'full_gym' AND place = 'gym')",
+            name="ck_equipment_inventories_package_gym",
+        ),
+        Index("ix_equipment_inventories_server_updated", "server_updated_at"),
+    )
+
+
 class HealthScreening(Base):
     """Special-category data: `answers_ciphertext` is an AES-256-GCM envelope (TRD §8.2).
 
@@ -452,11 +498,18 @@ class HealthScreening(Base):
         DateTime(timezone=True), nullable=True
     )
     superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    answered_in: Mapped[str] = mapped_column(
+        Text, nullable=False, default="onboarding_v2", server_default="onboarding_v2"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
     )
 
     __table_args__ = (
+        CheckConstraint(
+            "answered_in IN ('training', 'food', 'onboarding_v2')",
+            name="ck_health_screenings_answered_in",
+        ),
         CheckConstraint(
             "(clearance_kind IS NULL) = (clearance_confirmed_at IS NULL)",
             name="clearance_pair",

@@ -1,4 +1,4 @@
-"""Block setup state (v3 Slice 1 skeleton — full steps in Slice 2)."""
+"""Block setup state (v3 TRD §7.14)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,14 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_context, db_session
+from app.api.deps import active_context, db_session
 from app.modules.onboarding.service import UserContext, reload_context
+from app.modules.setup.schemas import SetupBlock, SetupPatchRequest, TrainingCompleteRequest
+from app.modules.setup.service import (
+    complete_training_setup,
+    patch_setup_block,
+    shared_goal_set,
+)
 
 router = APIRouter(tags=["setup"])
 
@@ -26,7 +32,7 @@ def _setup_payload(ctx: UserContext) -> dict[str, Any]:
         "sleep": block(profile.sleep_setup_step, profile.sleep_setup_completed_at),
         "shared": {
             "health_check_answered": ctx.screening is not None,
-            "goal_set": profile.training_experience is not None,
+            "goal_set": shared_goal_set(profile),
         },
         "server_time": datetime.now(UTC).isoformat(),
     }
@@ -34,8 +40,37 @@ def _setup_payload(ctx: UserContext) -> dict[str, Any]:
 
 @router.get("/setup")
 async def get_setup(
-    ctx: UserContext = Depends(current_context),
+    ctx: UserContext = Depends(active_context),
     session: AsyncSession = Depends(db_session),
 ) -> dict[str, Any]:
     ctx = await reload_context(session, ctx)
     return _setup_payload(ctx)
+
+
+@router.patch("/setup/{block}")
+async def patch_setup(
+    block: SetupBlock,
+    body: SetupPatchRequest,
+    ctx: UserContext = Depends(active_context),
+    session: AsyncSession = Depends(db_session),
+) -> dict[str, Any]:
+    ctx = await reload_context(session, ctx)
+    training = await patch_setup_block(
+        session,
+        ctx,
+        block,
+        step=body.step,
+        values=body.values,
+        client_updated_at=body.client_updated_at,
+    )
+    return {"training": training}
+
+
+@router.post("/setup/training/complete")
+async def post_training_complete(
+    body: TrainingCompleteRequest,
+    ctx: UserContext = Depends(active_context),
+    session: AsyncSession = Depends(db_session),
+) -> dict[str, Any]:
+    ctx = await reload_context(session, ctx)
+    return await complete_training_setup(session, ctx, body)

@@ -149,9 +149,11 @@ def _setup_block(profile: UserProfile) -> dict[str, Any]:
 
 
 def _shared_flags(ctx: UserContext, profile: UserProfile) -> dict[str, bool]:
+    from app.modules.setup.service import shared_goal_set
+
     return {
         "health_check_answered": ctx.screening is not None,
-        "goal_set": profile.training_experience is not None,
+        "goal_set": shared_goal_set(profile),
     }
 
 

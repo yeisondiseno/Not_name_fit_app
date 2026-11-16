@@ -34,6 +34,7 @@ from app.modules.plan.service import (
     plan_writes_allowed,
     server_effective_screening_status,
 )
+from app.modules.setup.guards import assert_strength_writes_allowed
 from app.modules.recovery.recompute import recompute_dates
 from app.shared.errors import UnprocessableError
 
@@ -517,6 +518,8 @@ def _iso(value: datetime | None) -> str | None:
 
 async def apply_push(session: AsyncSession, user_id: UUID, payload: dict[str, Any]) -> dict[str, Any]:
     touched: set[date] = set()
+    if payload.get("workout_logs") or payload.get("exercise_logs"):
+        await assert_strength_writes_allowed(session, user_id)
     allowed = await plan_writes_allowed(session, user_id)
     effective_status = await server_effective_screening_status(session, user_id)
     for record in payload.get("training_plans", []):

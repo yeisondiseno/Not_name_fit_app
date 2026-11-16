@@ -137,3 +137,13 @@ Consequences:
 | ----- | ----- |
 | Event | Step **115** delivered in tree: `rulesets/schema/equipment_inventory.schema.json`, `plan_templates.v2`, `inventoryFeasibility` twins, five parity fixtures |
 | Next | **116** `0008` migration, **117** setup + inventory API, **118** client Training setup stack |
+
+---
+
+## 2026-11-16 — Slice 2 step 116 (migration 0008)
+
+| Field | Value |
+| ----- | ----- |
+| Event | `0008_v3_training_setup_inventory`: `equipment_inventories`, `health_screenings.answered_in`, v2 equipment backfill; SQLAlchemy models + `block_account` wipes inventory |
+| Tests | `back/tests/migrations/test_0008.py` |
+| Next | **117** setup/inventory API, **118** client stack |

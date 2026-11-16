@@ -32,6 +32,7 @@ async def post_screening(
         questionnaire_version=body.questionnaire_version,
         answers=body.answers,
         answered_at=body.answered_at,
+        answered_in=body.answered_in,
     )
     if not result.created:
         response.status_code = 200

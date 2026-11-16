@@ -16,6 +16,7 @@ from app.db.models import (
     CoachMessage,
     Consent,
     DailyCheckin,
+    EquipmentInventory,
     ExerciseLog,
     HealthScreening,
     NotificationPreferences,
@@ -82,6 +83,7 @@ async def block_account(session: AsyncSession, profile: UserProfile, now: dateti
     profile.updated_at = now
     await supersede_active_plans(session, user_id, now)
     await session.execute(delete(Consent).where(Consent.user_id == user_id))
+    await session.execute(delete(EquipmentInventory).where(EquipmentInventory.user_id == user_id))
     await session.execute(delete(HealthScreening).where(HealthScreening.user_id == user_id))
     await session.execute(delete(RecurringActivity).where(RecurringActivity.user_id == user_id))
 
