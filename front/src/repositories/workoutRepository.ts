@@ -7,7 +7,9 @@ import { getDatabase, isoNow, randomId } from "@/db/database";
 // Types
 import type {
   SessionOutcome,
+  TrainingPlace,
   WorkoutLog,
+  WorkoutSessionType,
   WorkoutSource,
   WorkoutType,
 } from "@/domain/types";
@@ -23,6 +25,11 @@ type WorkoutRow = {
   plan_session_client_id: string | null;
   outcome: SessionOutcome | null;
   band_applied: "green" | "yellow" | "red" | null;
+  session_type: WorkoutSessionType | null;
+  place: TrainingPlace | null;
+  sets_done: number | null;
+  sets_planned: number | null;
+  substitution_count: number;
   source: WorkoutSource;
   updated_at: string;
   deleted_at: string | null;
@@ -38,6 +45,11 @@ const mapRow = (row: WorkoutRow): WorkoutLog => ({
   rpe: row.rpe,
   planSessionClientId: row.plan_session_client_id ?? null,
   outcome: row.outcome ?? null,
+  sessionType: row.session_type ?? null,
+  place: row.place ?? null,
+  setsDone: row.sets_done ?? null,
+  setsPlanned: row.sets_planned ?? null,
+  substitutionCount: row.substitution_count ?? 0,
   bandApplied: row.band_applied ?? null,
   source: row.source ?? "free",
   updatedAt: row.updated_at,
@@ -51,13 +63,19 @@ export type WorkoutWrite = {
   rpe: number;
   planSessionClientId?: string | null;
   outcome?: SessionOutcome | null;
+  sessionType?: WorkoutSessionType | null;
+  place?: TrainingPlace | null;
+  setsDone?: number | null;
+  setsPlanned?: number | null;
+  substitutionCount?: number;
   bandApplied?: "green" | "yellow" | "red" | null;
   source?: WorkoutSource;
   clientId?: string;
 };
 
 const insertColumns = `id, user_id, client_id, date, type, duration_min, rpe,
-    plan_session_client_id, outcome, band_applied, source, updated_at, deleted_at`;
+    plan_session_client_id, outcome, band_applied, source, session_type, place,
+    sets_done, sets_planned, substitution_count, updated_at, deleted_at`;
 
 export const insertWorkoutLog = async (userId: string, write: WorkoutWrite): Promise<WorkoutLog> => {
   const db = await getDatabase();
@@ -66,7 +84,7 @@ export const insertWorkoutLog = async (userId: string, write: WorkoutWrite): Pro
   const clientId = write.clientId ?? Crypto.randomUUID();
   await db.runAsync(
     `INSERT INTO workout_logs (${insertColumns})
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL);`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL);`,
     [
       id,
       userId,
@@ -79,6 +97,11 @@ export const insertWorkoutLog = async (userId: string, write: WorkoutWrite): Pro
       write.outcome ?? null,
       write.bandApplied ?? null,
       write.source ?? "free",
+      write.sessionType ?? null,
+      write.place ?? null,
+      write.setsDone ?? null,
+      write.setsPlanned ?? null,
+      write.substitutionCount ?? 0,
       now,
     ],
   );
@@ -104,6 +127,7 @@ export const upsertWorkoutLogByClientId = async (
     await db.runAsync(
       `UPDATE workout_logs SET date = ?, type = ?, duration_min = ?, rpe = ?,
         plan_session_client_id = ?, outcome = ?, band_applied = ?, source = ?,
+        session_type = ?, place = ?, sets_done = ?, sets_planned = ?, substitution_count = ?,
         updated_at = ?, deleted_at = NULL WHERE id = ?;`,
       [
         write.date,
@@ -114,6 +138,11 @@ export const upsertWorkoutLogByClientId = async (
         write.outcome ?? existing.outcome,
         write.bandApplied ?? existing.band_applied,
         write.source ?? existing.source,
+        write.sessionType ?? existing.session_type,
+        write.place ?? existing.place,
+        write.setsDone ?? existing.sets_done,
+        write.setsPlanned ?? existing.sets_planned,
+        write.substitutionCount ?? existing.substitution_count,
         now,
         existing.id,
       ],

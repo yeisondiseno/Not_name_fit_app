@@ -1,0 +1,19 @@
+appId: com.notnamefit.app
+---
+# Slice 4 — open a planned strength session and log one guided working set (dev flag v3_guided_session).
+- runFlow: 06-training-setup-to-reveal.yaml
+- tapOn:
+    id: today-routine-strength
+    optional: true
+- tapOn:
+    text: ".*[Oo]pen.*session.*"
+    optional: true
+- tapOn:
+    id: guided-primary-cta
+    optional: true
+- tapOn:
+    id: guided-log-working-set
+    optional: true
+- tapOn:
+    id: guided-finish
+    optional: true

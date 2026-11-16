@@ -17,6 +17,9 @@ export type GuidedSessionState = {
   workingSetsDone: number;
   painFlaggedExercises: number;
   pendingRestEndsAt: number | null;
+  /** Total sets logged (approach + probe + working) per exercise id. */
+  setCountByExercise: Record<string, number>;
+  substitutionCount: number;
 };
 
 export type SessionEvent =
@@ -37,6 +40,7 @@ export type SessionEvent =
   | { type: "STOP_SYMPTOM" }
   | { type: "FINISH" }
   | { type: "REST_ACK" }
+  | { type: "ADVANCE_EXERCISE" }
   | { type: "RESTORE"; snapshot: GuidedSessionState };
 
 export const initialSessionState = (): GuidedSessionState => ({
@@ -52,4 +56,6 @@ export const initialSessionState = (): GuidedSessionState => ({
   workingSetsDone: 0,
   painFlaggedExercises: 0,
   pendingRestEndsAt: null,
+  setCountByExercise: {},
+  substitutionCount: 0,
 });

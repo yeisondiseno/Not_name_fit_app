@@ -63,6 +63,8 @@ export type SessionKind =
   | "deload"
   | "complementary";
 
+export type WorkoutSessionType = "normal" | "deload" | "yellow" | "red" | "minimal" | "limited";
+
 export type WorkoutLog = {
   id: string;
   userId: string;
@@ -73,11 +75,20 @@ export type WorkoutLog = {
   rpe: number;
   planSessionClientId: string | null;
   outcome: SessionOutcome | null;
+  sessionType: WorkoutSessionType | null;
+  place: TrainingPlace | null;
+  setsDone: number | null;
+  setsPlanned: number | null;
+  substitutionCount: number;
   bandApplied: "green" | "yellow" | "red" | null;
   source: WorkoutSource;
   updatedAt: string;
   deletedAt: string | null;
 };
+
+export type SetTypeV3 = "approach" | "probe" | "working";
+export type SetStateV3 = "done" | "skipped" | "couldnt";
+export type LoadKindV3 = "weight" | "bodyweight" | "band";
 
 export type LocalTrainingPlan = {
   id: string;
@@ -165,6 +176,19 @@ export type LocalExerciseLog = {
   loadKg: number | null;
   reps: number | null;
   rir: number | null;
+  exerciseOrder: number | null;
+  setType: SetTypeV3 | null;
+  loadKind: LoadKindV3 | null;
+  loadValue: number | null;
+  loadUnit: string | null;
+  bandLevel: string | null;
+  seconds: number | null;
+  setState: SetStateV3 | null;
+  painFlag: boolean;
+  painAreaClientId: string | null;
+  restSeconds: number | null;
+  substitutedForExerciseId: string | null;
+  substitutionReason: string | null;
   updatedAt: string;
   deletedAt: string | null;
 };

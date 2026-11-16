@@ -1,4 +1,4 @@
-import { useFlag } from "@/flags/flags";
+import { useFlag } from "@/flags/useFlag";
 import { GuidedSessionScreen } from "@/app/training/GuidedSessionScreen";
 import { SessionScreen } from "@/app/training/SessionScreen";
 

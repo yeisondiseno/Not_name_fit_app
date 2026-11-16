@@ -897,6 +897,11 @@ async def pull_changes(
                     str(r.plan_session_client_id) if r.plan_session_client_id else None
                 ),
                 "outcome": r.outcome.value if r.outcome else None,
+                "session_type": r.session_type.value if r.session_type else None,
+                "place": r.place.value if r.place else None,
+                "sets_done": r.sets_done,
+                "sets_planned": r.sets_planned,
+                "substitution_count": r.substitution_count,
                 "band_applied": r.band_applied,
                 "source": r.source.value,
                 "updated_at": r.updated_at.isoformat(),
@@ -996,6 +1001,30 @@ async def pull_changes(
                 "load_kg": float(r.load_kg) if r.load_kg is not None else None,
                 "reps": r.reps,
                 "rir": r.rir,
+                **(
+                    {
+                        "payload_version": 2,
+                        "exercise_order": r.exercise_order,
+                        "set_type": r.set_type.value if r.set_type else None,
+                        "state": r.state.value if r.state else None,
+                        "load_kind": r.load_kind.value if r.load_kind else None,
+                        "load_value": float(r.load_value) if r.load_value is not None else None,
+                        "load_unit": r.load_unit.value if r.load_unit else None,
+                        "band_level": r.band_level.value if r.band_level else None,
+                        "seconds": r.seconds,
+                        "pain_flag": r.pain_flag,
+                        "pain_area_client_id": (
+                            str(r.pain_area_client_id) if r.pain_area_client_id else None
+                        ),
+                        "rest_seconds": r.rest_seconds,
+                        "substituted_for_exercise_id": r.substituted_for_exercise_id,
+                        "substitution_reason": (
+                            r.substitution_reason.value if r.substitution_reason else None
+                        ),
+                    }
+                    if r.set_type is not None or r.state is not None
+                    else {}
+                ),
                 "updated_at": r.updated_at.isoformat(),
                 "deleted_at": _iso(r.deleted_at),
                 "server_updated_at": r.server_updated_at.isoformat(),

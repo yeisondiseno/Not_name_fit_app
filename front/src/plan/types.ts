@@ -48,6 +48,7 @@ export type PlanExercise = {
   rir_min: number;
   rir_max: number;
   optional: boolean;
+  substitutes?: string[];
 };
 
 export type PlanSession = {

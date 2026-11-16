@@ -24,6 +24,12 @@ export const sessionReducer = (state: GuidedSessionState, event: SessionEvent): 
       }
       const exerciseId = state.exerciseOrder[state.exerciseIndex] ?? "";
       const next: GuidedSessionState = { ...state };
+      if (exerciseId) {
+        next.setCountByExercise = {
+          ...state.setCountByExercise,
+          [exerciseId]: (state.setCountByExercise[exerciseId] ?? 0) + 1,
+        };
+      }
       if (event.setType === "probe") {
         next.probeDoneByExercise = { ...state.probeDoneByExercise, [exerciseId]: true };
       }
@@ -71,7 +77,11 @@ export const sessionReducer = (state: GuidedSessionState, event: SessionEvent): 
       const order = state.exerciseOrder.map((id) =>
         id === event.fromExerciseId ? event.toExerciseId : id,
       );
-      return { ...state, exerciseOrder: order };
+      return {
+        ...state,
+        exerciseOrder: order,
+        substitutionCount: state.substitutionCount + 1,
+      };
     }
     case "PAIN_SECOND_EXERCISE":
     case "STOP_SYMPTOM":
@@ -80,8 +90,19 @@ export const sessionReducer = (state: GuidedSessionState, event: SessionEvent): 
       return state.status === "active" ? { ...state, status: "finished" } : state;
     case "REST_ACK":
       return { ...state, pendingRestEndsAt: null };
+    case "ADVANCE_EXERCISE": {
+      if (state.status !== "active" || state.exerciseIndex >= state.exerciseOrder.length - 1) {
+        return state;
+      }
+      return { ...state, exerciseIndex: state.exerciseIndex + 1 };
+    }
     case "RESTORE":
-      return { ...event.snapshot };
+      return {
+        ...initialSessionState(),
+        ...event.snapshot,
+        setCountByExercise: event.snapshot.setCountByExercise ?? {},
+        substitutionCount: event.snapshot.substitutionCount ?? 0,
+      };
     default:
       return state;
   }
