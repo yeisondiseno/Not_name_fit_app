@@ -10,5 +10,12 @@
   "qualityMax": "Excellent",
   "hoursError": "Enter hours between 0 and 24",
   "copiedFromYesterday": "Copied from yesterday",
-  "nothingYesterday": "No sleep logged yesterday"
+  "nothingYesterday": "No sleep logged yesterday",
+  "setup.title": "Your sleep routine",
+  "setup.intro": "Usual hours — not last night's log.",
+  "setup.bedtime": "Usual bedtime (HH:MM)",
+  "setup.wake": "Usual wake time (HH:MM)",
+  "setup.quality": "Typical quality (1–5)",
+  "setup.continue": "Save and continue",
+  "setup.hoursError": "Those times imply sleep outside 3–14 hours."
 }

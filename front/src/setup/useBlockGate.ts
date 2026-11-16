@@ -11,6 +11,8 @@ import { readCachedProfile } from "@/onboarding/useOnboardingState";
 import { resolvedTrainingSetupRoute, type SetupGateInput } from "@/setup/gates";
 import { getCurrentScreening } from "@/screening/screeningStore";
 import { useFlag } from "@/flags/useFlag";
+import { FOOD_STEP_DONE } from "@/setup/foodSteps";
+import { SLEEP_STEP_DONE } from "@/setup/sleepSteps";
 import { useSessionStore } from "@/stores/appStores";
 
 // Types
@@ -27,12 +29,22 @@ export const useBlockGate = () => {
   const navigation = useNavigation<TabNav>();
   const v3 = useFlag("v3_onboarding_minimal");
   const v3Training = useFlag("v3_training_setup");
+  const v3Food = useFlag("v3_food_setup");
+  const v3Sleep = useFlag("v3_sleep_setup");
   const session = useSessionStore();
 
   const redirectIfNeeded = useCallback(
     async (block: SetupBlock): Promise<boolean> => {
       if (!v3 || session.onboardingVariant !== "v3" || !session.onboardingComplete) {
         return false;
+      }
+      if (block === "food" && v3Food && (session.foodSetupStep ?? 0) < FOOD_STEP_DONE) {
+        navigation.navigate("Nutrition");
+        return true;
+      }
+      if (block === "sleep" && v3Sleep && (session.sleepSetupStep ?? 0) < SLEEP_STEP_DONE) {
+        navigation.navigate("Sleep");
+        return true;
       }
       if (block !== "training" || !v3Training) {
         return false;

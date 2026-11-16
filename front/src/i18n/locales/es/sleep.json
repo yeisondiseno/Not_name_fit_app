@@ -10,5 +10,12 @@
   "qualityMax": "Excelente",
   "hoursError": "Ingresa horas entre 0 y 24",
   "copiedFromYesterday": "Copiado de ayer",
-  "nothingYesterday": "Ayer no registraste sueño"
+  "nothingYesterday": "Ayer no registraste sueño",
+  "setup.title": "Tu rutina de sueño",
+  "setup.intro": "Horas habituales, no el registro de anoche.",
+  "setup.bedtime": "Hora de acostarte (HH:MM)",
+  "setup.wake": "Hora de levantarte (HH:MM)",
+  "setup.quality": "Calidad habitual (1–5)",
+  "setup.continue": "Guardar y continuar",
+  "setup.hoursError": "Entre esas horas el sueño quedaría fuera de 3–14 h."
 }

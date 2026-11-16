@@ -96,6 +96,24 @@ export const sendOutboxEntry = async (entry: OutboxEntry): Promise<void> => {
     });
     return;
   }
+  if (entry.op === "setup_step_food") {
+    const { patchSetupFood } = await import("@/api/setupApi");
+    await patchSetupFood({
+      step: Number(payload.step),
+      values: (payload.values ?? {}) as Record<string, unknown>,
+      client_updated_at: String(payload.client_updated_at),
+    });
+    return;
+  }
+  if (entry.op === "setup_step_sleep") {
+    const { patchSetupSleep } = await import("@/api/setupApi");
+    await patchSetupSleep({
+      step: Number(payload.step),
+      values: (payload.values ?? {}) as Record<string, unknown>,
+      client_updated_at: String(payload.client_updated_at),
+    });
+    return;
+  }
   if (entry.op === "setup_complete_training") {
     await completeTrainingSetup({
       training_weekdays: Array.isArray(payload.training_weekdays)

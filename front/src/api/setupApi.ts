@@ -29,6 +29,16 @@ export const patchSetupTraining = async (body: {
     body: JSON.stringify(body),
   });
 
+export const patchSetupSleep = async (body: {
+  step: number;
+  values: Record<string, unknown>;
+  client_updated_at: string;
+}): Promise<{ sleep: SetupBlockState }> =>
+  apiRequest("/setup/sleep", {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+
 export const patchSetupFood = async (body: {
   step: number;
   values: Record<string, unknown>;

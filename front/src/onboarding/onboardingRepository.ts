@@ -10,6 +10,8 @@ export type OutboxOp =
   | "proposal_request"
   | "proposal_decision"
   | "setup_step"
+  | "setup_step_food"
+  | "setup_step_sleep"
   | "setup_complete_training"
   | "inventory_put"
   | "recurring_put";

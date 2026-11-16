@@ -22,5 +22,7 @@ export const applySetupState = async (state: SetupState): Promise<void> => {
     trainingSetupCompletedAt: updated.trainingSetupCompletedAt,
     foodSetupStep: updated.foodSetupStep,
     foodSetupCompletedAt: updated.foodSetupCompletedAt,
+    sleepSetupStep: updated.sleepSetupStep,
+    sleepSetupCompletedAt: updated.sleepSetupCompletedAt,
   });
 };

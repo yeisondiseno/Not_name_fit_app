@@ -168,6 +168,9 @@ async def build_export(
     session: AsyncSession, user: User, profile_v2: dict[str, Any]
 ) -> dict[str, Any]:
     uid = user.id
+    from app.modules.food_setup.service import load_food_envelope
+
+    food_envelope = await load_food_envelope(session, uid)
 
     async def rows(model: Any) -> list[Any]:
         return list((await session.scalars(select(model).where(model.user_id == uid))).all())
@@ -369,6 +372,7 @@ async def build_export(
             {"role": m.role.value, "content": m.content, "created_at": _iso(m.created_at)}
             for m in coach
         ],
+        "food_setup": food_envelope,
         "notification_preferences": (
             {
                 "checkin_reminder_enabled": prefs.checkin_reminder_enabled,

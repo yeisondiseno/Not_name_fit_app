@@ -3,7 +3,7 @@
  * Structured for future WatermelonDB migration — table/column names mirror back-schema.md.
  */
 export const DB_NAME = "not_name_fit.db";
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 export const MIGRATION_V1_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -384,6 +384,12 @@ export const MIGRATION_V11_STATEMENTS = [
   `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_mesocycle_closing', 'schema');`,
 ] as const;
 
+/** v3 Slice 6 — Food/Sleep setup flags marker. */
+export const MIGRATION_V12_STATEMENTS = [
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_food_setup', 'schema');`,
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_sleep_setup', 'schema');`,
+] as const;
+
 export const MIGRATIONS: Record<number, readonly string[]> = {
   1: MIGRATION_V1_STATEMENTS,
   2: MIGRATION_V2_STATEMENTS,
@@ -396,6 +402,7 @@ export const MIGRATIONS: Record<number, readonly string[]> = {
   9: MIGRATION_V9_STATEMENTS,
   10: MIGRATION_V10_STATEMENTS,
   11: MIGRATION_V11_STATEMENTS,
+  12: MIGRATION_V12_STATEMENTS,
 };
 
 // Must exist before any migration-version check runs, so it is created

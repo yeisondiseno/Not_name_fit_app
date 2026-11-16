@@ -56,6 +56,8 @@ const healthScreeningPayload = z
 
 const schemas: Partial<Record<OutboxOp, z.ZodType>> = {
   setup_step: setupStepPayload,
+  setup_step_food: setupStepPayload,
+  setup_step_sleep: setupStepPayload,
   setup_complete_training: setupCompletePayload,
   inventory_put: inventoryPutPayload,
   recurring_put: recurringPutPayload,

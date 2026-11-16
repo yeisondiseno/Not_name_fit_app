@@ -7,30 +7,28 @@
 
 | Step | Status | Evidence |
 | ---- | ------ | -------- |
-| 146 Rulesets | Done | `food_branches.v1.json`, `anchors.v2.json`, assets copy |
-| 147 Migration 0012 | Done | `0012_v3_food_setup.py`, `FoodSetup` model |
-| 148 Backend | Partial | `/food-setup/status`, `PATCH /setup/food`, F4 envelope + locks, anchors v2 gate (T17), walk levels wired |
-| 149 Client | Partial | `FoodSetupSafetyScreen`, SecureStore `food.flags`, dev flags, Nutrition gate, `readFoodFlags` |
+| 146 Rulesets | Done | `food_branches.v1.json`, `anchors.v2.json` |
+| 147 Migration 0012 | Done | `food_setups` table + model |
+| 148 Backend | Mostly | `/food-setup/status`, `PATCH /setup/food` F1–F6, `PATCH /setup/sleep` baseline, export `food_setup`, walk + anchors gate |
+| 149 Client | Mostly | `FoodSetupStack` F1–F6, `SleepSetupBaselineScreen`, SecureStore flags, outbox `setup_step_*`, SQLite 12 meta, block gates |
 | 150 Analytics | Not started | — |
-| 151 Tests | Partial | `test_food_branches.py`, Jest `foodBranches.test.ts` |
+| 151 Tests | Partial | `test_food_branches`, `test_sleep_schedule`, Jest `foodBranches` |
 | 152 Reviews | Not started | — |
 
 ## Exit gate checklist
 
-- [x] F4 trigger codes only in server envelope; device SecureStore for derived flags
-- [x] No anchors in UI without `food_setup_completed_at` (FoodScreen gate; server `compute_anchors` incomplete mode)
-- [x] ED / low-EA branches affect walk level inputs (client + server parity on flags)
-- [x] Coach grounding: Food status only (`ok` / `restricted` / `pending`), no F3/F4 content
-- [ ] Full F1–F6 stack, Sleep baseline, SQLite v12, Maestro flow, Agents 15/16/17
+- [x] F4 trigger codes in encrypted envelope; device `food.flags`
+- [x] Anchors hidden until `food_setup_completed_at` (T17)
+- [x] ED/low-EA → walk level evaluators (server + client flags)
+- [x] Coach: Food status only
+- [ ] Maestro flow, Agents 15/16/17, analytics coarse events, F3 condition multi-select UI, P1 row
 
 ## Known gaps (Slice 7)
 
-- Sleep `PATCH /setup/sleep` and baseline screen
-- Outbox ops for food setup steps; full offline derive
-- Account export `food_setups` decrypt block
-- `anchor_modes` parity fixtures for `anchors.v2`
-- Retire `slice_d_food_anchors` path after flag-on soak
+- `food.pending.*` SecureStore for in-progress F3/F4 before sync
+- `computeAnchors` TS twin for `anchors.v2` branch modes
+- Sleep redo / profile edit of usual times
 
 ## Flags
 
-`v3_food_setup`, `v3_sleep_setup` — dev overrides in `front/src/flags/flags.ts` and backend `get_flags()` development defaults.
+`v3_food_setup`, `v3_sleep_setup` — dev overrides on front and back `get_flags()`.

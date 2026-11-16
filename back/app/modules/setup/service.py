@@ -226,6 +226,13 @@ async def patch_setup_block(
         return await patch_food_setup(
             session, ctx, step=step, values=values, client_updated_at=client_updated_at
         )
+    if block == "sleep":
+        if not get_flags()["v3_sleep_setup"]:
+            raise ConflictError("Feature not enabled", code="feature_disabled")
+        ctx = await reload_context(session, ctx)
+        return await patch_sleep_setup(
+            session, ctx, step=step, values=values, client_updated_at=client_updated_at
+        )
     raise UnprocessableError("Block not available yet", fields=["block"])
 
 
@@ -254,6 +261,7 @@ async def patch_food_setup(
     from app.modules.onboarding.domain.state import effective_screening_status
     from app.modules.setup.domain.food_steps import (
         FOOD_STEP_DONE,
+        FOOD_STEP_HEALTH,
         FOOD_STEP_F1,
         FOOD_STEP_F2,
         FOOD_STEP_F3,
@@ -269,7 +277,11 @@ async def patch_food_setup(
         raise ConflictError("Complete the earlier steps first", code="step_out_of_order")
     now = datetime.now(UTC)
 
-    if step == FOOD_STEP_GOAL:
+    if step == FOOD_STEP_HEALTH:
+        if ctx.screening is None:
+            raise ConflictError("Health check is required first", code="screening_required")
+        profile.food_setup_step = max(profile.food_setup_step, FOOD_STEP_GOAL)
+    elif step == FOOD_STEP_GOAL:
         _reject_unknown_keys(values, frozenset({"goal"}))
         goal = values.get("goal")
         if goal not in GOAL_OPTIONS:
@@ -365,6 +377,75 @@ async def patch_food_setup(
     profile.updated_at = now
     await session.commit()
     return _food_block(profile)
+
+
+def _sleep_block(profile: UserProfile) -> dict[str, Any]:
+    return {
+        "step": profile.sleep_setup_step,
+        "completed_at": (
+            profile.sleep_setup_completed_at.isoformat()
+            if profile.sleep_setup_completed_at
+            else None
+        ),
+    }
+
+
+async def patch_sleep_setup(
+    session: AsyncSession,
+    ctx: UserContext,
+    *,
+    step: int,
+    values: dict[str, Any],
+    client_updated_at: datetime,
+) -> dict[str, Any]:
+    from decimal import Decimal
+
+    from app.modules.setup.domain.sleep_schedule import target_sleep_hours_from_schedule
+    from app.modules.setup.domain.sleep_steps import SLEEP_STEP_BASELINE, SLEEP_STEP_DONE
+
+    profile = ctx.profile
+    _ensure_onboarding_complete(profile)
+    if step > profile.sleep_setup_step:
+        raise ConflictError("Complete the earlier steps first", code="step_out_of_order")
+    if step != SLEEP_STEP_BASELINE:
+        raise UnprocessableError("Unsupported sleep step", fields=["step"])
+    if profile.sleep_setup_completed_at is not None:
+        return _sleep_block(profile)
+
+    _reject_unknown_keys(
+        values,
+        frozenset({"usual_bedtime", "usual_wake_time", "sleep_quality_baseline"}),
+    )
+    quality = values.get("sleep_quality_baseline")
+    if quality not in (1, 2, 3, 4, 5):
+        raise UnprocessableError("Invalid sleep_quality_baseline", fields=["sleep_quality_baseline"])
+    try:
+        target = target_sleep_hours_from_schedule(
+            str(values["usual_bedtime"]),
+            str(values["usual_wake_time"]),
+        )
+    except ValueError as exc:
+        code = str(exc)
+        if code == "hours_out_of_range":
+            raise UnprocessableError("Sleep hours out of range", fields=["usual_wake_time"]) from exc
+        raise UnprocessableError("Invalid time", fields=["usual_bedtime", "usual_wake_time"]) from exc
+
+    from datetime import time as time_type
+
+    def _t(raw: str) -> time_type:
+        h, m = raw.split(":")
+        return time_type(int(h), int(m))
+
+    now = datetime.now(UTC)
+    profile.usual_bedtime = _t(str(values["usual_bedtime"]))
+    profile.usual_wake_time = _t(str(values["usual_wake_time"]))
+    profile.sleep_quality_baseline = int(quality)
+    profile.target_sleep_hours = Decimal(str(target))
+    profile.sleep_setup_completed_at = now
+    profile.sleep_setup_step = SLEEP_STEP_DONE
+    profile.updated_at = now
+    await session.commit()
+    return _sleep_block(profile)
 
 
 def _plan_inputs_v3(

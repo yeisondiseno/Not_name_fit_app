@@ -34,6 +34,10 @@ export const useBootstrapSession = (): { ready: boolean } => {
           analyticsId: user.analyticsId,
           trainingSetupStep: user.trainingSetupStep,
           trainingSetupCompletedAt: user.trainingSetupCompletedAt,
+          foodSetupStep: user.foodSetupStep,
+          foodSetupCompletedAt: user.foodSetupCompletedAt,
+          sleepSetupStep: user.sleepSetupStep,
+          sleepSetupCompletedAt: user.sleepSetupCompletedAt,
         });
       }
       setReady(true);

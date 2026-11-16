@@ -47,6 +47,16 @@ export type TrainingStackParamList = {
   TrainingSetup: NavigatorScreenParams<TrainingSetupStackParamList> | undefined;
 };
 
+export type FoodSetupStackParamList = {
+  FoodSetupGoal: undefined;
+  FoodSetupF1: undefined;
+  FoodSetupF2: undefined;
+  FoodSetupF3: undefined;
+  FoodSetupF4: undefined;
+  FoodSetupF5: undefined;
+  FoodSetupF6: undefined;
+};
+
 export type MainTabParamList = {
   Today: NavigatorScreenParams<TodayStackParamList> | undefined;
   Sleep: { openLog?: boolean; openCheckInAfterSleep?: boolean } | undefined;

@@ -39,7 +39,12 @@ const parseHours = (raw: string): number | null => {
   return Number.isFinite(value) && value >= 0 && value <= MAX_HOURS ? value : null;
 };
 
-export const SleepScreen = () => {
+import { SleepSetupBaselineScreen } from "@/app/sleep/SleepSetupBaselineScreen";
+import { SLEEP_STEP_DONE } from "@/setup/sleepSteps";
+import { useFlag } from "@/flags/useFlag";
+import { useSessionStore } from "@/stores/appStores";
+
+const SleepScreenMain = () => {
   const { t } = useTranslation(["sleep", "common"]);
   const navigation = useNavigation<NavigationProp<MainTabParamList>>();
   const route = useRoute<RouteProp<MainTabParamList, "Sleep">>();
@@ -177,4 +182,17 @@ export const SleepScreen = () => {
       </Sheet>
     </>
   );
+};
+
+export const SleepScreen = () => {
+  const v3Sleep = useFlag("v3_sleep_setup");
+  const session = useSessionStore();
+  const needsSetup =
+    v3Sleep &&
+    session.onboardingVariant === "v3" &&
+    (session.sleepSetupStep ?? 0) < SLEEP_STEP_DONE;
+  if (needsSetup) {
+    return <SleepSetupBaselineScreen />;
+  }
+  return <SleepScreenMain />;
 };

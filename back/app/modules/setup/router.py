@@ -67,6 +67,8 @@ async def patch_setup(
         return {"training": result}
     if block == "food":
         return {"food": result}
+    if block == "sleep":
+        return {"sleep": result}
     return {block: result}
 
 
