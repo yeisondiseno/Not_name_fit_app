@@ -14,6 +14,7 @@ export const SCREEN_REVEAL = 7;
 export const SCREENS_BY_VARIANT: Record<OnboardingVariant, readonly number[]> = {
   full: [0, 1, 2, 3, 4, 5, 6, 7],
   short: [0, 1, 2, 4, 5, 7],
+  v3: [0, 1],
 };
 
 export const PATCHABLE_SCREENS = new Set([1, 3, 4, 5, 6]);
@@ -34,8 +35,13 @@ export type OnboardingRouteName = (typeof SCREEN_ROUTE)[keyof typeof SCREEN_ROUT
 export const screensFor = (variant: OnboardingVariant): readonly number[] =>
   SCREENS_BY_VARIANT[variant] ?? SCREENS_BY_VARIANT.full;
 
-export const variantForFlag = (onboardingBodySleep: boolean): OnboardingVariant =>
-  onboardingBodySleep ? "full" : "short";
+export const variantForFlag = (
+  onboardingBodySleep: boolean,
+  v3Minimal = false,
+): OnboardingVariant => {
+  if (v3Minimal) return "v3";
+  return onboardingBodySleep ? "full" : "short";
+};
 
 export const nextEnabledScreenAfter = (screen: number, screens: readonly number[]): number => {
   const next = screens.find((candidate) => candidate > screen);

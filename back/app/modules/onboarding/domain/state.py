@@ -8,9 +8,13 @@ from typing import Literal
 from app.modules.onboarding.domain.limits import MIN_AGE_YEARS
 
 AccountState = Literal["onboarding", "blocked", "active", "active_limited"]
-Variant = Literal["full", "short"]
+Variant = Literal["full", "short", "v3"]
 
 FLOW_VERSION = "v2"
+FLOW_VERSION_V3 = "v3"
+V3_COMPLETE_STEP = 2
+
+SCREENS_V3: tuple[int, ...] = (0, 1)
 
 SCREEN_CONSENT = 0
 SCREEN_ABOUT_YOU = 1
@@ -24,6 +28,7 @@ SCREEN_REVEAL = 7
 SCREENS_BY_VARIANT: dict[str, tuple[int, ...]] = {
     "full": (0, 1, 2, 3, 4, 5, 6, 7),
     "short": (0, 1, 2, 4, 5, 7),
+    "v3": SCREENS_V3,
 }
 
 # Screens written with PATCH /onboarding; 0, 2 and 7 have dedicated endpoints.
@@ -33,8 +38,18 @@ PATCHABLE_SCREENS: frozenset[int] = frozenset({1, 3, 4, 5, 6})
 MESOCYCLE_WEEKS: dict[str, int] = {"novice": 4, "intermediate": 6, "advanced": 8}
 
 
-def variant_for_flag(onboarding_body_sleep: bool) -> Variant:
+def variant_for_flag(onboarding_body_sleep: bool, *, v3_minimal: bool = False) -> Variant:
+    if v3_minimal:
+        return "v3"
     return "full" if onboarding_body_sleep else "short"
+
+
+def is_v3_flow(variant: str) -> bool:
+    return variant == "v3"
+
+
+def flow_version_for_variant(variant: str) -> str:
+    return FLOW_VERSION_V3 if is_v3_flow(variant) else FLOW_VERSION
 
 
 def screens_for(variant: str) -> tuple[int, ...]:

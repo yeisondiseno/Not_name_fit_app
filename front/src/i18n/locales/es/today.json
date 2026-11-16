@@ -1,5 +1,9 @@
 {
   "title": "Hoy",
+  "setup.setUp": "Configurar",
+  "setup.training.title": "Entrenamiento",
+  "setup.food.title": "Alimentación",
+  "setup.sleep.title": "Sueño",
   "indexTitle": "Índice de recuperación",
   "checkinCta": "Check-in diario",
   "checkinDone": "Completado hoy",

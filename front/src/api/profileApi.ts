@@ -11,11 +11,16 @@ import type {
   UserGoal,
 } from "@/domain/types";
 
+export type Quantity = { value: number; unit: string };
+
 export type ProfileV2 = {
   birth_year: number | null;
   sex: Sex | null;
   weight_kg: number | null;
   height_cm: number | null;
+  unit_system?: "imperial" | "metric" | null;
+  weight?: Quantity | null;
+  height?: Quantity | null;
   goal: UserGoal | null;
   training_experience: TrainingExperience | null;
   days_per_week: number | null;

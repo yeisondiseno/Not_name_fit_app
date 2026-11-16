@@ -1,5 +1,9 @@
 {
   "title": "Today",
+  "setup.setUp": "Set up",
+  "setup.training.title": "Training",
+  "setup.food.title": "Food",
+  "setup.sleep.title": "Sleep",
   "indexTitle": "Recovery index",
   "checkinCta": "Daily check-in",
   "checkinDone": "Done today",

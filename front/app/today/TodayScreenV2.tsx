@@ -18,6 +18,7 @@ import { AppIcons } from "@/ui/icons";
 import { NextActionCard } from "@/today/NextActionCard";
 import { TodayAccumulatedSection } from "@/today/TodayAccumulatedSection";
 import { TodaySessionCard } from "@/today/TodaySessionCard";
+import { TodaySetupSection } from "@/today/TodaySetupSection";
 
 // Hooks
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
@@ -150,6 +151,8 @@ export const TodayScreenV2 = () => {
       />
 
       <RecoveryIndexCard score={score} loading={loading} />
+
+      <TodaySetupSection />
 
       <TodaySessionCard
         session={todaySession}

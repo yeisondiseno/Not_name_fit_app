@@ -99,6 +99,26 @@ class BiologicalSex(str, enum.Enum):
     unspecified = "unspecified"
 
 
+class UnitSystem(str, enum.Enum):
+    imperial = "imperial"
+    metric = "metric"
+
+
+class WeightUnit(str, enum.Enum):
+    kg = "kg"
+    lb = "lb"
+
+
+class HeightUnit(str, enum.Enum):
+    cm = "cm"
+    in_ = "in"
+
+
+class TrainingPlace(str, enum.Enum):
+    gym = "gym"
+    home = "home"
+
+
 class LocaleCode(str, enum.Enum):
     es = "es"
     en = "en"
@@ -271,7 +291,46 @@ class UserProfile(Base):
     )
     training_days_per_week: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=3)
     target_sleep_hours: Mapped[Decimal] = mapped_column(Numeric(3, 1), nullable=False, default=Decimal("7.0"))
-    country: Mapped[str] = mapped_column(Text, nullable=False, default="CO")
+    country: Mapped[str | None] = mapped_column(Text, nullable=True)
+    region_source: Mapped[str | None] = mapped_column(Text, nullable=True)
+    unit_system: Mapped[UnitSystem] = mapped_column(
+        Enum(UnitSystem, name="unit_system"),
+        nullable=False,
+        default=UnitSystem.metric,
+        server_default=UnitSystem.metric.value,
+    )
+    weight_value: Mapped[Decimal | None] = mapped_column(Numeric(6, 1), nullable=True)
+    weight_unit: Mapped[WeightUnit | None] = mapped_column(
+        Enum(WeightUnit, name="weight_unit"), nullable=True
+    )
+    height_value: Mapped[Decimal | None] = mapped_column(Numeric(5, 1), nullable=True)
+    height_unit: Mapped[HeightUnit | None] = mapped_column(
+        Enum(HeightUnit, name="height_unit"), nullable=True
+    )
+    training_place: Mapped[TrainingPlace | None] = mapped_column(
+        Enum(TrainingPlace, name="training_place"), nullable=True
+    )
+    training_setup_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    food_setup_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    sleep_setup_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    training_setup_step: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default=text("0")
+    )
+    food_setup_step: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default=text("0")
+    )
+    sleep_setup_step: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default=text("0")
+    )
+    usual_bedtime: Mapped[time | None] = mapped_column(Time, nullable=True)
+    usual_wake_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+    sleep_quality_baseline: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     locale: Mapped[LocaleCode] = mapped_column(
         Enum(LocaleCode, name="locale_code"), nullable=False, default=LocaleCode.es
     )
@@ -315,7 +374,31 @@ class UserProfile(Base):
 
     __table_args__ = (
         CheckConstraint("onboarding_step BETWEEN 0 AND 8", name="onboarding_step"),
-        CheckConstraint("onboarding_variant IN ('full', 'short')", name="onboarding_variant"),
+        CheckConstraint(
+            "onboarding_variant IN ('full', 'short', 'v3')", name="onboarding_variant"
+        ),
+        CheckConstraint(
+            "region_source IS NULL OR region_source IN ('device', 'legacy_default')",
+            name="region_source",
+        ),
+        CheckConstraint(
+            "(weight_value IS NULL) = (weight_unit IS NULL)",
+            name="weight_pair",
+        ),
+        CheckConstraint(
+            "(height_value IS NULL) = (height_unit IS NULL)",
+            name="height_pair",
+        ),
+        CheckConstraint(
+            "training_setup_step BETWEEN 0 AND 12"
+            " AND food_setup_step BETWEEN 0 AND 12"
+            " AND sleep_setup_step BETWEEN 0 AND 12",
+            name="setup_steps",
+        ),
+        CheckConstraint(
+            "sleep_quality_baseline IS NULL OR sleep_quality_baseline BETWEEN 1 AND 5",
+            name="sleep_quality_baseline",
+        ),
         CheckConstraint("weight_kg IS NULL OR weight_kg BETWEEN 30 AND 250", name="weight_kg"),
         CheckConstraint("height_cm IS NULL OR height_cm BETWEEN 120 AND 230", name="height_cm"),
         CheckConstraint(

@@ -13,17 +13,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.db.models import (
+    BiologicalSex,
     Consent,
     ConsentType,
     HealthScreening,
     LocaleCode,
     RecurringActivity,
+    UnitSystem,
     User,
     UserProfile,
     UserStatus,
 )
 from app.modules.account.service import block_account
 from app.modules.config.flags import get_flags
+from app.modules.onboarding.domain.age_gate_v3 import birth_year_from_date, is_minor_on_server_utc
+from app.modules.onboarding.domain.regions import normalize_device_region
 from app.modules.onboarding.domain.state import (
     FLOW_VERSION,
     PATCHABLE_SCREENS,
@@ -35,22 +39,29 @@ from app.modules.onboarding.domain.state import (
     SCREEN_REVEAL,
     SCREEN_SLEEP,
     SCREEN_WEEK,
+    V3_COMPLETE_STEP,
     AccountState,
     advance_step,
     derive_account_state,
     effective_screening_status,
+    flow_version_for_variant,
     is_under_age,
+    is_v3_flow,
     screens_for,
     variant_for_flag,
 )
+from app.modules.onboarding.domain.v3_profile import apply_about_you_v3
 from app.modules.onboarding.schemas import (
     SCREEN_VALUE_MODELS,
+    SCREEN_VALUE_MODELS_V3,
+    AboutYouV3Values,
     ConsentRequest,
     OnboardingCompleteRequest,
     OnboardingPatchRequest,
     WeekValues,
     parse_model,
 )
+from app.modules.units.domain.units import Quantity
 from app.modules.plan.service import create_initial_plan
 from app.modules.profile.service import (
     active_activities,
@@ -116,8 +127,32 @@ async def reload_context(session: AsyncSession, ctx: UserContext) -> UserContext
 def _variant(ctx: UserContext) -> str:
     profile = ctx.profile
     if profile.age_confirmed_at is None and profile.onboarding_completed_at is None:
-        return variant_for_flag(get_flags()["onboarding_body_sleep"])
+        return variant_for_flag(
+            get_flags()["onboarding_body_sleep"],
+            v3_minimal=get_flags()["v3_onboarding_minimal"],
+        )
     return profile.onboarding_variant
+
+
+def _setup_block(profile: UserProfile) -> dict[str, Any]:
+    def block(step: int, completed: datetime | None) -> dict[str, Any]:
+        return {
+            "step": step,
+            "completed_at": completed.isoformat() if completed else None,
+        }
+
+    return {
+        "training": block(profile.training_setup_step, profile.training_setup_completed_at),
+        "food": block(profile.food_setup_step, profile.food_setup_completed_at),
+        "sleep": block(profile.sleep_setup_step, profile.sleep_setup_completed_at),
+    }
+
+
+def _shared_flags(ctx: UserContext, profile: UserProfile) -> dict[str, bool]:
+    return {
+        "health_check_answered": ctx.screening is not None,
+        "goal_set": profile.training_experience is not None,
+    }
 
 
 async def _latest_consent(session: AsyncSession, user_id: UUID) -> Consent | None:
@@ -139,11 +174,11 @@ async def onboarding_state(session: AsyncSession, ctx: UserContext) -> dict[str,
     variant = _variant(ctx)
     consent = await _latest_consent(session, ctx.user_id)
     completed = profile.onboarding_completed_at
-    return {
+    payload: dict[str, Any] = {
         "account_state": ctx.account_state,
         "analytics_id": str(ctx.user.analytics_id),
         "onboarding": {
-            "flow_version": FLOW_VERSION,
+            "flow_version": flow_version_for_variant(variant),
             "variant": variant,
             "step": profile.onboarding_step,
             "screens": list(screens_for(variant)),
@@ -162,6 +197,10 @@ async def onboarding_state(session: AsyncSession, ctx: UserContext) -> dict[str,
         "profile": (await build_profile_v2(session, profile)).model_dump(),
         "server_time": datetime.now(UTC).isoformat(),
     }
+    if is_v3_flow(variant):
+        payload["setup"] = _setup_block(profile)
+        payload["shared"] = _shared_flags(ctx, profile)
+    return payload
 
 
 def _ensure_not_completed(profile: UserProfile) -> None:
@@ -206,7 +245,10 @@ async def record_consent(session: AsyncSession, ctx: UserContext, body: ConsentR
 
     if profile.age_confirmed_at is None:
         profile.age_confirmed_at = now
-        profile.onboarding_variant = variant_for_flag(get_flags()["onboarding_body_sleep"])
+        profile.onboarding_variant = variant_for_flag(
+            get_flags()["onboarding_body_sleep"],
+            v3_minimal=get_flags()["v3_onboarding_minimal"],
+        )
     profile.onboarding_step = max(profile.onboarding_step, SCREEN_ABOUT_YOU)
     profile.updated_at = now
     await session.commit()
@@ -229,11 +271,18 @@ async def patch_screen(
         )
     if screen > profile.onboarding_step:
         raise ConflictError("Answer the earlier screens first", code="step_out_of_order")
+
+    now = datetime.now(UTC)
+    variant = profile.onboarding_variant
+
+    if is_v3_flow(variant):
+        await _patch_screen_v3(session, ctx, body, screen, now)
+        return
+
     if screen >= SCREEN_BODY and ctx.screening is None:
         raise ConflictError("Health check is required first", code="screening_required")
 
     values = parse_model(SCREEN_VALUE_MODELS[screen], body.values)
-    now = datetime.now(UTC)
 
     if screen == SCREEN_ABOUT_YOU:
         birth_year = values.model_dump()["birth_year"]
@@ -286,10 +335,52 @@ def _missing_screens(ctx: UserContext) -> list[str]:
     ]
 
 
+async def _patch_screen_v3(
+    session: AsyncSession,
+    ctx: UserContext,
+    body: OnboardingPatchRequest,
+    screen: int,
+    now: datetime,
+) -> None:
+    profile = ctx.profile
+    if screen not in SCREEN_VALUE_MODELS_V3:
+        raise UnprocessableError("Screen is not written with PATCH", fields=["screen"])
+    if screen != SCREEN_ABOUT_YOU:
+        raise UnprocessableError("Screen is not enabled for v3 onboarding", fields=["screen"])
+    if not get_flags()["sex_prefer_not_to_say"] and body.values.get("sex") == "prefer_not_to_say":
+        raise UnprocessableError("Invalid values", fields=["sex"])
+    values = parse_model(AboutYouV3Values, body.values)
+    server_today = now.date()
+    if is_minor_on_server_utc(values.birth_date, server_today):
+        await block_account(session, profile, now)
+        await session.commit()
+        return
+
+    sex_map = {"female": BiologicalSex.female, "male": BiologicalSex.male}
+    country, region_source = normalize_device_region(values.device_region)
+    apply_about_you_v3(
+        profile,
+        birth_year=birth_year_from_date(values.birth_date),
+        sex_db=sex_map[values.sex],
+        unit_system=UnitSystem(values.unit_system),
+        weight=Quantity(values.weight.value, values.weight.unit),
+        height=Quantity(values.height.value, values.height.unit),
+        country=country,
+        region_source=region_source,
+        age_confirmed_at=now,
+    )
+    profile.onboarding_step = V3_COMPLETE_STEP
+    profile.onboarding_completed_at = now
+    profile.updated_at = now
+    await session.commit()
+
+
 async def complete_onboarding(
     session: AsyncSession, ctx: UserContext, body: OnboardingCompleteRequest
 ) -> None:
     profile = ctx.profile
+    if is_v3_flow(profile.onboarding_variant):
+        return
     if profile.onboarding_completed_at is not None:
         return
     missing = _missing_screens(ctx)

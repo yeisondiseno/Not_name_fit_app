@@ -210,6 +210,20 @@ def upgrade() -> None:
         """
     )
 
+    op.execute(
+        """
+        ALTER TABLE user_profiles
+          DROP CONSTRAINT IF EXISTS ck_user_profiles_onboarding_variant
+        """
+    )
+    op.execute(
+        """
+        ALTER TABLE user_profiles
+          ADD CONSTRAINT ck_user_profiles_onboarding_variant
+            CHECK (onboarding_variant IN ('full', 'short', 'v3'))
+        """
+    )
+
 
 def downgrade() -> None:
     op.execute(

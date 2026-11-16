@@ -50,7 +50,10 @@ export const ConsentScreen = () => {
       return;
     }
     setLoading(true);
-    const pinVariant = variantForFlag(getFlag("onboarding_body_sleep"));
+    const pinVariant = variantForFlag(
+      getFlag("onboarding_body_sleep"),
+      getFlag("v3_onboarding_minimal"),
+    );
     const user = await getActiveUser();
     if (user) {
       await updateUserProfile(user.id, {

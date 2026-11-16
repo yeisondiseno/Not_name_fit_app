@@ -2,9 +2,10 @@
 export type UserGoal = "build_muscle" | "recomposition" | "fat_loss" | "health" | "performance";
 export type WorkoutType = "strength" | "cardio" | "mixed" | "other";
 export type AccountState = "signed_out" | "onboarding" | "blocked" | "active" | "active_limited";
-export type OnboardingVariant = "full" | "short";
+export type OnboardingVariant = "full" | "short" | "v3";
 export type TrainingExperience = "novice" | "intermediate" | "advanced";
 export type Sex = "female" | "male" | "prefer_not_to_say";
+export type UnitSystem = "imperial" | "metric";
 export type EquipmentAccess = "full_gym" | "home_dumbbells" | "bodyweight";
 export type ActivityKind = "running" | "team_sport" | "crossfit" | "physical_job";
 export type ActivityEffort = "easy" | "moderate" | "hard";

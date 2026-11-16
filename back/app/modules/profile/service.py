@@ -21,7 +21,7 @@ from app.db.models import (
 )
 from app.modules.onboarding.domain.state import MESOCYCLE_WEEKS
 from app.modules.onboarding.schemas import RecurringActivityInput
-from app.modules.profile.schemas import ProfileV2, RecurringActivityOut, RecurringActivityPatch
+from app.modules.profile.schemas import ProfileV2, QuantityOut, RecurringActivityOut, RecurringActivityPatch
 from app.shared.errors import NotFoundError, UnprocessableError
 
 SEX_TO_DB = {
@@ -63,11 +63,24 @@ async def build_profile_v2(session: AsyncSession, profile: UserProfile) -> Profi
     experience = profile.training_experience.value if profile.training_experience else None
     days = profile.training_days_per_week
     sleep = float(profile.target_sleep_hours)
+    weight_v3 = (
+        QuantityOut(value=float(profile.weight_value), unit=profile.weight_unit.value)
+        if profile.weight_value is not None and profile.weight_unit is not None
+        else None
+    )
+    height_v3 = (
+        QuantityOut(value=float(profile.height_value), unit=profile.height_unit.value)
+        if profile.height_value is not None and profile.height_unit is not None
+        else None
+    )
     return ProfileV2(
         birth_year=profile.birth_year,
         sex=DB_TO_SEX[profile.biological_sex] if profile.birth_year is not None else None,
         weight_kg=float(profile.weight_kg) if profile.weight_kg is not None else None,
         height_cm=profile.height_cm,
+        unit_system=profile.unit_system.value if profile.unit_system else None,
+        weight=weight_v3,
+        height=height_v3,
         goal=profile.goal.value,
         training_experience=experience,
         days_per_week=days,

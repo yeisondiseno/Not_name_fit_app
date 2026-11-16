@@ -3,19 +3,22 @@ type Primitive = string | number | boolean;
 export const EVENT_SCHEMA = {
   onboarding_screen_viewed: {
     screen_index: [0, 1, 2, 3, 4, 5, 6, 7],
-    variant: ["full", "short"],
+    variant: ["full", "short", "v3"],
   },
   onboarding_screen_completed: {
     screen_index: [0, 1, 2, 3, 4, 5, 6, 7],
-    variant: ["full", "short"],
+    variant: ["full", "short", "v3"],
   },
   onboarding_resumed: {
     screen_index: [0, 1, 2, 3, 4, 5, 6, 7],
-    variant: ["full", "short"],
+    variant: ["full", "short", "v3"],
   },
   onboarding_completed: {
-    variant: ["full", "short"],
+    variant: ["full", "short", "v3"],
   },
+  consent_accepted: {},
+  about_you_saved: {},
+  unit_system_chosen: { changed_from_default: [true, false] },
   account_export_requested: {},
   checkin_completed: {},
   index_viewed: {},

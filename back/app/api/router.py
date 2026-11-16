@@ -29,6 +29,7 @@ from app.modules.config.router import router as config_router
 from app.modules.logs.sync_service import apply_push, pull_changes
 from app.modules.notifications.scheduler import process_due_notifications, schedule_checkin_reminder
 from app.modules.onboarding.router import router as onboarding_router
+from app.modules.setup.router import router as setup_router
 from app.modules.onboarding.service import load_context
 from app.modules.profile.router import router as profile_router
 from app.modules.proposals.router import router as proposals_router
@@ -38,6 +39,7 @@ from app.shared.errors import AppError, RateLimitedError
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(onboarding_router)
+router.include_router(setup_router)
 router.include_router(screening_router)
 router.include_router(profile_router)
 router.include_router(proposals_router)
