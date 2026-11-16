@@ -600,6 +600,29 @@ class HealthScreening(Base):
     )
 
 
+class FoodSetup(Base):
+    """Encrypted Food mini-onboarding answers (TRD §6.13.1). One current row per user."""
+
+    __tablename__ = "food_setups"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(nullable=False, default=1, server_default=text("1"))
+    food_setup_version: Mapped[str] = mapped_column(Text, nullable=False)
+    answers_ciphertext: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    encryption_key_id: Mapped[str] = mapped_column(Text, nullable=False)
+    client_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    server_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+
+    __table_args__ = (
+        CheckConstraint("revision >= 1", name="ck_food_setups_revision_positive"),
+        Index("ix_food_setups_server_updated", "server_updated_at"),
+    )
+
+
 class BodyWeightLog(Base):
     __tablename__ = "body_weight_logs"
 

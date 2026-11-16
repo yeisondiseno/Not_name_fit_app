@@ -21,7 +21,7 @@ def _fixture_paths() -> list[Path]:
 @pytest.mark.parametrize("path", _fixture_paths(), ids=lambda p: p.name)
 def test_anchor_fixture_parity(path: Path) -> None:
     fixture = json.loads(path.read_text(encoding="utf-8"))
-    ruleset = load_anchors_ruleset()
+    ruleset = load_anchors_ruleset("v1")
     assert fixture["ruleset_version"] == ruleset["version"]
 
     inputs = fixture["inputs"]
@@ -30,6 +30,7 @@ def test_anchor_fixture_parity(path: Path) -> None:
         effective_screening_status=inputs["effective_screening_status"],
         obstetric_flag=inputs["obstetric_flag"],
         ruleset=ruleset,
+        food_setup_completed=True,
     )
     expected = fixture["expected"]
 

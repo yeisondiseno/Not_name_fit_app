@@ -1,4 +1,4 @@
-"""Load `rulesets/nutrition/anchors.v1.json`."""
+"""Load nutrition anchor rulesets."""
 
 from __future__ import annotations
 
@@ -8,10 +8,11 @@ from pathlib import Path
 from typing import Any
 
 
-def _anchors_path() -> Path:
-    return Path(__file__).resolve().parents[4] / "rulesets" / "nutrition" / "anchors.v1.json"
+def _anchors_path(version: str) -> Path:
+    name = "anchors.v2.json" if version == "v2" else "anchors.v1.json"
+    return Path(__file__).resolve().parents[4] / "rulesets" / "nutrition" / name
 
 
-@lru_cache(maxsize=1)
-def load_anchors_ruleset() -> dict[str, Any]:
-    return json.loads(_anchors_path().read_text(encoding="utf-8"))
+@lru_cache(maxsize=2)
+def load_anchors_ruleset(version: str = "v2") -> dict[str, Any]:
+    return json.loads(_anchors_path(version).read_text(encoding="utf-8"))

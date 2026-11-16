@@ -212,14 +212,159 @@ async def patch_setup_block(
     values: dict[str, Any],
     client_updated_at: datetime,
 ) -> dict[str, Any]:
-    if block != "training":
-        raise UnprocessableError("Block not available yet", fields=["block"])
-    if not get_flags()["v3_training_setup"]:
-        raise ConflictError("Feature not enabled", code="feature_disabled")
-    ctx = await reload_context(session, ctx)
-    return await patch_training_setup(
-        session, ctx, step=step, values=values, client_updated_at=client_updated_at
+    if block == "training":
+        if not get_flags()["v3_training_setup"]:
+            raise ConflictError("Feature not enabled", code="feature_disabled")
+        ctx = await reload_context(session, ctx)
+        return await patch_training_setup(
+            session, ctx, step=step, values=values, client_updated_at=client_updated_at
+        )
+    if block == "food":
+        if not get_flags()["v3_food_setup"]:
+            raise ConflictError("Feature not enabled", code="feature_disabled")
+        ctx = await reload_context(session, ctx)
+        return await patch_food_setup(
+            session, ctx, step=step, values=values, client_updated_at=client_updated_at
+        )
+    raise UnprocessableError("Block not available yet", fields=["block"])
+
+
+def _food_block(profile: UserProfile) -> dict[str, Any]:
+    return {
+        "step": profile.food_setup_step,
+        "completed_at": (
+            profile.food_setup_completed_at.isoformat()
+            if profile.food_setup_completed_at
+            else None
+        ),
+    }
+
+
+async def patch_food_setup(
+    session: AsyncSession,
+    ctx: UserContext,
+    *,
+    step: int,
+    values: dict[str, Any],
+    client_updated_at: datetime,
+) -> dict[str, Any]:
+    from app.modules.food_setup.service import load_food_envelope, save_food_envelope
+    from app.modules.nutrition.domain.food_branches import derive_food_branches, f4_codes_for_storage
+    from app.modules.nutrition.guardrails import apply_food_weight_lock
+    from app.modules.onboarding.domain.state import effective_screening_status
+    from app.modules.setup.domain.food_steps import (
+        FOOD_STEP_DONE,
+        FOOD_STEP_F1,
+        FOOD_STEP_F2,
+        FOOD_STEP_F3,
+        FOOD_STEP_F4,
+        FOOD_STEP_F5,
+        FOOD_STEP_F6,
+        FOOD_STEP_GOAL,
     )
+
+    profile = ctx.profile
+    _ensure_onboarding_complete(profile)
+    if step > profile.food_setup_step:
+        raise ConflictError("Complete the earlier steps first", code="step_out_of_order")
+    now = datetime.now(UTC)
+
+    if step == FOOD_STEP_GOAL:
+        _reject_unknown_keys(values, frozenset({"goal"}))
+        goal = values.get("goal")
+        if goal not in GOAL_OPTIONS:
+            raise UnprocessableError("Invalid goal", fields=["goal"])
+        profile.goal = UserGoal(goal)
+        profile.food_setup_step = max(profile.food_setup_step, FOOD_STEP_F1)
+    elif step == FOOD_STEP_F1:
+        _reject_unknown_keys(values, frozenset({"foods_excluded", "other"}))
+        envelope = await load_food_envelope(session, profile.user_id) or {}
+        envelope["f1"] = {
+            "foods_excluded": list(values.get("foods_excluded") or []),
+            "other": bool(values.get("other")),
+        }
+        await save_food_envelope(session, profile.user_id, envelope, client_updated_at=client_updated_at)
+        profile.food_setup_step = max(profile.food_setup_step, step + 1)
+    elif step == FOOD_STEP_F2:
+        _reject_unknown_keys(values, frozenset({"meals_per_day", "liked_proteins"}))
+        meals = values.get("meals_per_day")
+        if meals not in (2, 3, 4, 5):
+            raise UnprocessableError("Invalid meals_per_day", fields=["meals_per_day"])
+        envelope = await load_food_envelope(session, profile.user_id) or {}
+        envelope["f2"] = {
+            "meals_per_day": meals,
+            "liked_proteins": list(values.get("liked_proteins") or []),
+        }
+        await save_food_envelope(session, profile.user_id, envelope, client_updated_at=client_updated_at)
+        profile.food_setup_step = max(profile.food_setup_step, step + 1)
+    elif step == FOOD_STEP_F3:
+        _reject_unknown_keys(
+            values,
+            frozenset(
+                {
+                    "condition_kind",
+                    "weight_loss_medication",
+                    "bariatric_surgery",
+                    "prescribed_diet",
+                    "breastfeeding",
+                }
+            ),
+        )
+        envelope = await load_food_envelope(session, profile.user_id) or {}
+        envelope["f3"] = {
+            "condition_kind": list(values.get("condition_kind") or []),
+            "weight_loss_medication": bool(values.get("weight_loss_medication")),
+            "bariatric_surgery": bool(values.get("bariatric_surgery")),
+            "prescribed_diet": bool(values.get("prescribed_diet")),
+            "breastfeeding": bool(values.get("breastfeeding")),
+        }
+        await save_food_envelope(session, profile.user_id, envelope, client_updated_at=client_updated_at)
+        profile.food_setup_step = max(profile.food_setup_step, step + 1)
+    elif step == FOOD_STEP_F4:
+        _reject_unknown_keys(
+            values,
+            frozenset({"E1", "E2", "E3", "E4", "P1"}),
+        )
+        f4_stored = f4_codes_for_storage(values)
+        envelope = await load_food_envelope(session, profile.user_id) or {}
+        envelope["f4_triggers"] = f4_stored
+        derived = derive_food_branches(
+            f4_stored=f4_stored,
+            f3=envelope.get("f3") or {},
+            screening_limited=ctx.screening is not None
+            and effective_screening_status(
+                ctx.screening.status.value,
+                ctx.screening.clearance_confirmed_at,
+            )
+            != "cleared",
+            screening_obstetric=ctx.screening is not None and ctx.screening.clearance_kind is not None,
+            breastfeeding=bool((envelope.get("f3") or {}).get("breastfeeding")),
+        )
+        envelope["branches"] = derived["active_branches"]
+        envelope["branch_table_version"] = derived["branch_table_version"]
+        envelope["lock_sources"] = derived["lock_sources"]
+        await save_food_envelope(session, profile.user_id, envelope, client_updated_at=client_updated_at)
+        await apply_food_weight_lock(session, profile, lock_sources=derived["lock_sources"], now=now)
+        if profile.food_setup_completed_at is None:
+            profile.food_setup_completed_at = now
+        profile.food_setup_step = max(profile.food_setup_step, FOOD_STEP_F5)
+    elif step == FOOD_STEP_F5:
+        if profile.weight_tracking_locked_at is not None:
+            raise ConflictError("Weight tracking is locked", code="weight_tracking_locked")
+        _reject_unknown_keys(values, frozenset({"weight_tracking_enabled"}))
+        profile.weight_tracking_enabled = bool(values.get("weight_tracking_enabled"))
+        profile.food_setup_step = max(profile.food_setup_step, FOOD_STEP_F6)
+    elif step == FOOD_STEP_F6:
+        _reject_unknown_keys(values, frozenset({"ack"}))
+        if not values.get("ack"):
+            raise UnprocessableError("Acknowledgement required", fields=["ack"])
+        profile.food_setup_step = max(profile.food_setup_step, FOOD_STEP_DONE)
+    else:
+        raise UnprocessableError("Unsupported food step", fields=["step"])
+
+    profile.updated_at = now
+    await session.commit()
+    return _food_block(profile)
 
 
 def _plan_inputs_v3(

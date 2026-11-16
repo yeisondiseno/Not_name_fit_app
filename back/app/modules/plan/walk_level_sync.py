@@ -23,17 +23,28 @@ async def offered_walk_levels(
     band: Literal["green", "yellow", "red"] = "green",
 ) -> list[int]:
     profile = await session.get(UserProfile, user_id)
+    from app.modules.food_setup.service import build_food_flags_owner
+
     food_done = profile is not None and profile.food_setup_completed_at is not None
     screening = await server_effective_screening_status(session, user_id)
     effective = "cleared" if screening == "cleared" else "limited"
+    if profile is not None and food_done:
+        owner = await build_food_flags_owner(session, profile)
+        ed_signals = owner.ed_signals
+        low_ea_signals = owner.low_ea_signals
+        obstetric = owner.obstetric_or_lactation
+        clinical = owner.clinical_exclusion
+    else:
+        ed_signals = low_ea_signals = clinical = False
+        obstetric = False
     days = cast(StrengthDays, strength_days_per_week)
     inp = WalkLevelInputs(
         chosen_level=cast(Literal[1, 2, 3] | None, chosen_level),
         food_setup_completed=food_done,
-        ed_signals=False,
-        low_ea_signals=False,
-        obstetric_or_lactation=False,
-        clinical_exclusion=False,
+        ed_signals=ed_signals,
+        low_ea_signals=low_ea_signals,
+        obstetric_or_lactation=obstetric,
+        clinical_exclusion=clinical,
         effective_screening_status=effective,
         band=band,
         strength_days_per_week=days,

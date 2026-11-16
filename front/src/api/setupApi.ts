@@ -29,6 +29,16 @@ export const patchSetupTraining = async (body: {
     body: JSON.stringify(body),
   });
 
+export const patchSetupFood = async (body: {
+  step: number;
+  values: Record<string, unknown>;
+  client_updated_at: string;
+}): Promise<{ food: SetupBlockState }> =>
+  apiRequest("/setup/food", {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+
 export const completeTrainingSetup = async (body: {
   training_weekdays?: number[];
   client_completed_at: string;

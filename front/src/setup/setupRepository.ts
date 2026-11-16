@@ -20,5 +20,7 @@ export const applySetupState = async (state: SetupState): Promise<void> => {
   useSessionStore.getState().setSession({
     trainingSetupStep: updated.trainingSetupStep,
     trainingSetupCompletedAt: updated.trainingSetupCompletedAt,
+    foodSetupStep: updated.foodSetupStep,
+    foodSetupCompletedAt: updated.foodSetupCompletedAt,
   });
 };

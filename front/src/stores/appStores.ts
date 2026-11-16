@@ -38,6 +38,8 @@ export type SessionState = {
   analyticsId: string | null;
   trainingSetupStep: number;
   trainingSetupCompletedAt: string | null;
+  foodSetupStep: number;
+  foodSetupCompletedAt: string | null;
   setSession: (payload: Partial<Omit<SessionState, "setSession" | "clearSession">>) => void;
   clearSession: () => void;
 };
@@ -54,6 +56,8 @@ const emptySession = {
   analyticsId: null,
   trainingSetupStep: 0,
   trainingSetupCompletedAt: null,
+  foodSetupStep: 0,
+  foodSetupCompletedAt: null,
 };
 
 export const useSessionStore = create<SessionState>((set) => ({

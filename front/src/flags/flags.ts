@@ -15,6 +15,8 @@ const devV3Overrides = (): Partial<FlagMap> => {
       v3_today_routine: true,
       v3_guided_session: true,
       v3_mesocycle_closing: true,
+      v3_food_setup: true,
+      v3_sleep_setup: true,
     };
   }
   return {};

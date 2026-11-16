@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 // Utils
-import { readFoodFlagsStub } from "@/food/foodFlagsStub";
+import { readFoodFlags } from "@/food/foodFlags";
 import { getDatabase } from "@/db/database";
 import { logicalIsoDate } from "@/today/dayBoundary";
 import { routineForDay, type RoutineForDayResult } from "@/plan/routineForDay";
@@ -52,7 +52,7 @@ export const useTodayRoutine = (locale: string, refreshKey = 0) => {
       "SELECT food_setup_completed_at FROM users WHERE id = ?;",
       [userId],
     );
-    const foodFlags = readFoodFlagsStub(userRow?.food_setup_completed_at);
+    const foodFlags = await readFoodFlags(userRow?.food_setup_completed_at);
 
     const [walkLog, complementaryLog, restLog, walkDaysThisWeek] = await Promise.all([
       getWalkLogForDate(userId, date),

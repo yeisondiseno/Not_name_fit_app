@@ -55,7 +55,7 @@ async def patch_setup(
     session: AsyncSession = Depends(db_session),
 ) -> dict[str, Any]:
     ctx = await reload_context(session, ctx)
-    training = await patch_setup_block(
+    result = await patch_setup_block(
         session,
         ctx,
         block,
@@ -63,7 +63,11 @@ async def patch_setup(
         values=body.values,
         client_updated_at=body.client_updated_at,
     )
-    return {"training": training}
+    if block == "training":
+        return {"training": result}
+    if block == "food":
+        return {"food": result}
+    return {block: result}
 
 
 @router.post("/setup/training/complete")

@@ -124,74 +124,194 @@ def _resolve_weight_rate(
     }
 
 
+class FoodBranchFlags(TypedDict, total=False):
+    ed_signals: bool
+    low_ea_signals: bool
+    obstetric_or_lactation: bool
+    clinical_exclusion: bool
+
+
+def _guardrails_out(
+    rs: dict[str, Any],
+    *,
+    screening_limited: bool,
+    obstetric_flag: bool,
+    weight_rate_hidden: bool,
+    weight_tracking_allowed: bool,
+    referral: str | None,
+    anchors_hidden: bool,
+) -> GuardrailsBlock:
+    block: dict[str, Any] = {
+        "screening_limited": screening_limited,
+        "obstetric": obstetric_flag,
+        "weight_rate_hidden": weight_rate_hidden,
+        "weight_tracking_allowed": weight_tracking_allowed,
+        "referral_copy_key": referral,
+    }
+    if rs.get("anchor_modes"):
+        block["anchors_hidden"] = anchors_hidden
+    return block  # type: ignore[return-value]
+
+
+def _empty_anchors(rs: dict[str, Any], referral: str | None) -> AnchorResult:
+    mode = rs.get("anchor_modes", {}).get("setup_incomplete", {})
+    health = rs["goals"]["health"]
+    disabled_rate = {
+        "enabled": False,
+        "kind": "stable",
+        "pct_min": 0.0,
+        "pct_max": 0.0,
+        "copy_key": WEEKLY_WEIGHT_RATE_KEY,
+    }
+    return {
+        "ruleset_version": str(rs["version"]),
+        "effective_goal": "health",
+        "phase_key": str(health["phase_key"]),
+        "protein": {
+            "grams_per_meal_min": 0,
+            "grams_per_meal_max": 0,
+            "display_grams_per_meal": 0,
+            "meals_per_day_min": int(health["meals_per_day_min"]),
+            "meals_per_day_max": int(health["meals_per_day_max"]),
+            "every_meal": False,
+            "context_key": str(rs.get("protein_context_habit_key", rs["protein_context_key"])),
+            "examples_key": str(rs["protein_examples_key"]),
+            "hidden": bool(mode.get("hide_grams", True)),
+        },
+        "weight_rate": disabled_rate,
+        "anchors": [],
+        "guardrails": _guardrails_out(
+            rs,
+            screening_limited=False,
+            obstetric_flag=False,
+            weight_rate_hidden=True,
+            weight_tracking_allowed=False,
+            referral=referral or str(rs["safety"].get("setup_incomplete_referral_key")),
+            anchors_hidden=True,
+        ),
+    }
+
+
 def compute_anchors(
     profile: ProfileInput,
     effective_screening_status: str,
     obstetric_flag: bool,
     ruleset: dict[str, Any] | None = None,
+    *,
+    food_setup_completed: bool = True,
+    food_flags: FoodBranchFlags | None = None,
 ) -> AnchorResult:
-    rs = ruleset or load_anchors_ruleset()
-    screening_limited = effective_screening_status != "cleared"
+    rs = ruleset or load_anchors_ruleset("v2")
     safety = rs["safety"]
+    flags = food_flags or {}
 
+    if not food_setup_completed:
+        return _empty_anchors(rs, str(safety.get("setup_incomplete_referral_key")))
+
+    screening_limited = effective_screening_status != "cleared"
     effective_goal = (
         str(safety["limited_screening_effective_goal"])
         if screening_limited
         else str(profile["goal"])
     )
+
+    anchor_mode_key: str | None = None
+    if flags.get("ed_signals"):
+        anchor_mode_key = "ed"
+    elif flags.get("low_ea_signals"):
+        anchor_mode_key = "low_ea"
+    elif flags.get("clinical_exclusion"):
+        anchor_mode_key = "clinical"
+    elif flags.get("obstetric_or_lactation") or obstetric_flag:
+        anchor_mode_key = "obstetric"
+    elif screening_limited:
+        anchor_mode_key = "limited_screening"
+
+    mode = (rs.get("anchor_modes") or {}).get(anchor_mode_key or "", {})
+    if mode.get("effective_goal_override"):
+        effective_goal = str(mode["effective_goal_override"])
+
     goal_block = rs["goals"][effective_goal]
 
     ref_kg = _reference_kg(profile, rs)
     grams_min = round_half_up(float(rs["reference_weight"]["protein_g_per_kg_min"]) * ref_kg)
     grams_max = round_half_up(float(rs["reference_weight"]["protein_g_per_kg_max"]) * ref_kg)
     display_grams = round_half_up((grams_min + grams_max) / 2.0)
+    hide_grams = bool(mode.get("hide_grams"))
 
     weight_rate = _resolve_weight_rate(
         goal_block,
         profile,
         rs,
         screening_limited=screening_limited,
-        obstetric_flag=obstetric_flag,
+        obstetric_flag=obstetric_flag or bool(flags.get("obstetric_or_lactation")),
     )
-    weight_rate_hidden = obstetric_flag
-    weight_tracking_allowed = not obstetric_flag
+    if mode.get("hide_weight_rate") or mode.get("hide_weight_rate_negative"):
+        weight_rate = {
+            "enabled": False,
+            "kind": "stable",
+            "pct_min": 0.0,
+            "pct_max": 0.0,
+            "copy_key": WEEKLY_WEIGHT_RATE_KEY,
+        }
 
-    referral: str | None = None
-    if obstetric_flag:
-        referral = str(safety["obstetric_referral_key"])
-    elif screening_limited:
-        referral = str(safety["limited_referral_key"])
+    weight_rate_hidden = obstetric_flag or not weight_rate["enabled"]
+    weight_tracking_allowed = not (
+        obstetric_flag
+        or bool(mode.get("weight_tracking_locked"))
+        or bool(flags.get("ed_signals"))
+        or bool(flags.get("low_ea_signals"))
+    )
+
+    referral: str | None = mode.get("referral_key")
+    if referral is None:
+        if obstetric_flag:
+            referral = str(safety["obstetric_referral_key"])
+        elif screening_limited:
+            referral = str(safety["limited_referral_key"])
+
+    protein_meals_key = str(mode.get("protein_meals_key") or goal_block["protein_meals_key"])
+    extra_key = str(mode.get("extra_anchor_key") or goal_block["extra_anchor_key"])
 
     anchors: list[dict[str, str]] = [
-        {"id": "protein_meals", "copy_key": str(goal_block["protein_meals_key"])},
+        {"id": "protein_meals", "copy_key": protein_meals_key},
     ]
-    if weight_rate["enabled"]:
+    if weight_rate["enabled"] and not mode.get("hide_weight_rate"):
         anchors.append({"id": "weight_rate", "copy_key": WEEKLY_WEIGHT_RATE_KEY})
-    anchors.append({"id": "extra", "copy_key": str(goal_block["extra_anchor_key"])})
+    anchors.append({"id": "extra", "copy_key": extra_key})
+
+    context_key = (
+        str(rs.get("protein_context_habit_key", rs["protein_context_key"]))
+        if hide_grams
+        else str(rs["protein_context_key"])
+    )
 
     return {
         "ruleset_version": str(rs["version"]),
         "effective_goal": effective_goal,
         "phase_key": str(goal_block["phase_key"]),
         "protein": {
-            "grams_per_meal_min": grams_min,
-            "grams_per_meal_max": grams_max,
-            "display_grams_per_meal": display_grams,
+            "grams_per_meal_min": 0 if hide_grams else grams_min,
+            "grams_per_meal_max": 0 if hide_grams else grams_max,
+            "display_grams_per_meal": 0 if hide_grams else display_grams,
             "meals_per_day_min": int(goal_block["meals_per_day_min"]),
             "meals_per_day_max": int(goal_block["meals_per_day_max"]),
             "every_meal": bool(goal_block["every_meal"]),
-            "context_key": str(rs["protein_context_key"]),
+            "context_key": context_key,
             "examples_key": str(rs["protein_examples_key"]),
+            "hidden": hide_grams,
         },
         "weight_rate": weight_rate,
         "anchors": anchors,
-        "guardrails": {
-            "screening_limited": screening_limited,
-            "obstetric": obstetric_flag,
-            "weight_rate_hidden": weight_rate_hidden,
-            "weight_tracking_allowed": weight_tracking_allowed,
-            "referral_copy_key": referral,
-        },
+        "guardrails": _guardrails_out(
+            rs,
+            screening_limited=screening_limited,
+            obstetric_flag=obstetric_flag,
+            weight_rate_hidden=weight_rate_hidden,
+            weight_tracking_allowed=weight_tracking_allowed,
+            referral=referral,
+            anchors_hidden=False,
+        ),
     }
 
 

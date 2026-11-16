@@ -14,6 +14,7 @@ export type FoodProfileContext = {
   weightTrackingEnabled: boolean;
   weightTrackingLocked: boolean;
   disorderedEatingGuardrail: boolean;
+  foodSetupCompleted: boolean;
 };
 
 const parseProfile = (raw: string | null): ProfileV2 | null => {
@@ -34,8 +35,10 @@ export const loadFoodProfileContext = async (userId: string): Promise<FoodProfil
     account_state: string;
     weight_tracking_locked_at: string | null;
     guardrail_reason_ciphertext: Uint8Array | null;
+    food_setup_completed_at: string | null;
   }>(
-    `SELECT profile_json, account_state, weight_tracking_locked_at, guardrail_reason_ciphertext
+    `SELECT profile_json, account_state, weight_tracking_locked_at, guardrail_reason_ciphertext,
+            food_setup_completed_at
      FROM users WHERE id = ?;`,
     [userId],
   );
@@ -64,6 +67,7 @@ export const loadFoodProfileContext = async (userId: string): Promise<FoodProfil
     weightTrackingEnabled: profileV2?.weight_tracking_enabled === true,
     weightTrackingLocked,
     disorderedEatingGuardrail,
+    foodSetupCompleted: Boolean(row?.food_setup_completed_at),
   };
 };
 

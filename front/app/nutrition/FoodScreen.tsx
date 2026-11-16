@@ -63,6 +63,9 @@ export const FoodScreen = () => {
     if (!foodCtx?.profile) {
       return null;
     }
+    if (!foodCtx.foodSetupCompleted) {
+      return null;
+    }
     return computeAnchors({
       profile: foodCtx.profile,
       effectiveScreeningStatus: foodCtx.effectiveScreeningStatus,

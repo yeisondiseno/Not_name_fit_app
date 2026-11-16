@@ -1,0 +1,144 @@
+{
+  "version": "anchors.v2",
+  "schema_version": "2.0.0",
+  "reference_weight": {
+    "protein_g_per_kg_min": 0.4,
+    "protein_g_per_kg_max": 0.55,
+    "obesity_bmi_min": 30,
+    "obesity_reference_bmi": 25
+  },
+  "lean_fat_loss": {
+    "bmi_max_inclusive": 22
+  },
+  "safety": {
+    "limited_screening_effective_goal": "health",
+    "limited_referral_key": "nutrition.referral.limitedScreening",
+    "obstetric_referral_key": "nutrition.referral.obstetric",
+    "disordered_eating_referral_key": "nutrition.referral.disorderedEating",
+    "low_ea_referral_key": "nutrition.referral.lowEnergyAvailability",
+    "clinical_referral_key": "nutrition.referral.clinicalExclusion",
+    "setup_incomplete_referral_key": "nutrition.referral.finishFoodSetup"
+  },
+  "anchor_modes": {
+    "setup_incomplete": {
+      "hide_anchors": true,
+      "hide_grams": true,
+      "hide_weight_rate": true,
+      "weight_tracking_locked": true
+    },
+    "ed": {
+      "effective_goal_override": "health",
+      "hide_grams": true,
+      "hide_weight_rate": true,
+      "weight_tracking_locked": true,
+      "protein_meals_key": "nutrition.anchor.proteinHabitOnly",
+      "extra_anchor_key": "nutrition.anchor.regularMealsProduce",
+      "referral_key": "nutrition.referral.disorderedEating"
+    },
+    "low_ea": {
+      "effective_goal_override": "health",
+      "hide_grams": true,
+      "hide_weight_rate": true,
+      "weight_tracking_locked": true,
+      "protein_meals_key": "nutrition.anchor.proteinMealsStandard",
+      "extra_anchor_key": "nutrition.anchor.regularMealsProduce",
+      "referral_key": "nutrition.referral.lowEnergyAvailability"
+    },
+    "clinical": {
+      "hide_grams": true,
+      "hide_weight_rate": true,
+      "weight_tracking_average_only": true,
+      "protein_meals_key": "nutrition.anchor.regularMealsProduce",
+      "extra_anchor_key": "nutrition.anchor.regularMealsProduce",
+      "referral_key": "nutrition.referral.clinicalExclusion"
+    },
+    "obstetric": {
+      "hide_grams": true,
+      "hide_weight_rate": true,
+      "weight_tracking_locked": true,
+      "protein_meals_key": "nutrition.anchor.proteinHabitOnly",
+      "extra_anchor_key": "nutrition.anchor.regularMealsProduce",
+      "referral_key": "nutrition.referral.obstetric"
+    },
+    "limited_screening": {
+      "effective_goal_override": "health",
+      "hide_weight_rate_negative": true,
+      "referral_key": "nutrition.referral.limitedScreening"
+    },
+    "bmi_under_18_5_fat_goal": {
+      "effective_goal_override": "health",
+      "hide_weight_rate_negative": true,
+      "referral_key": "nutrition.referral.clinicalExclusion"
+    }
+  },
+  "goals": {
+    "build_muscle": {
+      "phase_key": "nutrition.phase.leanGain",
+      "protein_meals_key": "nutrition.anchor.proteinMealsStandard",
+      "meals_per_day_min": 3,
+      "meals_per_day_max": 4,
+      "every_meal": false,
+      "weight_rate": {
+        "kind": "gain",
+        "pct_min": 0.25,
+        "pct_max": 0.5
+      },
+      "extra_anchor_key": "nutrition.anchor.prePostTrainingProtein"
+    },
+    "recomposition": {
+      "phase_key": "nutrition.phase.recomposition",
+      "protein_meals_key": "nutrition.anchor.proteinMealsStandard",
+      "meals_per_day_min": 3,
+      "meals_per_day_max": 4,
+      "every_meal": false,
+      "weight_rate": {
+        "kind": "stable_band",
+        "band_pct": 0.25
+      },
+      "extra_anchor_key": "nutrition.anchor.recompProgressSignals"
+    },
+    "fat_loss": {
+      "phase_key": "nutrition.phase.fatLoss",
+      "protein_meals_key": "nutrition.anchor.proteinEveryMeal",
+      "meals_per_day_min": 3,
+      "meals_per_day_max": 4,
+      "every_meal": true,
+      "weight_rate": {
+        "kind": "loss",
+        "pct_min": -1.0,
+        "pct_max": -0.5,
+        "lean_pct_min": -0.7,
+        "lean_pct_max": -0.5
+      },
+      "extra_anchor_key": "nutrition.anchor.fatLossPlateauCheck"
+    },
+    "health": {
+      "phase_key": "nutrition.phase.maintenance",
+      "protein_meals_key": "nutrition.anchor.proteinMealsStandard",
+      "meals_per_day_min": 3,
+      "meals_per_day_max": 4,
+      "every_meal": false,
+      "weight_rate": {
+        "kind": "stable",
+        "band_pct": 0
+      },
+      "extra_anchor_key": "nutrition.anchor.regularMealsProduce"
+    },
+    "performance": {
+      "phase_key": "nutrition.phase.performance",
+      "protein_meals_key": "nutrition.anchor.proteinMealsStandard",
+      "meals_per_day_min": 3,
+      "meals_per_day_max": 4,
+      "every_meal": false,
+      "weight_rate": {
+        "kind": "stable",
+        "band_pct": 0
+      },
+      "extra_anchor_key": "nutrition.anchor.carbsBeforeHardSessions"
+    }
+  },
+  "protein_context_key": "nutrition.proteinContext",
+  "protein_context_habit_key": "nutrition.proteinContextHabit",
+  "protein_examples_key": "nutrition.proteinExamples",
+  "anchors_section_key": "nutrition.anchorsTitle"
+}
