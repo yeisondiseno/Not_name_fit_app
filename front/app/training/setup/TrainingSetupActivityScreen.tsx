@@ -2,7 +2,6 @@
 import { useState } from "react";
 // Libraries
 import { useTranslation } from "react-i18next";
-
 // Components
 import { OnboardingScaffold } from "@/onboarding/OnboardingScaffold";
 import { Text } from "@/ui/Text";
@@ -20,14 +19,21 @@ export const TrainingSetupActivityScreen = () => {
 
   const onContinue = async (): Promise<void> => {
     setLoading(true);
+    const at = isoNow();
+    await persistTrainingSetupWrite({
+      op: "recurring_put",
+      payload: { client_updated_at: at, activities: [] },
+      step: TRAINING_STEP_ACTIVITY,
+    });
     await persistTrainingSetupWrite({
       op: "setup_step",
       payload: {
         step: TRAINING_STEP_ACTIVITY,
         values: { done: true },
-        client_updated_at: isoNow(),
+        client_updated_at: at,
       },
       step: TRAINING_STEP_ACTIVITY,
+      profilePatch: { recurring_activities: [] },
     });
     trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_ACTIVITY });
     goNext(TRAINING_STEP_ACTIVITY);

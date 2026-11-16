@@ -34,6 +34,7 @@ export type TrainingSetupStackParamList = {
   TrainingSetupPlace: undefined;
   TrainingSetupInventory: undefined;
   TrainingSetupReveal: undefined;
+  TrainingSetupLimited: undefined;
 };
 
 export type TrainingStackParamList = {

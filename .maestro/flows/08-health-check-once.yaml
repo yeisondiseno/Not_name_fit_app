@@ -1,0 +1,12 @@
+# Shared health check: PAR-Q once tap and continue from training setup entry.
+appId: ${APP_ID}
+---
+- runFlow: 05-onboarding-v3-minimal.yaml
+- tapOn:
+    id: today-setup-training
+- extendedWaitUntil:
+    visible:
+      id: healthcheck-none
+    timeout: 20000
+- assertVisible:
+    id: healthcheck-none

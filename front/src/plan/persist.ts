@@ -5,6 +5,7 @@ import { endsOn, isoMondayOf, isoWeekday, scheduledOn } from "@/plan/dates";
 import { generatePlan } from "@/plan/generatePlan";
 import { getActivePlan, insertTrainingPlan, supersedeActivePlans } from "@/repositories/planRepository";
 import { insertPlanSession } from "@/repositories/planSessionRepository";
+import { getActiveUser } from "@/repositories/userRepository";
 import { trackEvent } from "@/analytics/events";
 
 // Types
@@ -80,7 +81,10 @@ export const persistGeneratedPlan = async (
     }
   }
 
-  trackEvent("plan_generated");
+  const active = await getActiveUser();
+  if (active?.onboardingVariant !== "v3") {
+    trackEvent("plan_generated");
+  }
   return { planClientId: stored.clientId };
 };
 

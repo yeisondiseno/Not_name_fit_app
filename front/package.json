@@ -14,12 +14,16 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "test:parity": "jest src/recovery/__tests__/parity.test.ts src/nutrition/__tests__/parity.test.ts src/plan/__tests__/applyDiff.test.ts src/plan/__tests__/proposalSafety.test.ts src/units/__tests__/parity.test.ts src/inventory/__tests__/parity.test.ts",
+    "test:parity": "jest src/recovery/__tests__/parity.test.ts src/nutrition/__tests__/parity.test.ts src/plan/__tests__/applyDiff.test.ts src/plan/__tests__/proposalSafety.test.ts src/units/__tests__/parity.test.ts src/inventory/__tests__/parity.test.ts src/setup/__tests__/gates.test.ts src/setup/__tests__/outboxSchemas.test.ts src/analytics/__tests__/events.test.ts",
     "e2e": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/02-log-index-happy-path.yaml",
     "e2e:onboarding": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/01-onboarding-to-today.yaml",
     "e2e:onboarding-v3": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/05-onboarding-v3-minimal.yaml",
     "e2e:onboarding-resume": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/03-onboarding-resume.yaml",
-    "e2e:under-18": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/04-under-18-blocked.yaml"
+    "e2e:under-18": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/04-under-18-blocked.yaml",
+    "e2e:training-setup": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/06-training-setup-to-reveal.yaml",
+    "e2e:strength-locked": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/07-strength-locked-until-setup.yaml",
+    "e2e:health-check-once": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/08-health-check-once.yaml",
+    "e2e:setup-resume": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/09-setup-resume.yaml"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.1",

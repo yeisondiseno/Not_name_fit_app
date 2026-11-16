@@ -19,8 +19,10 @@ import { trackEvent } from "@/analytics/events";
 import { generatePlan } from "@/plan/generatePlan";
 import { persistGeneratedPlan } from "@/plan/persist";
 import { summaryFromGeneratedPlan, defaultWeekdaysFor } from "@/plan/summary";
+import { inventoryFeasibility } from "@/inventory/feasibility";
 import { bundledPlanTemplatesV2 } from "@/plan/templates";
 import { getCurrentScreening } from "@/screening/screeningStore";
+import { getLocalInventory } from "@/repositories/inventoryRepository";
 import { persistTrainingSetupWrite } from "@/setup/useTrainingSetup";
 import { TRAINING_STEP_REVEAL } from "@/setup/trainingSteps";
 import { getActiveUser } from "@/repositories/userRepository";
@@ -38,7 +40,7 @@ export const TrainingSetupRevealScreen = () => {
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof readCachedProfile>>>({});
 
   useEffect(() => {
-    trackEvent("setup_started", { block: "training" });
+    trackEvent("plan_revealed");
     void (async () => {
       const cached = await readCachedProfile();
       const screening = await getCurrentScreening();
@@ -51,6 +53,35 @@ export const TrainingSetupRevealScreen = () => {
   }, []);
 
   const equipment = profile.equipment ?? "full_gym";
+  const trainingPlace = profile.training_place ?? (equipment === "full_gym" ? "gym" : "home");
+
+  useEffect(() => {
+    if (limited || daysPerWeek < 2) {
+      return;
+    }
+    void (async () => {
+      const asked = Math.min(4, Math.max(2, daysPerWeek)) as 2 | 3 | 4;
+      let offered = asked;
+      let lowStimulus = false;
+      if (trainingPlace === "gym" || equipment === "full_gym") {
+        offered = asked;
+      } else {
+        const user = await getActiveUser();
+        const inv = user ? await getLocalInventory(user.id) : null;
+        const items = (inv?.items ?? {}) as Record<string, unknown>;
+        const feas = inventoryFeasibility("home", null, items, asked);
+        const maxOffered = feas.offered_days.length > 0 ? Math.max(...feas.offered_days) : 2;
+        offered = Math.min(asked, Math.max(2, maxOffered)) as 2 | 3 | 4;
+        lowStimulus = feas.low_stimulus;
+      }
+      trackEvent("plan_days_offered", {
+        days_asked: asked,
+        days_offered: offered,
+        low_stimulus: lowStimulus,
+      });
+    })();
+  }, [daysPerWeek, equipment, limited, trainingPlace]);
+
   const summary = useMemo(() => {
     if (!profile.goal || !profile.training_experience) {
       return null;
@@ -108,7 +139,6 @@ export const TrainingSetupRevealScreen = () => {
       accountState: limited ? "active_limited" : "active",
       profilePatch: { training_weekdays: weekdays },
     });
-    trackEvent("plan_revealed", { block: "training" });
     trackEvent("setup_completed", { block: "training" });
     navigation.navigate("TrainingHome");
     setLoading(false);

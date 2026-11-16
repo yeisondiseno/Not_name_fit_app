@@ -1,6 +1,7 @@
 {
   "title": "Today",
   "setup.setUp": "Set up",
+  "setup.complete": "Done",
   "setup.training.title": "Training",
   "setup.food.title": "Food",
   "setup.sleep.title": "Sleep",

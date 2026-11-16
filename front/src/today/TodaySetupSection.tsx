@@ -8,11 +8,13 @@ import { AppIcons } from "@/ui/icons";
 
 // Utils
 import { useFlag } from "@/flags/useFlag";
+import { useBlockGate } from "@/setup/gates";
 
-/** Slice 1 placeholder — routes to block setup stacks in later slices (TRD §7.14). */
+/** Block setup entry points (TRD §9.7). Training routes when `v3_training_setup` is on. */
 export const TodaySetupSection = () => {
   const { t } = useTranslation("today");
   const v3 = useFlag("v3_onboarding_minimal");
+  const { redirectIfNeeded, trainingBlocked } = useBlockGate();
   if (!v3) {
     return null;
   }
@@ -23,17 +25,30 @@ export const TodaySetupSection = () => {
   ];
   return (
     <Card>
-      {rows.map(({ block, icon }, index) => (
-        <ListRow
-          key={block}
-          icon={icon}
-          title={t(`setup.${block}.title`)}
-          supporting={t("setup.setUp")}
-          divider={index > 0}
-          disabled
-          onPress={() => undefined}
-        />
-      ))}
+      {rows.map(({ block, icon }, index) => {
+        const pendingTraining = block === "training" && trainingBlocked;
+        const rowDisabled = block !== "training" || !trainingBlocked;
+        return (
+          <ListRow
+            key={block}
+            icon={icon}
+            title={t(`setup.${block}.title`)}
+            supporting={
+              block === "training" && !trainingBlocked
+                ? t("setup.complete", { defaultValue: "" })
+                : t("setup.setUp")
+            }
+            divider={index > 0}
+            disabled={rowDisabled}
+            testID={`today-setup-${block}`}
+            onPress={() => {
+              if (pendingTraining) {
+                void redirectIfNeeded("training");
+              }
+            }}
+          />
+        );
+      })}
     </Card>
   );
 };

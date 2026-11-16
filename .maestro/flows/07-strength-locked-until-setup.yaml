@@ -1,0 +1,10 @@
+# User with v3 onboarding but incomplete training setup cannot open Strength home (redirects to setup).
+appId: ${APP_ID}
+---
+- runFlow: 05-onboarding-v3-minimal.yaml
+- tapOn:
+    id: tab-exercise
+- extendedWaitUntil:
+    visible:
+      id: healthcheck-continue
+    timeout: 20000

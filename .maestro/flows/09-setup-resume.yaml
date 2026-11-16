@@ -1,0 +1,12 @@
+# Resume training setup at saved step after relaunch (manual: complete one step, kill app, rerun from step).
+appId: ${APP_ID}
+---
+- runFlow: 06-training-setup-to-reveal.yaml
+- stopApp
+- launchApp
+- tapOn:
+    id: tab-exercise
+- extendedWaitUntil:
+    visible:
+      id: healthcheck-continue
+    timeout: 30000

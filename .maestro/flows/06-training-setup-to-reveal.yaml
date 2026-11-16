@@ -1,0 +1,18 @@
+# Training setup funnel (requires v3_onboarding_minimal + v3_training_setup).
+appId: ${APP_ID}
+---
+- runFlow: 05-onboarding-v3-minimal.yaml
+- tapOn:
+    id: today-setup-training
+- extendedWaitUntil:
+    visible:
+      id: healthcheck-none
+    timeout: 20000
+- tapOn:
+    id: healthcheck-none
+- tapOn:
+    id: healthcheck-continue
+- extendedWaitUntil:
+    visible:
+      text: ".*"
+    timeout: 15000

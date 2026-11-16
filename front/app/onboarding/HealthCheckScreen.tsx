@@ -1,48 +1,47 @@
 // React
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 // Libraries
 import { useNavigation, useRoute } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 import * as Crypto from "expo-crypto";
 
 // Components
-import { Banner } from "@/ui/Banner";
-import { Button } from "@/ui/Button";
-import { OnboardingScaffold } from "@/onboarding/OnboardingScaffold";
+import { HealthCheck, type HealthCheckAnswers } from "@/screening/HealthCheck";
+import { OnboardingProgress } from "@/ui/OnboardingProgress";
+import { ScreenScroll } from "@/ui/layout/ScreenScroll";
+import { Stack } from "@/ui/layout/Stack";
 import { Text } from "@/ui/Text";
-import { YesNoRow } from "@/ui/YesNoRow";
 
 // Utils
 import { isoNow } from "@/db/database";
+import { enqueueOutbox } from "@/onboarding/onboardingRepository";
+import { flushOutbox } from "@/onboarding/outbox";
 import { persistOnboardingWrite, useOnboardingState } from "@/onboarding/useOnboardingState";
 import { persistTrainingSetupWrite, useTrainingSetup } from "@/setup/useTrainingSetup";
+import { assertOutboxPayload } from "@/setup/outboxSchemas";
 import { TRAINING_STEP_HEALTH } from "@/setup/trainingSteps";
 import { progressForScreen, SCREEN_HEALTH_CHECK } from "@/onboarding/screens";
-import { loadQuestionnaire, questionIds } from "@/screening/questionnaire";
 import { deriveStatus } from "@/screening/deriveStatus";
 import { saveCurrentScreening, savePendingScreening } from "@/screening/screeningStore";
+import type { ScreeningAnsweredIn } from "@/screening/screeningStore";
 import { trackEvent } from "@/analytics/events";
+import type { TrainingSetupStackParamList } from "@/navigation/types";
 
-// Types
+export type HealthCheckMode = "onboarding" | "redo" | "training_setup" | "food_setup";
 
 type HealthCheckScreenProps = {
-  mode?: "onboarding" | "redo" | "training_setup";
+  mode?: HealthCheckMode;
 };
 
 export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
   const { t } = useTranslation(["onboarding", "common"]);
   const navigation = useNavigation();
   const route = useRoute();
-  const routeMode = (
-    route.params as { mode?: "onboarding" | "redo" | "training_setup" } | undefined
-  )?.mode;
+  const routeMode = (route.params as { mode?: HealthCheckMode } | undefined)?.mode;
   const resolvedMode = mode ?? routeMode ?? "onboarding";
   const { variant, screens, goNext } = useOnboardingState();
   const trainingSetup = useTrainingSetup();
-  const ids = useMemo(() => questionIds(), []);
-  const [answers, setAnswers] = useState<Record<string, boolean | null>>(
-    Object.fromEntries(ids.map((id) => [id, null])),
-  );
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -51,30 +50,26 @@ export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
     }
   }, [resolvedMode, variant]);
 
-  const allAnswered = ids.every((id) => typeof answers[id] === "boolean");
-  const derived = allAnswered
-    ? deriveStatus(
-        loadQuestionnaire(),
-        Object.fromEntries(ids.map((id) => [id, Boolean(answers[id])])),
-      )
-    : null;
-  const limited = derived?.status === "limited";
-  const obstetric = derived?.requires_obstetric_clearance === true;
   const progress = progressForScreen(SCREEN_HEALTH_CHECK, screens);
 
-  const setAllNo = (): void => {
-    setAnswers(Object.fromEntries(ids.map((id) => [id, false])));
+  const answeredInForMode = (): ScreeningAnsweredIn | undefined => {
+    if (resolvedMode === "training_setup") {
+      return "training";
+    }
+    if (resolvedMode === "food_setup") {
+      return "food";
+    }
+    return undefined;
   };
 
-  const handleContinue = async (): Promise<void> => {
-    if (!allAnswered || !derived) {
-      return;
-    }
+  const handleContinue = async (
+    payloadAnswers: HealthCheckAnswers,
+    derived: ReturnType<typeof deriveStatus>,
+  ): Promise<void> => {
     setLoading(true);
     const clientId = Crypto.randomUUID();
     const answeredAt = isoNow();
-    const payloadAnswers = Object.fromEntries(ids.map((id) => [id, Boolean(answers[id])]));
-    const answeredIn = resolvedMode === "training_setup" ? ("training" as const) : undefined;
+    const answeredIn = answeredInForMode();
     await savePendingScreening(clientId, payloadAnswers, answeredAt, answeredIn);
     await saveCurrentScreening({
       status: derived.status,
@@ -82,15 +77,33 @@ export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
       flagged_questions: derived.flagged,
       requires_obstetric_clearance: derived.requires_obstetric_clearance,
     });
+    if (answeredIn) {
+      trackEvent("health_check_completed", { answered_in: answeredIn });
+    }
+
     if (resolvedMode === "training_setup") {
       trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_HEALTH });
+      const limited = derived.status === "limited";
       await persistTrainingSetupWrite({
         op: "health_screening",
         payload: { client_id: clientId, answered_in: "training" },
         step: TRAINING_STEP_HEALTH,
         accountState: limited ? "active_limited" : undefined,
       });
-      trainingSetup.goNext(TRAINING_STEP_HEALTH);
+      if (limited) {
+        (navigation as NativeStackNavigationProp<TrainingSetupStackParamList>).navigate(
+          "TrainingSetupLimited",
+        );
+      } else {
+        trainingSetup.goNext(TRAINING_STEP_HEALTH);
+      }
+    } else if (resolvedMode === "food_setup") {
+      trackEvent("setup_step_completed", { block: "food", step: "safety_screens_done" });
+      const payload = { client_id: clientId, answered_in: "food" as const };
+      assertOutboxPayload("health_screening", payload);
+      await enqueueOutbox("health_screening", payload);
+      void flushOutbox();
+      navigation.goBack();
     } else {
       await persistOnboardingWrite({
         op: "health_screening",
@@ -108,51 +121,24 @@ export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
   };
 
   return (
-    <OnboardingScaffold
-      title={t("healthCheckTitle")}
-      progressLabel={
-        resolvedMode === "onboarding"
-          ? t("stepCount", { step: progress.n, total: progress.nTotal })
-          : undefined
-      }
-      continueLabel={t("common:continue")}
-      onContinue={() => void handleContinue()}
-      continueDisabled={!allAnswered}
-      continueHint={t("continueHintHealth")}
-      loading={loading}
-      continueTestID="healthcheck-continue"
-    >
-      <Banner message={t("healthCheckHint")} variant="info" />
-      {limited ? (
-        <Banner
-          live
-          message={t(obstetric ? "healthCheckReferralQ6" : "healthCheckReferral")}
-          variant="warning"
+    <ScreenScroll>
+      <Stack>
+        {resolvedMode === "onboarding" ? (
+          <OnboardingProgress
+            label={t("stepCount", { step: progress.n, total: progress.nTotal })}
+            testID="onboarding-progress"
+          />
+        ) : null}
+        <Text variant="h1" accessibilityRole="header">
+          {t("healthCheckTitle")}
+        </Text>
+        <HealthCheck
+          continueLabel={t("common:continue")}
+          continueHint={t("continueHintHealth")}
+          loading={loading}
+          onContinue={(answers, derived) => void handleContinue(answers, derived)}
         />
-      ) : null}
-      {ids.map((id, index) => (
-        <YesNoRow
-          key={id}
-          label={t(`healthCheck.${id}`)}
-          value={answers[id] ?? null}
-          onChange={(value) => setAnswers((current) => ({ ...current, [id]: value }))}
-          yesLabel={t("common:yes")}
-          noLabel={t("common:no")}
-          unansweredLabel={t("unanswered")}
-          hint={t("healthCheckQuestionHint", { n: index + 1 })}
-          testID={`healthcheck-${id}`}
-        />
-      ))}
-      <Button
-        label={t("healthCheckNone")}
-        variant="secondary"
-        testID="healthcheck-none"
-        onPress={setAllNo}
-        fullWidth
-      />
-      {ids.every((id) => answers[id] === false) ? (
-        <Text accessibilityLiveRegion="polite">{t("healthCheckAllNo")}</Text>
-      ) : null}
-    </OnboardingScaffold>
+      </Stack>
+    </ScreenScroll>
   );
 };

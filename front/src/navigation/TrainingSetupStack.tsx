@@ -1,3 +1,5 @@
+// React
+import { useEffect } from "react";
 // Libraries
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
@@ -11,11 +13,13 @@ import { TrainingSetupGoalScreen } from "@/app/training/setup/TrainingSetupGoalS
 import { TrainingSetupInventoryScreen } from "@/app/training/setup/TrainingSetupInventoryScreen";
 import { TrainingSetupPainScreen } from "@/app/training/setup/TrainingSetupPainScreen";
 import { TrainingSetupPlaceScreen } from "@/app/training/setup/TrainingSetupPlaceScreen";
+import { TrainingSetupLimitedSummaryScreen } from "@/app/training/setup/TrainingSetupLimitedSummaryScreen";
 import { TrainingSetupRevealScreen } from "@/app/training/setup/TrainingSetupRevealScreen";
 
 // Utils
 import { getCompactHeaderOptions } from "@/navigation/headerOptions";
-import { routeForTrainingStep } from "@/setup/trainingSteps";
+import { routeForTrainingStep, TRAINING_STEP_REVEAL } from "@/setup/trainingSteps";
+import { trackEvent } from "@/analytics/events";
 import { useSessionStore } from "@/stores/appStores";
 import { useTheme } from "@/ui/theme/ThemeProvider";
 
@@ -29,6 +33,20 @@ export const TrainingSetupStack = () => {
   const { t } = useTranslation("onboarding");
   const step = useSessionStore((state) => state.trainingSetupStep ?? 0);
   const initialRouteName = routeForTrainingStep(step);
+
+  useEffect(() => {
+    trackEvent("setup_started", { block: "training" });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (useSessionStore.getState().trainingSetupCompletedAt === null) {
+        const atStep = useSessionStore.getState().trainingSetupStep ?? 0;
+        const reportStep = atStep > TRAINING_STEP_REVEAL ? TRAINING_STEP_REVEAL : atStep;
+        trackEvent("setup_exited", { block: "training", step: reportStep });
+      }
+    };
+  }, []);
 
   return (
     <Stack.Navigator
@@ -84,6 +102,11 @@ export const TrainingSetupStack = () => {
         name="TrainingSetupReveal"
         component={TrainingSetupRevealScreen}
         options={{ title: t("revealTitle"), gestureEnabled: false }}
+      />
+      <Stack.Screen
+        name="TrainingSetupLimited"
+        component={TrainingSetupLimitedSummaryScreen}
+        options={{ title: t("revealLimitedTitle"), gestureEnabled: false }}
       />
     </Stack.Navigator>
   );

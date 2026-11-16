@@ -1,6 +1,7 @@
 {
   "title": "Hoy",
   "setup.setUp": "Configurar",
+  "setup.complete": "Listo",
   "setup.training.title": "Entrenamiento",
   "setup.food.title": "Alimentación",
   "setup.sleep.title": "Sueño",

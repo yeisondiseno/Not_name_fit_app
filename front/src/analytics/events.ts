@@ -1,5 +1,16 @@
 type Primitive = string | number | boolean;
 
+const TRAINING_SETUP_STEPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+const FOOD_SETUP_STAGES = [
+  "foods_meals",
+  "safety_screens_done",
+  "anchors_shown",
+] as const;
+const SETUP_BLOCKS = ["training", "food", "sleep"] as const;
+const SETUP_STEPS = [...TRAINING_SETUP_STEPS, ...FOOD_SETUP_STAGES] as const;
+
+const COUNT_BUCKETS = ["0", "1-5", "6-10", "11-15", "16-20", "21+"] as const;
+
 export const EVENT_SCHEMA = {
   onboarding_screen_viewed: {
     screen_index: [0, 1, 2, 3, 4, 5, 6, 7],
@@ -26,6 +37,19 @@ export const EVENT_SCHEMA = {
   beta_feedback_submitted: {},
   profile_prompt_shown: {},
   plan_generated: {},
+  setup_started: { block: SETUP_BLOCKS },
+  setup_step_completed: { block: SETUP_BLOCKS, step: SETUP_STEPS },
+  setup_exited: { block: SETUP_BLOCKS, step: SETUP_STEPS },
+  setup_completed: { block: SETUP_BLOCKS },
+  health_check_completed: { answered_in: ["training", "food"] },
+  inventory_started: { place: ["gym", "home"] },
+  inventory_completed: { place: ["gym", "home"] },
+  plan_days_offered: {
+    days_asked: [2, 3, 4],
+    days_offered: [2, 3, 4],
+    low_stimulus: [true, false],
+  },
+  plan_revealed: {},
   session_logged: {
     outcome: ["done", "adjusted", "skipped", "replaced"],
     band: ["green", "yellow", "red"],
@@ -42,6 +66,30 @@ export const EVENT_SCHEMA = {
       "day_closed",
     ],
   },
+  routine_item_shown: { kind: ["strength", "complementary", "walk", "rest"] },
+  routine_item_opened: { kind: ["strength", "complementary", "walk", "rest"] },
+  routine_item_completed: {
+    kind: ["strength", "complementary", "walk", "rest"],
+    status: ["done", "adjusted", "partial", "skipped", "rested"],
+  },
+  session_started: { session_type: ["normal", "deload"] },
+  session_sets_logged: {
+    sets_logged: COUNT_BUCKETS,
+    sets_planned: COUNT_BUCKETS,
+  },
+  exercise_substituted: {},
+  session_finished: {
+    outcome: ["done", "adjusted", "partial", "skipped"],
+    session_type: ["normal", "deload"],
+  },
+  walk_logged: { input_mode: ["minutes", "steps"] },
+  complementary_completed: { state: ["done", "partial", "skipped"] },
+  review_card_shown: { review_kind: ["week2", "closing"] },
+  review_card_accepted: { review_kind: ["week2", "closing"] },
+  review_card_not_now: { review_kind: ["week2", "closing"] },
+  place_change_card_shown: {},
+  place_change_card_accepted: {},
+  place_change_card_not_now: {},
 } as const;
 
 export type AnalyticsEvent = keyof typeof EVENT_SCHEMA;
@@ -211,3 +259,15 @@ export const markSignedOut = (): void => {
   }
   blocked = false;
 };
+
+/** Slice 2 sanity: v3 training setup emits only allow-listed setup events. */
+export const expectedTrainingSetupEventNames = (): string[] => [
+  "setup_started",
+  "health_check_completed",
+  "setup_step_completed",
+  "inventory_started",
+  "inventory_completed",
+  "plan_days_offered",
+  "plan_revealed",
+  "setup_completed",
+];

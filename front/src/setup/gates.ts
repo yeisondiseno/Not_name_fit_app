@@ -31,6 +31,9 @@ export const strengthLocked = (input: SetupGateInput): boolean => {
 export const trainingSetupRequired = (input: SetupGateInput): boolean =>
   strengthLocked(input);
 
+export type { SetupBlock } from "@/setup/useBlockGate";
+export { useBlockGate } from "@/setup/useBlockGate";
+
 export const resolvedTrainingSetupRoute = (
   input: SetupGateInput,
   trainingPlace: "gym" | "home" | null,

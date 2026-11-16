@@ -50,8 +50,6 @@ export const persistTrainingSetupWrite = async (input: {
     accountState: input.accountState ?? user.accountState,
     goal:
       (input.profilePatch?.goal as import("@/domain/types").UserGoal | undefined) ?? user.goal,
-    trainingDaysPerWeek:
-      (input.profilePatch?.days_per_week as number | undefined) ?? user.trainingDaysPerWeek,
   });
   useSessionStore.getState().setSession({
     trainingSetupStep: nextStep,

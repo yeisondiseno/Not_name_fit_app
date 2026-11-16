@@ -1,5 +1,5 @@
 // React
-import { useState } from "react";
+import { useEffect, useState } from "react";
 // Libraries
 import * as Crypto from "expo-crypto";
 import { useTranslation } from "react-i18next";
@@ -34,6 +34,10 @@ export const TrainingSetupInventoryScreen = () => {
   const { t } = useTranslation(["onboarding", "common"]);
   const { goNext } = useTrainingSetup();
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    trackEvent("inventory_started", { place: "home" });
+  }, []);
 
   const onContinue = async (): Promise<void> => {
     setLoading(true);
@@ -70,6 +74,7 @@ export const TrainingSetupInventoryScreen = () => {
       step: TRAINING_STEP_INVENTORY,
       profilePatch: { equipment: "home_dumbbells" },
     });
+    trackEvent("inventory_completed", { place: "home" });
     trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_INVENTORY });
     goNext(TRAINING_STEP_INVENTORY, "home");
     setLoading(false);
