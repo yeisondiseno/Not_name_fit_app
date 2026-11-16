@@ -1,0 +1,1 @@
+"""Regional safety copy resolution (v3)."""

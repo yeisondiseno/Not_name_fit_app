@@ -10,7 +10,7 @@ from typing import Final
 
 from app.config import Settings, get_settings
 
-FLAGS_VERSION: Final = "2026-10-29.4"
+FLAGS_VERSION: Final = "2026-11-11.1"
 
 DEFAULT_FLAGS: Final[dict[str, bool]] = {
     "onboarding_body_sleep": True,
@@ -19,6 +19,15 @@ DEFAULT_FLAGS: Final[dict[str, bool]] = {
     "slice_c_today_v2": True,
     "slice_d_food_anchors": True,
     "slice_e_coach_proposals": True,
+    "v3_onboarding_minimal": False,
+    "v3_training_setup": False,
+    "v3_today_routine": False,
+    "v3_guided_session": False,
+    "v3_mesocycle_closing": False,
+    "v3_food_setup": False,
+    "v3_sleep_setup": False,
+    "analytics_us_enabled": True,
+    "sex_prefer_not_to_say": False,
 }
 
 

@@ -1,0 +1,44 @@
+{
+  "version": "age_bounds.v1",
+  "schema_version": "1.0.0",
+  "reference_year": {
+    "source": "server_utc_calendar_year",
+    "description": "Y in the age formulas. Set to the calendar year of the server UTC date at evaluation time (client twin uses the same Y for parity tests)."
+  },
+  "inputs": {
+    "birth_year": {
+      "type": "integer",
+      "min": 1900,
+      "max": "reference_year"
+    },
+    "reference_year": {
+      "type": "integer",
+      "alias": "Y"
+    }
+  },
+  "formulas": {
+    "age_min": "Y - birth_year - 1",
+    "age_max": "Y - birth_year"
+  },
+  "thresholds": {
+    "p1_show_if_age_min_lte": 50,
+    "over45_prompt_if_age_max_gte": 45
+  },
+  "outputs": {
+    "age_min": "integer",
+    "age_max": "integer",
+    "p1_show": "age_min <= thresholds.p1_show_if_age_min_lte",
+    "over45_prompt": "age_max >= thresholds.over45_prompt_if_age_max_gte"
+  },
+  "evaluator": {
+    "ts": "evaluateAgeBounds(birth_year, reference_year)",
+    "python": "evaluate_age_bounds(birth_year, reference_year)"
+  },
+  "excluded": {
+    "adult_gate": "The 18+ gate runs once on the full birth_date at input only (TRD §6.9.1). It is not re-evaluated from birth_year and is not part of this ruleset."
+  },
+  "conservative_bias": {
+    "p1_show": "F4 P1 (period question): show when age_min <= 50 so a +/-1 year error never hides the question (app-flow §7.0; sex female and screening Q6 not Yes are applied outside this ruleset).",
+    "over45_prompt": "Re-screening prompt (app-flow §4.3): show when age_max >= 45 so a +/-1 year error never skips the prompt."
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "version": "region_config.v1",
+  "schema_version": "1.0.0",
+  "regions": {
+    "US": {
+      "unit_system_default": "imperial",
+      "food_example_set": "us",
+      "emergency_key": "safety.emergency.US",
+      "crisis_key": "safety.crisis.US",
+      "copy_verified": false
+    },
+    "CO": {
+      "unit_system_default": "metric",
+      "food_example_set": "latam",
+      "emergency_key": "safety.emergency.CO",
+      "crisis_key": "safety.crisis.CO",
+      "copy_verified": true
+    },
+    "default": {
+      "unit_system_default": "metric",
+      "food_example_set": "latam",
+      "emergency_key": "safety.emergency.default",
+      "crisis_key": "safety.crisis.default",
+      "copy_verified": false
+    }
+  },
+  "unverified_fallback": {
+    "emergency_key": "safety.emergency.default",
+    "crisis_key": "safety.crisis.default"
+  }
+}

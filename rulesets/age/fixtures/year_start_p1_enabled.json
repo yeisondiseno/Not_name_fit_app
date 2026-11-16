@@ -1,0 +1,15 @@
+{
+  "name": "year_start_p1_enabled",
+  "description": "Year-start edge: same birth_year shows P1 when Y ticks (age_min drops from 51 to 50)",
+  "ruleset_version": "age_bounds.v1",
+  "inputs": {
+    "birth_year": 1974,
+    "reference_year": 2025
+  },
+  "expected": {
+    "age_min": 50,
+    "age_max": 51,
+    "p1_show": true,
+    "over45_prompt": true
+  }
+}

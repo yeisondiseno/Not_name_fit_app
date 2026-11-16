@@ -1,0 +1,15 @@
+{
+  "name": "over45_on_age_max_46",
+  "description": "44/45/46 band: age_max 46 keeps the >= 45 prompt on",
+  "ruleset_version": "age_bounds.v1",
+  "inputs": {
+    "birth_year": 1980,
+    "reference_year": 2026
+  },
+  "expected": {
+    "age_min": 45,
+    "age_max": 46,
+    "p1_show": true,
+    "over45_prompt": true
+  }
+}

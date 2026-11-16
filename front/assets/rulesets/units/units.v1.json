@@ -1,0 +1,51 @@
+{
+  "version": "units.v1",
+  "schema_version": "1.0.0",
+  "factors": {
+    "lb_to_kg": 0.45359237,
+    "kg_to_lb": 2.204622621848776,
+    "in_to_cm": 2.54,
+    "cm_to_in": 0.3937007874015748,
+    "oz_to_g": 28.349523125,
+    "g_to_oz": 0.0352739619495804,
+    "cup_to_ml": 240,
+    "ml_to_cup": 0.004166666666666667
+  },
+  "rounding": {
+    "mode": "half_up",
+    "apply_at": "output_only"
+  },
+  "accepted_ranges": {
+    "body_weight": {
+      "kg": { "min": 30.0, "max": 250.0, "max_decimals": 1 },
+      "lb": { "min": 66.2, "max": 551.1, "max_decimals": 1, "inward_of_kg_limits": true }
+    },
+    "body_height": {
+      "cm": { "min": 120.0, "max": 230.0, "max_decimals": 1 },
+      "in": { "min": 48.0, "max": 90.0, "max_decimals": 1, "inward_of_cm_limits": true }
+    },
+    "inventory_weight": {
+      "kg": { "min": 0.5, "max": 500.0, "max_decimals": 2 },
+      "lb": { "min": 0.5, "max": 500.0, "max_decimals": 2 }
+    },
+    "set_load": {
+      "kg": { "min": 0.5, "max": 1000.0, "max_decimals": 1 },
+      "lb": { "min": 0.5, "max": 1000.0, "max_decimals": 1 }
+    }
+  },
+  "defaults": {
+    "barbell": {
+      "kg": 20,
+      "lb": 45
+    }
+  },
+  "equipment_increments": {
+    "US": {
+      "unvalidated_market_assumption": true,
+      "assumption_id": "Q-V3-14",
+      "default_barbell_lb": 45,
+      "dumbbell_step_lb": 5,
+      "plate_increments_lb": [2.5, 5, 10, 25, 35, 45]
+    }
+  }
+}

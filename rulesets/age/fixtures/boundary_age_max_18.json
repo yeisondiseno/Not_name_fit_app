@@ -1,0 +1,15 @@
+{
+  "name": "boundary_age_max_18",
+  "description": "17/18 band edge: maximum possible age is 18",
+  "ruleset_version": "age_bounds.v1",
+  "inputs": {
+    "birth_year": 2008,
+    "reference_year": 2026
+  },
+  "expected": {
+    "age_min": 17,
+    "age_max": 18,
+    "p1_show": true,
+    "over45_prompt": false
+  }
+}

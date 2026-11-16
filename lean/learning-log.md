@@ -113,3 +113,18 @@ Consequences:
 | Remaining blockers before build | (1) `rulesets/` changes in `app-flow.md` §6.8 (semver bump, parity fixtures, proposal validation) — Training Coach. (2) Runtime meaning of nutrition handoff **T20** (and physio T19) — Training Coach + Nutrition Coach; until then server refuses `handoff_required` diffs (TRD §7.19). (3) Open PO items: C1/C2 (walk level 3), check-in placement, clearance self-declared vs document, success thresholds / sample size before launch, sex "prefer not to say", US 911/988 copy verify. (4) Security 16/17 and accessibility 15 on every slice — never overridden |
 | Misaligned pointers (owners) | `planing/TRD.md` and `planing/implementation-plan.md` Product headers still say cohort "to be decided" → Agent 04. `planing/ui-ux-brief.md` §1.1 / roadmap still treat Colombia vs US as open → Agent 09. `app-flow.md` Status/§13 corrected in this pass |
 | Cycle status | **Open.** No `pivot-decision.md` |
+
+---
+
+## 2026-11-16 — v3 code implementation start (Agent 24)
+
+| Field | Value |
+| ----- | ----- |
+| Event | v3 code implementation begins: pre-flight step **104** (v3 flags, `FLAGS_VERSION = 2026-11-11.1`, backend/client parity test); Slice 1 steps **105+** in scope |
+| **Gate verdict** | **PASS** — covered by the **2026-10-29** learning-gate override (`experiment-card.md` §10.1; logged 2026-10-29). **No new experiment ID.** Pre-registered thresholds unchanged |
+| Re-affirmed conditions | All six conditions from the 2026-11-11 v3 gate entry remain binding (no threshold retrofit; no A/B at start; events-only NFR-04 instrumentation; traceability A-020…A-026; Colombia cohort for gated metrics; closing proposals not in EXP-005) |
+| What this does **not** unlock | G1, G2, EXP-001/002/003 **Result** rows; pivot-or-persevere. Override covers **building**, not **evidence** |
+| Implementation-plan deps | Step **104** has no learning blocker. Steps **105+** still require pre-flight **102** (Agent 17 TRD v3.1 re-review) and **104** per `planing/implementation-plan.md` — not a learning-gate block |
+| Non-learning blockers (unchanged) | Rulesets `app-flow.md` §6.8; nutrition handoff **T20** closed / physio **T19** open; open PO items — mainly later slices; Slice 1 onboarding/minimal path proceeds under override |
+| Security / a11y | Agents **16**, **17**, **15** **not** overridden; required on every slice merge / flag-on |
+| Cycle status | **Open.** No `pivot-decision.md` |
