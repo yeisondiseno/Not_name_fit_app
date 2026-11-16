@@ -21,6 +21,7 @@ from app.db.models import (
 )
 from app.modules.onboarding.domain.state import MESOCYCLE_WEEKS
 from app.modules.onboarding.schemas import RecurringActivityInput
+from app.modules.profile.quantities import profile_height_cm, profile_weight_kg
 from app.modules.profile.schemas import ProfileV2, QuantityOut, RecurringActivityOut, RecurringActivityPatch
 from app.shared.errors import NotFoundError, UnprocessableError
 
@@ -76,8 +77,8 @@ async def build_profile_v2(session: AsyncSession, profile: UserProfile) -> Profi
     return ProfileV2(
         birth_year=profile.birth_year,
         sex=DB_TO_SEX[profile.biological_sex] if profile.birth_year is not None else None,
-        weight_kg=float(profile.weight_kg) if profile.weight_kg is not None else None,
-        height_cm=profile.height_cm,
+        weight_kg=profile_weight_kg(profile),
+        height_cm=profile_height_cm(profile),
         unit_system=profile.unit_system.value if profile.unit_system else None,
         weight=weight_v3,
         height=height_v3,

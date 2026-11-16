@@ -20,7 +20,6 @@ from app.db.models import (
 from app.modules.inventory.domain.documents import empty_home_items, validate_inventory_document
 from app.modules.inventory.domain.feasibility import inventory_feasibility
 from app.modules.plan.domain.hash import sha256_canonical
-from app.modules.setup.domain.equipment_mirror import derive_equipment_access
 from app.shared.errors import ConflictError, NotFoundError, UnprocessableError
 
 
@@ -143,7 +142,6 @@ async def put_inventory(
         row.server_updated_at = now
 
     profile.training_place = place
-    profile.equipment = derive_equipment_access(place, items, weights_known=weights_known)
     profile.updated_at = now
     await session.flush()
     regen = await _requires_regeneration(session, profile.user_id, inv_hash)

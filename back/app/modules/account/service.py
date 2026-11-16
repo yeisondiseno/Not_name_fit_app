@@ -195,6 +195,7 @@ async def build_export(
     plan_id_to_client = {p.id: p.client_id for p in plans}
 
     profile_export = dict(profile_v2)
+    profile_export.pop("birth_date", None)
     if profile_row is not None:
         profile_export["weight_tracking_locked_at"] = _iso(profile_row.weight_tracking_locked_at)
         if profile_row.guardrail_reason_ciphertext and profile_row.guardrail_reason_encryption_key_id:

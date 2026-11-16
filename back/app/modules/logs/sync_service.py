@@ -278,11 +278,18 @@ async def upsert_body_weight(session: AsyncSession, user_id: UUID, record: dict[
     if profile is not None and profile.weight_tracking_locked_at is not None:
         return measured
     now = datetime.now(UTC)
+    from decimal import Decimal as Dec
+
+    from app.db.models import WeightUnit as WU
+
+    kg = Dec(str(record["weight_kg"])).quantize(Dec("0.1"))
     stmt = insert(BodyWeightLog).values(
         user_id=user_id,
         client_id=UUID(record["client_id"]),
         measured_on=date.fromisoformat(record["measured_on"]),
-        weight_kg=record["weight_kg"],
+        weight_kg=kg,
+        weight_value=kg,
+        weight_unit=WU.kg,
         updated_at=parse_dt(record["updated_at"]),
         deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
         server_updated_at=now,
@@ -292,6 +299,8 @@ async def upsert_body_weight(session: AsyncSession, user_id: UUID, record: dict[
         set_={
             "measured_on": stmt.excluded.measured_on,
             "weight_kg": stmt.excluded.weight_kg,
+            "weight_value": stmt.excluded.weight_value,
+            "weight_unit": stmt.excluded.weight_unit,
             "updated_at": stmt.excluded.updated_at,
             "deleted_at": stmt.excluded.deleted_at,
             "server_updated_at": stmt.excluded.server_updated_at,
@@ -557,25 +566,23 @@ async def upsert_exercise_log(
         session, user_id, workout_log_client_id, workout_ids_in_push=workout_ids_in_push
     )
     parsed = parse_set_payload(record)
-    load = record.get("load_kg")
-    load_kg = Decimal(str(load)) if load is not None else None
-    if not parsed.get("legacy") and parsed.get("load_kind") == "weight" and parsed.get("load_unit") == "kg":
-        load_kg = parsed.get("load_value")
-
     values: dict[str, Any] = {
         "user_id": user_id,
         "client_id": client_id,
         "workout_log_client_id": workout_log_client_id,
         "exercise_id": str(record["exercise_id"]),
         "set_index": int(record["set_index"]),
-        "load_kg": load_kg,
         "reps": record.get("reps") if parsed.get("legacy") else parsed.get("reps", record.get("reps")),
         "rir": parsed.get("rir", record.get("rir")),
         "updated_at": parse_dt(record["updated_at"]),
         "deleted_at": parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
         "server_updated_at": now,
     }
-    if not parsed.get("legacy"):
+    if parsed.get("legacy"):
+        load = record.get("load_kg")
+        if load is not None:
+            values["load_kg"] = Decimal(str(load))
+    else:
         for key in (
             "exercise_order",
             "set_type",

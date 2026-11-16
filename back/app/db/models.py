@@ -633,6 +633,10 @@ class BodyWeightLog(Base):
     client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     measured_on: Mapped[date] = mapped_column(Date, nullable=False)
     weight_kg: Mapped[Decimal] = mapped_column(Numeric(4, 1), nullable=False)
+    weight_value: Mapped[Decimal | None] = mapped_column(Numeric(6, 1), nullable=True)
+    weight_unit: Mapped[WeightUnit | None] = mapped_column(
+        Enum(WeightUnit, name="weight_unit", create_type=False), nullable=True
+    )
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     server_updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False

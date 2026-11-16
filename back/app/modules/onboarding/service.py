@@ -316,12 +316,12 @@ def _missing_screens(ctx: UserContext) -> list[str]:
         SCREEN_ABOUT_YOU: step > SCREEN_ABOUT_YOU and profile.birth_year is not None,
         SCREEN_HEALTH_CHECK: ctx.screening is not None,
         SCREEN_BODY: step > SCREEN_BODY
-        and profile.weight_kg is not None
-        and profile.height_cm is not None,
+        and profile.weight_value is not None
+        and profile.height_value is not None,
         SCREEN_GOAL: step > SCREEN_GOAL and profile.training_experience is not None,
         SCREEN_WEEK: step > SCREEN_WEEK
         and profile.session_minutes is not None
-        and profile.equipment is not None,
+        and profile.training_place is not None,
         SCREEN_SLEEP: step > SCREEN_SLEEP,
     }
     return [
@@ -428,7 +428,11 @@ async def _create_first_plan(
         ),
         "days_per_week": profile.training_days_per_week,
         "session_minutes": profile.session_minutes or 60,
-        "equipment": profile.equipment.value if profile.equipment else "full_gym",
+        "equipment": (
+            profile.equipment.value
+            if profile.equipment
+            else ("full_gym" if profile.training_place and profile.training_place.value == "gym" else "bodyweight")
+        ),
         "training_weekdays": list(profile.training_weekdays or []),
         "recurring_activities": [
             {

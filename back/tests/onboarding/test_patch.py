@@ -175,13 +175,11 @@ async def test_screen_5_replaces_activities_and_clears_weekdays_on_days_change(
     assert "running" in deleted_kinds
 
 
-async def test_short_variant_rejects_screens_3_and_6(client, monkeypatch) -> None:
-    settings = get_settings()
-    monkeypatch.setattr(settings, "feature_flags", {"onboarding_body_sleep": False})
+async def test_v3_variant_rejects_legacy_screen_3(client) -> None:
     tokens = await start_and_verify(client)
     consent = await post_consent(client, tokens)
     assert consent.status_code == 200
-    assert consent.json()["onboarding"]["variant"] == "short"
+    assert consent.json()["onboarding"]["variant"] == "v3"
     about = await patch_onboarding(
         client, tokens, 1, {"birth_year": adult_birth_year(), "sex": "female"}
     )

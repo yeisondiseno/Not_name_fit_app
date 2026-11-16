@@ -40,7 +40,7 @@ from app.modules.pain.sync import upsert_pain_area
 from app.modules.plan.domain.hash import sha256_canonical
 from app.modules.plan.service import create_initial_plan, current_screening
 from app.modules.profile.service import active_activities
-from app.modules.setup.domain.equipment_mirror import derive_equipment_access, mirror_from_inventory
+from app.modules.setup.domain.equipment_mirror import mirror_from_inventory
 from app.modules.setup.domain.steps import (
     DAYS_PER_WEEK_MAX_V3_TEST,
     TRAINING_SCREENING_GATE_STEP,
@@ -572,11 +572,6 @@ async def complete_training_setup(
                     fields=["days_per_week"],
                 )
         inputs = _plan_inputs_v3(profile, inv, activities, effective)
-        profile.equipment = derive_equipment_access(
-            profile.training_place,
-            inv.items if inv else empty_home_items(),
-            weights_known=inv.weights_known if inv else True,
-        )
         plan_row = await create_initial_plan(
             session,
             user_id=ctx.user_id,
