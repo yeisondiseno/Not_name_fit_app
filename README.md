@@ -67,7 +67,11 @@ make dev-back
 make dev-front
 
 # Or with Docker Postgres for later sync work
-make up
+make up          # waits until Postgres is healthy (Podman/Docker)
+make migrate     # also waits for Postgres before Alembic
+
+# Reset local DB (drops pgdata volume) after a migration chain mismatch
+make db-reset
 ```
 
 ### Backend only

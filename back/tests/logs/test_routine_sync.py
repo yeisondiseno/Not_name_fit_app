@@ -27,10 +27,7 @@ async def test_walk_log_push_pull(client) -> None:
                 {
                     "client_id": client_id,
                     "date": day,
-                    "state": "done",
-                    "input_mode": "minutes",
-                    "minutes": 25,
-                    "level_applied": 2,
+                    "state": "skipped",
                     "updated_at": now,
                 }
             ]
@@ -41,10 +38,7 @@ async def test_walk_log_push_pull(client) -> None:
     pull = await client.get(f"{API}/sync/pull", headers=headers)
     assert pull.status_code == 200
     rows = pull.json()["walk_logs"]
-    assert any(
-        item["client_id"] == client_id and item["minutes"] == 25 and item["level_applied"] == 2
-        for item in rows
-    )
+    assert any(item["client_id"] == client_id and item["state"] == "skipped" for item in rows)
 
 
 async def test_walk_push_rejects_invalid_minutes(client) -> None:

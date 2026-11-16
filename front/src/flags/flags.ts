@@ -13,6 +13,7 @@ const devV3Overrides = (): Partial<FlagMap> => {
       v3_onboarding_minimal: true,
       v3_training_setup: true,
       v3_today_routine: true,
+      v3_guided_session: true,
     };
   }
   return {};

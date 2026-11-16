@@ -35,6 +35,11 @@ def adult_birth_year() -> int:
     return current_year() - 30
 
 
+def adult_birth_date() -> str:
+    today = datetime.now(UTC).date()
+    return today.replace(year=today.year - 28).isoformat()
+
+
 def activity_item(
     *,
     kind: str = "team_sport",
@@ -169,9 +174,20 @@ async def walk_onboarding(
         client,
         tokens,
         1,
-        {"birth_year": adult_birth_year(), "sex": "female"},
+        {
+            "sex": "female",
+            "birth_date": adult_birth_date(),
+            "weight": {"value": 68.0, "unit": "kg"},
+            "height": {"value": 170.0, "unit": "cm"},
+            "unit_system": "metric",
+            "device_region": "CO",
+        },
     )
     assert about.status_code == 200, about.text
+    about_body = about.json()
+    if about_body.get("onboarding", {}).get("completed_at"):
+        tokens["onboarding"] = about_body
+        return tokens
     screening = await submit_screening(client, tokens, answers or PARQ_CLEARED)
     assert screening.status_code in {200, 201}, screening.text
     body = await patch_onboarding(

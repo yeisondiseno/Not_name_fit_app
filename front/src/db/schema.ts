@@ -3,7 +3,7 @@
  * Structured for future WatermelonDB migration — table/column names mirror back-schema.md.
  */
 export const DB_NAME = "not_name_fit.db";
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 export const MIGRATION_V1_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -328,6 +328,40 @@ export const MIGRATION_V9_STATEMENTS = [
   `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_today_routine', 'schema');`,
 ] as const;
 
+/** v3 Slice 4 — per-set logs, workout session fields, resumable drafts (local only). */
+export const MIGRATION_V10_STATEMENTS = [
+  `ALTER TABLE exercise_logs ADD COLUMN exercise_order INTEGER;`,
+  `ALTER TABLE exercise_logs ADD COLUMN set_type TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN load_kind TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN load_value REAL;`,
+  `ALTER TABLE exercise_logs ADD COLUMN load_unit TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN band_level TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN seconds INTEGER;`,
+  `ALTER TABLE exercise_logs ADD COLUMN set_state TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN pain_flag INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE exercise_logs ADD COLUMN pain_area_client_id TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN rest_seconds INTEGER;`,
+  `ALTER TABLE exercise_logs ADD COLUMN substituted_for_exercise_id TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN substitution_reason TEXT;`,
+  `ALTER TABLE workout_logs ADD COLUMN session_type TEXT;`,
+  `ALTER TABLE workout_logs ADD COLUMN place TEXT;`,
+  `ALTER TABLE workout_logs ADD COLUMN sets_done INTEGER;`,
+  `ALTER TABLE workout_logs ADD COLUMN sets_planned INTEGER;`,
+  `ALTER TABLE workout_logs ADD COLUMN substitution_count INTEGER NOT NULL DEFAULT 0;`,
+  `CREATE TABLE IF NOT EXISTS session_drafts (
+    user_id TEXT NOT NULL,
+    plan_session_client_id TEXT NOT NULL,
+    workout_log_client_id TEXT,
+    logical_date TEXT NOT NULL,
+    draft_json TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, plan_session_client_id),
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_guided_session', 'schema');`,
+] as const;
+
 export const MIGRATIONS: Record<number, readonly string[]> = {
   1: MIGRATION_V1_STATEMENTS,
   2: MIGRATION_V2_STATEMENTS,
@@ -338,6 +372,7 @@ export const MIGRATIONS: Record<number, readonly string[]> = {
   7: MIGRATION_V7_STATEMENTS,
   8: MIGRATION_V8_STATEMENTS,
   9: MIGRATION_V9_STATEMENTS,
+  10: MIGRATION_V10_STATEMENTS,
 };
 
 // Must exist before any migration-version check runs, so it is created

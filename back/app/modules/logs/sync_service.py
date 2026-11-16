@@ -14,7 +14,6 @@ from app.db.models import (
     ExerciseLog,
     NutritionCheckin,
     PainArea,
-    PlanProposal,
     PlanSession,
     PlanStatus,
     RecoveryScore,
@@ -36,20 +35,28 @@ from app.modules.logs.routine_logs import (
     upsert_rest_log,
     upsert_walk_log,
 )
+from app.modules.logs.set_logs import (
+    assert_workout_parent_exists,
+    assert_workout_set_quota,
+    parse_set_payload,
+    parse_workout_session_fields,
+    recompute_outcome,
+    recompute_workout_outcomes,
+)
 from app.modules.logs.sync_guards import (
     assert_push_table_cap,
     assert_touched_dates_cap,
 )
 from app.modules.pain.sync import pain_row_to_pull, upsert_pain_area
 from app.modules.plan.domain.day_kinds import validate_day_kinds_shape
-from app.modules.plan.walk_level_sync import offered_walk_levels
 from app.modules.plan.service import (
     persistable_snapshot,
     plan_writes_allowed,
     server_effective_screening_status,
 )
-from app.modules.setup.guards import assert_strength_writes_allowed
+from app.modules.plan.walk_level_sync import offered_walk_levels
 from app.modules.recovery.recompute import recompute_dates
+from app.modules.setup.guards import assert_strength_writes_allowed
 from app.shared.errors import UnprocessableError
 
 logger = get_logger(__name__)
@@ -140,6 +147,23 @@ def _band_applied(record: dict[str, Any]) -> str | None:
 async def upsert_workout(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> date:
     now = datetime.now(UTC)
     workout_type = WorkoutType(record["type"])
+    session_fields = parse_workout_session_fields(record)
+    client_outcome = record.get("outcome")
+    sets_planned = session_fields.get("sets_planned")
+    sets_done = session_fields.get("sets_done")
+    outcome = _workout_outcome(record)
+    if (
+        client_outcome in {SessionOutcome.done.value, SessionOutcome.adjusted.value}
+        and isinstance(sets_planned, int)
+        and isinstance(sets_done, int)
+        and sets_planned > 0
+    ):
+        outcome = recompute_outcome(
+            client_outcome=str(client_outcome),
+            sets_planned=sets_planned,
+            working_total=sets_planned,
+            working_done=sets_done,
+        )
     stmt = insert(WorkoutLog).values(
         user_id=user_id,
         client_id=UUID(record["client_id"]),
@@ -148,7 +172,12 @@ async def upsert_workout(session: AsyncSession, user_id: UUID, record: dict[str,
         duration_min=record["duration_min"],
         rpe=record["rpe"],
         plan_session_client_id=_optional_uuid(record.get("plan_session_client_id")),
-        outcome=_workout_outcome(record),
+        outcome=outcome,
+        session_type=session_fields.get("session_type"),
+        place=session_fields.get("place"),
+        sets_done=session_fields.get("sets_done"),
+        sets_planned=session_fields.get("sets_planned"),
+        substitution_count=session_fields.get("substitution_count", 0),
         band_applied=_band_applied(record),
         source=_workout_source(record),
         updated_at=parse_dt(record["updated_at"]),
@@ -164,6 +193,11 @@ async def upsert_workout(session: AsyncSession, user_id: UUID, record: dict[str,
             "rpe": stmt.excluded.rpe,
             "plan_session_client_id": stmt.excluded.plan_session_client_id,
             "outcome": stmt.excluded.outcome,
+            "session_type": stmt.excluded.session_type,
+            "place": stmt.excluded.place,
+            "sets_done": stmt.excluded.sets_done,
+            "sets_planned": stmt.excluded.sets_planned,
+            "substitution_count": stmt.excluded.substitution_count,
             "band_applied": stmt.excluded.band_applied,
             "source": stmt.excluded.source,
             "updated_at": stmt.excluded.updated_at,
@@ -509,40 +543,66 @@ async def upsert_plan_session(
     await session.execute(stmt)
 
 
-async def upsert_exercise_log(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> None:
+async def upsert_exercise_log(
+    session: AsyncSession,
+    user_id: UUID,
+    record: dict[str, Any],
+    *,
+    workout_ids_in_push: set[UUID],
+) -> UUID:
     now = datetime.now(UTC)
-    load = record.get("load_kg")
-    stmt = insert(ExerciseLog).values(
-        user_id=user_id,
-        client_id=_required_uuid(record.get("client_id"), "client_id"),
-        workout_log_client_id=_required_uuid(
-            record.get("workout_log_client_id"), "workout_log_client_id"
-        ),
-        exercise_id=str(record["exercise_id"]),
-        set_index=int(record["set_index"]),
-        load_kg=Decimal(str(load)) if load is not None else None,
-        reps=record.get("reps"),
-        rir=record.get("rir"),
-        updated_at=parse_dt(record["updated_at"]),
-        deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
-        server_updated_at=now,
+    workout_log_client_id = _required_uuid(record.get("workout_log_client_id"), "workout_log_client_id")
+    client_id = _required_uuid(record.get("client_id"), "client_id")
+    await assert_workout_parent_exists(
+        session, user_id, workout_log_client_id, workout_ids_in_push=workout_ids_in_push
     )
+    parsed = parse_set_payload(record)
+    load = record.get("load_kg")
+    load_kg = Decimal(str(load)) if load is not None else None
+    if not parsed.get("legacy") and parsed.get("load_kind") == "weight" and parsed.get("load_unit") == "kg":
+        load_kg = parsed.get("load_value")
+
+    values: dict[str, Any] = {
+        "user_id": user_id,
+        "client_id": client_id,
+        "workout_log_client_id": workout_log_client_id,
+        "exercise_id": str(record["exercise_id"]),
+        "set_index": int(record["set_index"]),
+        "load_kg": load_kg,
+        "reps": record.get("reps") if parsed.get("legacy") else parsed.get("reps", record.get("reps")),
+        "rir": parsed.get("rir", record.get("rir")),
+        "updated_at": parse_dt(record["updated_at"]),
+        "deleted_at": parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
+        "server_updated_at": now,
+    }
+    if not parsed.get("legacy"):
+        for key in (
+            "exercise_order",
+            "set_type",
+            "load_kind",
+            "load_value",
+            "load_unit",
+            "band_level",
+            "seconds",
+            "state",
+            "pain_flag",
+            "pain_area_client_id",
+            "rest_seconds",
+            "substituted_for_exercise_id",
+            "substitution_reason",
+        ):
+            if key in parsed:
+                values[key] = parsed[key]
+
+    stmt = insert(ExerciseLog).values(**values)
+    update_map = {key: getattr(stmt.excluded, key) for key in values if key not in ("user_id", "client_id")}
     stmt = stmt.on_conflict_do_update(
         index_elements=["user_id", "client_id"],
-        set_={
-            "workout_log_client_id": stmt.excluded.workout_log_client_id,
-            "exercise_id": stmt.excluded.exercise_id,
-            "set_index": stmt.excluded.set_index,
-            "load_kg": stmt.excluded.load_kg,
-            "reps": stmt.excluded.reps,
-            "rir": stmt.excluded.rir,
-            "updated_at": stmt.excluded.updated_at,
-            "deleted_at": stmt.excluded.deleted_at,
-            "server_updated_at": stmt.excluded.server_updated_at,
-        },
+        set_=update_map,
         where=ExerciseLog.updated_at <= stmt.excluded.updated_at,
     )
     await session.execute(stmt)
+    return workout_log_client_id
 
 
 def score_to_dict(row: RecoveryScore) -> dict[str, Any]:
@@ -598,8 +658,34 @@ async def apply_push(session: AsyncSession, user_id: UUID, payload: dict[str, An
         touched.add(await upsert_nutrition(session, user_id, record))
     for record in payload.get("body_weight_logs", []):
         touched.add(await upsert_body_weight(session, user_id, record))
-    for record in payload.get("exercise_logs", []):
-        await upsert_exercise_log(session, user_id, record)
+    exercise_records = list(payload.get("exercise_logs") or [])
+    workout_ids_in_push = {
+        UUID(str(r["client_id"]))
+        for r in payload.get("workout_logs") or []
+        if not r.get("deleted_at")
+    }
+    batch_sets_per_workout: dict[UUID, int] = {}
+    for record in exercise_records:
+        if record.get("deleted_at"):
+            continue
+        wcid = UUID(str(record["workout_log_client_id"]))
+        batch_sets_per_workout[wcid] = batch_sets_per_workout.get(wcid, 0) + 1
+    for wcid, count in batch_sets_per_workout.items():
+        await assert_workout_set_quota(
+            session,
+            user_id,
+            wcid,
+            exclude_client_id=None,
+            incoming_same_workout=count,
+        )
+    touched_workout_clients: set[UUID] = set()
+    for record in exercise_records:
+        wcid = await upsert_exercise_log(
+            session, user_id, record, workout_ids_in_push=workout_ids_in_push
+        )
+        touched_workout_clients.add(wcid)
+    if touched_workout_clients:
+        await recompute_workout_outcomes(session, user_id, touched_workout_clients)
     for record in payload.get("pain_areas", []):
         await upsert_pain_area(
             session,

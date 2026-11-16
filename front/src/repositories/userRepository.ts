@@ -271,6 +271,7 @@ export const deleteAllUsers = async (): Promise<void> => {
     DELETE FROM recovery_scores;
     DELETE FROM nutrition_checkins;
     DELETE FROM daily_checkins;
+    DELETE FROM session_drafts;
     DELETE FROM exercise_logs;
     DELETE FROM workout_logs;
     DELETE FROM body_weight_logs;

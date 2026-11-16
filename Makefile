@@ -1,4 +1,8 @@
-.PHONY: help dev up down dev-back dev-front test test-parity lint install migrate
+.PHONY: help dev up down db-wait db-reset dev-back dev-front test test-parity lint install migrate
+
+# Postgres container name (docker-compose.yml)
+DB_CONTAINER := not_name_fit_db
+PGWAIT_ATTEMPTS := 45
 
 # docker compose (Docker Desktop / docker-ce) or podman-compose (Fedora)
 COMPOSE := $(shell \
@@ -12,6 +16,8 @@ help:
 	@echo "  make dev          - full local stack (db, api, emulator, app)"
 	@echo "  make install      - install back + front deps"
 	@echo "  make up           - start Postgres (Docker/Podman)"
+	@echo "  make db-wait      - block until Postgres accepts connections"
+	@echo "  make db-reset     - destroy pg volume and run migrations (local dev only)"
 	@echo "  make down         - stop container services"
 	@echo "  make dev-back     - run FastAPI with reload"
 	@echo "  make dev-front    - start Expo"
@@ -38,19 +44,41 @@ up:
 		exit 1; \
 	fi
 	$(COMPOSE) up -d db
-	@echo "Esperando Postgres..."
-	@for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do \
+	@$(MAKE) db-wait
+
+db-wait:
+	@echo "Esperando Postgres ($(PGWAIT_ATTEMPTS)s máx)..."
+	@ok=0; \
+	for i in $$(seq 1 $(PGWAIT_ATTEMPTS)); do \
 		if command -v pg_isready >/dev/null 2>&1 && pg_isready -h localhost -p 5432 -U fit -d fit >/dev/null 2>&1; then \
-			echo "Postgres listo."; \
-			exit 0; \
+			ok=1; echo "Postgres listo (pg_isready en el host)."; break; \
 		fi; \
-		if $(COMPOSE) ps db 2>/dev/null | grep -qi healthy; then \
-			echo "Postgres listo."; \
-			exit 0; \
+		if podman inspect $(DB_CONTAINER) --format '{{.State.Health.Status}}' 2>/dev/null | grep -qx healthy; then \
+			ok=1; echo "Postgres listo (healthcheck Podman)."; break; \
+		fi; \
+		if docker inspect $(DB_CONTAINER) --format '{{.State.Health.Status}}' 2>/dev/null | grep -qx healthy; then \
+			ok=1; echo "Postgres listo (healthcheck Docker)."; break; \
+		fi; \
+		if podman exec $(DB_CONTAINER) pg_isready -U fit -d fit >/dev/null 2>&1; then \
+			ok=1; echo "Postgres listo (pg_isready en el contenedor)."; break; \
 		fi; \
 		sleep 1; \
 	done; \
-	echo "Postgres aún no responde; revisa: $(COMPOSE) logs db"
+	if [ "$$ok" != 1 ]; then \
+		echo "Error: Postgres no respondió a tiempo."; \
+		echo "Revisa: $(COMPOSE) logs db"; \
+		exit 1; \
+	fi
+
+db-reset:
+	@if [ -z "$(COMPOSE)" ]; then \
+		echo "Error: no hay docker/podman compose."; \
+		exit 1; \
+	fi
+	@echo "ADVERTENCIA: borra el volumen pgdata y todos los datos locales."
+	$(COMPOSE) down -v
+	@$(MAKE) up
+	@$(MAKE) migrate
 
 down:
 	@if [ -z "$(COMPOSE)" ]; then \
@@ -86,5 +114,5 @@ lint:
 	cd back && uv run ruff check app tests && uv run mypy app
 	cd front && pnpm lint && pnpm typecheck
 
-migrate:
+migrate: db-wait
 	cd back && uv run alembic upgrade head

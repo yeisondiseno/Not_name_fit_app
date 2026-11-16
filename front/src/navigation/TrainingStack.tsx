@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 // Screens
 import { TrainingSetupStack } from "@/navigation/TrainingSetupStack";
 import { LogAnotherScreen } from "@/app/training/LogAnotherScreen";
-import { SessionScreen } from "@/app/training/SessionScreen";
+import { TrainingSessionRoute } from "@/app/training/TrainingSessionRoute";
 import { TrainingHistoryScreen } from "@/app/training/TrainingHistoryScreen";
 import { TrainingHomeScreen } from "@/app/training/TrainingHomeScreen";
 import { TrainingPlanScreen } from "@/app/training/TrainingPlanScreen";
@@ -27,7 +27,7 @@ export const TrainingStack = () => {
   return (
     <Stack.Navigator screenOptions={getCompactHeaderOptions(theme)}>
       <Stack.Screen name="TrainingHome" component={TrainingHomeScreen} options={{ title: t("title") }} />
-      <Stack.Screen name="TrainingSession" component={SessionScreen} options={{ title: t("todayTitle") }} />
+      <Stack.Screen name="TrainingSession" component={TrainingSessionRoute} options={{ title: t("todayTitle") }} />
       <Stack.Screen name="TrainingWeek" component={TrainingWeekScreen} options={{ title: t("weekTitle") }} />
       <Stack.Screen name="TrainingPlan" component={TrainingPlanScreen} options={{ title: t("planTitle") }} />
       <Stack.Screen
