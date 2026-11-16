@@ -18,6 +18,8 @@ import { Text } from "@/ui/Text";
 
 // Utils
 import { isoNow } from "@/db/database";
+import { postConsent } from "@/api/onboardingApi";
+import { applyOnboardingState } from "@/onboarding/reconcile";
 import { persistOnboardingWrite } from "@/onboarding/useOnboardingState";
 import { policyUrlFor } from "@/onboarding/policy";
 import { POLICY_VERSION } from "@/onboarding/limits";
@@ -86,15 +88,22 @@ export const ConsentScreen = () => {
     await wipeOnboardingBlock();
     await persistOnboardingWrite({
       op: "consent",
-      payload: {
+      payload: {},
+      accountState: "blocked",
+      onboardingStep: 0,
+      skipOutbox: true,
+    });
+    try {
+      const state = await postConsent({
         client_id: Crypto.randomUUID(),
         policy_version: POLICY_VERSION,
         policy_locale: locale,
         age_confirmed: false,
-      },
-      accountState: "blocked",
-      onboardingStep: 0,
-    });
+      });
+      await applyOnboardingState(state);
+    } catch {
+      /* Offline: local blocked state stands; server block syncs on next online session. */
+    }
     setLoading(false);
   };
 

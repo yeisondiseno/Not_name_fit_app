@@ -53,7 +53,7 @@ type Sink = (event: string, props: EventProps) => void;
 type PosthogBridge = {
   identified: () => boolean;
   capture: (event: string, props: EventProps) => void;
-  identify: (analyticsId: string, locale: "es" | "en") => void;
+  identify: (analyticsId: string, locale: "es" | "en", flowVersion?: string) => void;
   optOutAndReset: () => void;
 };
 
@@ -184,11 +184,15 @@ export const dropAgeGateBuffer = (): void => {
   ageBuffer = [];
 };
 
-export const markAnalyticsReady = (analyticsId: string, locale: "es" | "en"): void => {
+export const markAnalyticsReady = (
+  analyticsId: string,
+  locale: "es" | "en",
+  flowVersion?: string,
+): void => {
   if (blocked || !analyticsEnabled) {
     return;
   }
-  getBridge()?.identify(analyticsId, locale);
+  getBridge()?.identify(analyticsId, locale, flowVersion);
 };
 
 export const markBlocked = (): void => {

@@ -34,5 +34,8 @@
 | SEC-FE-V3-002 | **High** | A04/A02 | 12 | Wipe outbox (or block enqueue) on age-gate `blocked` | **remediated** (`wipeOnBlock.ts`, `persistOnboardingWrite` blocked guard) |
 | SEC-FE-V3-003 | **High** | A02 | 12 | (Merged fix with -001) No DOB in outbox while offline/pending | **remediated** (same as -001) |
 | SEC-FE-V3-M01 | Medium | A09 | 12 | Emit `consent_accepted` per analytics v3 spec | **remediated** (`ConsentScreen.tsx`) |
+| SEC-FE-V3-M02 | Medium | A09 | 12 | PostHog `flow_version` from server onboarding state | **remediated** (`posthog.ts`, `reconcile.ts`) |
+| SEC-FE-V3-M03 | Medium | A04 | 12 | Consent under-18 syncs `age_confirmed: false` to server | **remediated** (`ConsentScreen.tsx` direct `postConsent`) |
+| SEC-FE-V3-L01 | Low | — | 12 | Blocked-path regression test for `persistOnboardingWrite` | **remediated** (`useOnboardingState.test.ts`) |
 
-**Slice 1 v3 gate:** Agent 16 re-audit **PASS** (2026-11-16) — SEC-FE-V3-001/002/003 and M01 closed. Detail: `security/slice-1-v3-audit-report.md` § Re-audit.
+**Slice 1 v3 gate:** Agent 16 re-audit **PASS** (2026-11-16); residual Medium/Low from re-audit closed in tree.

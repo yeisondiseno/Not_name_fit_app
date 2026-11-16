@@ -128,3 +128,12 @@ Consequences:
 | Non-learning blockers (unchanged) | Rulesets `app-flow.md` §6.8; nutrition handoff **T20** closed / physio **T19** open; open PO items — mainly later slices; Slice 1 onboarding/minimal path proceeds under override |
 | Security / a11y | Agents **16**, **17**, **15** **not** overridden; required on every slice merge / flag-on |
 | Cycle status | **Open.** No `pivot-decision.md` |
+
+---
+
+## 2026-11-16 — Slice 2 step 115 (rulesets)
+
+| Field | Value |
+| ----- | ----- |
+| Event | Step **115** delivered in tree: `rulesets/schema/equipment_inventory.schema.json`, `plan_templates.v2`, `inventoryFeasibility` twins, five parity fixtures |
+| Next | **116** `0008` migration, **117** setup + inventory API, **118** client Training setup stack |
