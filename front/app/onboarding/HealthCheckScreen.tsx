@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 // Libraries
 import { useNavigation, useRoute } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 import * as Crypto from "expo-crypto";
 
@@ -26,7 +25,6 @@ import { deriveStatus } from "@/screening/deriveStatus";
 import { saveCurrentScreening, savePendingScreening } from "@/screening/screeningStore";
 import type { ScreeningAnsweredIn } from "@/screening/screeningStore";
 import { trackEvent } from "@/analytics/events";
-import type { TrainingSetupStackParamList } from "@/navigation/types";
 
 export type HealthCheckMode = "onboarding" | "redo" | "training_setup" | "food_setup";
 
@@ -91,9 +89,7 @@ export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
         accountState: limited ? "active_limited" : undefined,
       });
       if (limited) {
-        (navigation as NativeStackNavigationProp<TrainingSetupStackParamList>).navigate(
-          "TrainingSetupLimited",
-        );
+        navigation.navigate("TrainingSetupLimited" as never);
       } else {
         trainingSetup.goNext(TRAINING_STEP_HEALTH);
       }

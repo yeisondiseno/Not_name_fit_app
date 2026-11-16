@@ -43,3 +43,14 @@ Canonical Slice A: [`planing/security-review-backend-slice-a.md`](../../planing/
 | Frontend security (Agent 16) | Not in this engagement |
 
 **Decision: SHIP-WITH-MEDIUM.** Open High: none. Slice B Mediums B-004…B-006 and Slice A Mediums A-003…A-010 remain and do not block.
+
+## Slice 2 v3 setup (2026-11-16)
+
+| ID | Severity | Owner | Action | Status |
+| --- | --- | --- | --- | --- |
+| SEC-BE-S2-001 | Medium | 14 | Filter pull `plan_sessions` when `plan_writes_allowed` is false | **remediated** (`sync_service.py`) |
+| SEC-BE-S2-002 | Medium | 14 | Nested inventory JSON strict validation | open |
+| SEC-BE-S2-003 | Medium | 14 | Document / enforce `v3_training_setup` flag in production | open |
+| SEC-BE-S2-004 | Medium | 13 | RLS on `equipment_inventories` | open |
+
+**Slice 2 v3 gate:** Agent 17 **CONDITIONAL PASS** (`security/backend/slice-2-v3-audit-report.md`).

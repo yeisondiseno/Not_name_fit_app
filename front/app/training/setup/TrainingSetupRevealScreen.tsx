@@ -26,6 +26,7 @@ import { getLocalInventory } from "@/repositories/inventoryRepository";
 import { persistTrainingSetupWrite } from "@/setup/useTrainingSetup";
 import { TRAINING_STEP_REVEAL } from "@/setup/trainingSteps";
 import { getActiveUser } from "@/repositories/userRepository";
+import { useSessionStore } from "@/stores/appStores";
 
 // Types
 import type { TrainingStackParamList } from "@/navigation/types";
@@ -44,10 +45,16 @@ export const TrainingSetupRevealScreen = () => {
     void (async () => {
       const cached = await readCachedProfile();
       const screening = await getCurrentScreening();
+      const user = await getActiveUser();
+      const accountLimited = useSessionStore.getState().accountState === "active_limited";
       const days = cached.days_per_week ?? 3;
       setProfile(cached);
       setDaysPerWeek(days);
-      setLimited(screening?.effective_status === "limited");
+      setLimited(
+        screening?.effective_status === "limited" ||
+          user?.accountState === "active_limited" ||
+          accountLimited,
+      );
       setWeekdays(cached.training_weekdays ?? defaultWeekdaysFor(days));
     })();
   }, []);
@@ -150,11 +157,12 @@ export const TrainingSetupRevealScreen = () => {
       continueLabel={t("revealStart")}
       onContinue={() => void onContinue()}
       continueDisabled={!weekdaysOk || !summary}
+      continueHint={!limited && !weekdaysOk ? t("continueHintWeekdays") : undefined}
       loading={loading}
     >
       {summary ? (
         <Card>
-          <Text variant="title">{t(summary.planNameKey, { ns: "plan" })}</Text>
+          <Text variant="h2">{t(summary.planNameKey, { ns: "plan" })}</Text>
           <Text>{t(summary.whyKey, { ns: "plan" })}</Text>
         </Card>
       ) : null}
@@ -164,6 +172,8 @@ export const TrainingSetupRevealScreen = () => {
           onChange={setWeekdays}
           maxSelected={daysPerWeek}
           labels={[1, 2, 3, 4, 5, 6, 7].map((day) => t(`weekday.${day}`))}
+          a11yLabels={[1, 2, 3, 4, 5, 6, 7].map((day) => t(`weekdayName.${day}`))}
+          testID="training-reveal-weekday"
         />
       ) : (
         <Text>{t("healthCheckReferral")}</Text>

@@ -68,13 +68,18 @@ export const TrainingSetupDaysScreen = () => {
         value={days}
         min={DAYS_PER_WEEK_MIN}
         max={DAYS_PER_WEEK_MAX_V3_TEST}
+        step={1}
+        decrementLabel={t("decrement")}
+        incrementLabel={t("increment")}
         onChange={setDays}
       />
       <SegmentedControl
-        value={minutes}
-        onChange={setMinutes}
+        value={String(minutes)}
+        onChange={(value) =>
+          setMinutes(Number(value) as (typeof SESSION_MINUTES_OPTIONS)[number])
+        }
         options={SESSION_MINUTES_OPTIONS.map((value) => ({
-          value,
+          value: String(value),
           label: t(`sessionMinutes.${value}`),
         }))}
       />

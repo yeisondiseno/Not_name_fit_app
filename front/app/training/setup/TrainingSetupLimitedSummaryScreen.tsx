@@ -80,7 +80,7 @@ export const TrainingSetupLimitedSummaryScreen = () => {
       loading={loading}
       continueTestID="training-limited-continue"
     >
-      <Banner message={t("healthCheckReferral")} variant="warning" />
+      <Banner live message={t("healthCheckReferral")} variant="warning" />
       <Text>{t("training:limitedActivityBody", { defaultValue: t("lightActivityBody") })}</Text>
     </OnboardingScaffold>
   );

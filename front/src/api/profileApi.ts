@@ -27,6 +27,8 @@ export type ProfileV2 = {
   training_weekdays: number[] | null;
   session_minutes: 30 | 45 | 60 | 75 | null;
   equipment: EquipmentAccess | null;
+  /** v3 training setup — home vs gym (TRD §7.14). */
+  training_place?: "gym" | "home" | null;
   other_activities: ActivityKind[] | null;
   sleep_baseline_hours: number | null;
   weight_tracking_enabled: boolean;

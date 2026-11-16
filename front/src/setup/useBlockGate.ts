@@ -51,7 +51,7 @@ export const useBlockGate = () => {
         trainingSetupCompletedAt: session.trainingSetupCompletedAt,
         trainingSetupStep: session.trainingSetupStep ?? 0,
         healthCheckAnswered: screening !== null,
-        goalSet: Boolean(profile.goal),
+        goalSet: (session.trainingSetupStep ?? 0) >= 2 || Boolean(profile.goal),
         accountState: session.accountState,
       };
       const route = resolvedTrainingSetupRoute(input, profile.training_place ?? null);

@@ -22,6 +22,9 @@ describe("setup gates", () => {
 
   it("routes to health check first when missing screening", () => {
     expect(resolvedTrainingSetupRoute(base, null)).toBe("TrainingSetupHealth");
+    expect(
+      resolvedTrainingSetupRoute({ ...base, trainingSetupStep: 5, healthCheckAnswered: false }, null),
+    ).toBe("TrainingSetupHealth");
   });
 
   it("skips inventory when place is gym", () => {

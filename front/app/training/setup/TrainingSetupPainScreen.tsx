@@ -16,7 +16,7 @@ import { TRAINING_STEP_PAIN } from "@/setup/trainingSteps";
 export const TrainingSetupPainScreen = () => {
   const { t } = useTranslation(["onboarding", "common", "pain"]);
   const { goNext } = useTrainingSetup();
-  const [hasPain, setHasPain] = useState<boolean | null>(false);
+  const [hasPain, setHasPain] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
 
   const onContinue = async (): Promise<void> => {
@@ -44,6 +44,7 @@ export const TrainingSetupPainScreen = () => {
       continueLabel={t("common:continue")}
       onContinue={() => void onContinue()}
       continueDisabled={hasPain === null}
+      continueHint={hasPain === null ? t("common:continueHintRequired", { defaultValue: t("continueHintHealth") }) : undefined}
       loading={loading}
     >
       <YesNoRow

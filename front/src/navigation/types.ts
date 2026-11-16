@@ -25,7 +25,7 @@ export type OnboardingStackParamList = {
 };
 
 export type TrainingSetupStackParamList = {
-  TrainingSetupHealth: undefined;
+  TrainingSetupHealth: { mode?: "training_setup" | "food_setup" } | undefined;
   TrainingSetupGoal: undefined;
   TrainingSetupExperience: undefined;
   TrainingSetupDays: undefined;

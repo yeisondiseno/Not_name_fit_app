@@ -39,3 +39,14 @@
 | SEC-FE-V3-L01 | Low | — | 12 | Blocked-path regression test for `persistOnboardingWrite` | **remediated** (`useOnboardingState.test.ts`) |
 
 **Slice 1 v3 gate:** Agent 16 re-audit **PASS** (2026-11-16); residual Medium/Low from re-audit closed in tree.
+
+### Slice 2 v3 client (2026-11-16)
+
+| ID | Severity | OWASP | Owner | Action | Status |
+| -- | -------- | ----- | ----- | ------ | ------ |
+| SEC-FE-S2-001 | **High** | A04 | 12 | PAR-Q gate regardless of `training_setup_step` | **remediated** (`gates.ts`) |
+| SEC-FE-S2-002 | **High** | A01 | 12 | Limited users cannot complete as full `active` without screening | **remediated** (`TrainingSetupRevealScreen.tsx`) |
+| SEC-FE-S2-003 | Medium | A04 | 12 | Per-step Zod allowlist for `setup_step.values` | open |
+| SEC-FE-S2-004 | Medium | A04 | 12 | Recursive forbidden-key scan on outbox payloads | open |
+
+**Slice 2 v3 gate:** Agent 16 **CONDITIONAL PASS** — no open Critical/High (`security/slice-2-v3-frontend-audit-report.md`).

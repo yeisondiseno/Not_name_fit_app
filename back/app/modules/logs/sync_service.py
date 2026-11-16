@@ -625,8 +625,17 @@ async def pull_changes(
             )
         ).all()
     )
+    active_plan_ids: set[int] = set()
     if not await plan_writes_allowed(session, user_id):
         plan_rows = [row for row in plan_rows if row.status != PlanStatus.active]
+        active_plan_ids = set(
+            await session.scalars(
+                select(TrainingPlan.id).where(
+                    TrainingPlan.user_id == user_id,
+                    TrainingPlan.status == PlanStatus.active,
+                )
+            )
+        )
     session_rows = (
         await session.scalars(
             select(PlanSession).where(
@@ -635,6 +644,8 @@ async def pull_changes(
             )
         )
     ).all()
+    if active_plan_ids:
+        session_rows = [row for row in session_rows if row.plan_id not in active_plan_ids]
     exercise_rows = (
         await session.scalars(
             select(ExerciseLog).where(

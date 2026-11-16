@@ -1,7 +1,12 @@
 /** Pure setup gates (TRD §9.7, §9.8). */
 
 import type { AccountState, OnboardingVariant } from "@/domain/types";
-import { routeForTrainingStep, TRAINING_STEP_GOAL } from "@/setup/trainingSteps";
+import {
+  routeForTrainingStep,
+  TRAINING_STEP_GOAL,
+  TRAINING_STEP_INVENTORY,
+  TRAINING_STEP_REVEAL,
+} from "@/setup/trainingSteps";
 import type { TrainingSetupRoute } from "@/setup/trainingSteps";
 
 export type SetupGateInput = {
@@ -38,8 +43,8 @@ export const resolvedTrainingSetupRoute = (
   input: SetupGateInput,
   trainingPlace: "gym" | "home" | null,
 ): TrainingSetupRoute => {
-  let step = input.trainingSetupStep;
-  if (!input.healthCheckAnswered && step <= 0) {
+  const step = input.trainingSetupStep;
+  if (!input.healthCheckAnswered) {
     return "TrainingSetupHealth";
   }
   if (!input.goalSet && step <= TRAINING_STEP_GOAL) {

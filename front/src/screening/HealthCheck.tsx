@@ -63,6 +63,13 @@ export const HealthCheck = ({
           variant="warning"
         />
       ) : null}
+      <Button
+        label={t("healthCheckNone")}
+        variant="secondary"
+        testID="healthcheck-none"
+        onPress={setAllNo}
+        fullWidth
+      />
       {ids.map((id, index) => (
         <YesNoRow
           key={id}
@@ -76,13 +83,6 @@ export const HealthCheck = ({
           testID={`healthcheck-${id}`}
         />
       ))}
-      <Button
-        label={t("healthCheckNone")}
-        variant="secondary"
-        testID="healthcheck-none"
-        onPress={setAllNo}
-        fullWidth
-      />
       {ids.every((id) => answers[id] === false) ? (
         <Text accessibilityLiveRegion="polite">{t("healthCheckAllNo")}</Text>
       ) : null}
@@ -96,7 +96,8 @@ export const HealthCheck = ({
           onContinue(payload, derived);
         }}
         disabled={!allAnswered}
-        hint={continueHint}
+        keepAccessible
+        accessibilityHint={!allAnswered ? continueHint : undefined}
         loading={loading}
         testID={continueTestID}
         fullWidth
