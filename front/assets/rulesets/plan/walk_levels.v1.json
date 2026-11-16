@@ -1,0 +1,31 @@
+{
+  "version": "walk_levels.v1",
+  "weekly_goal_days": 5,
+  "counts_as_walk_day_minutes": 10,
+  "steps_per_minute_heuristic": 100,
+  "levels": {
+    "1": {
+      "full_walk_minutes": 20,
+      "full_walk_ramp_per_week_minutes": 5,
+      "full_walk_cap_minutes": 30,
+      "short_walk_minutes": 10,
+      "short_walk_after_ramp_minutes": 15
+    },
+    "2": {
+      "full_walk_minutes": 30,
+      "short_walk_minutes": 15
+    },
+    "3": {
+      "full_walk_minutes": 45,
+      "short_walk_minutes": 20
+    }
+  },
+  "hide_level_3_when": [
+    "food_setup_incomplete",
+    "ed_signals",
+    "low_ea_signals",
+    "obstetric_or_lactation",
+    "clinical_exclusion"
+  ],
+  "default_level": 2
+}

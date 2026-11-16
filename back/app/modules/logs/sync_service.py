@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
     BodyWeightLog,
+    ComplementaryLog,
     DailyCheckin,
     ExerciseLog,
     NutritionCheckin,
@@ -18,17 +19,30 @@ from app.db.models import (
     PlanStatus,
     RecoveryScore,
     RecurringActivity,
+    RestLog,
     SessionKind,
     SessionOutcome,
     SleepLog,
     TrainingPlan,
     UserProfile,
+    WalkLog,
     WorkoutLog,
     WorkoutSource,
     WorkoutType,
 )
 from app.logging_config import get_logger
+from app.modules.logs.routine_logs import (
+    upsert_complementary_log,
+    upsert_rest_log,
+    upsert_walk_log,
+)
+from app.modules.logs.sync_guards import (
+    assert_push_table_cap,
+    assert_touched_dates_cap,
+)
 from app.modules.pain.sync import pain_row_to_pull, upsert_pain_area
+from app.modules.plan.domain.day_kinds import validate_day_kinds_shape
+from app.modules.plan.walk_level_sync import offered_walk_levels
 from app.modules.plan.service import (
     persistable_snapshot,
     plan_writes_allowed,
@@ -350,6 +364,30 @@ async def upsert_plan(
         await session.flush()
 
     starts_on = date.fromisoformat(record["starts_on"])
+    days_per_week = int(record.get("days_per_week") or (record.get("inputs_snapshot") or {}).get("days_per_week") or 0)
+    day_kinds_raw = record.get("day_kinds", "__missing__")
+    if day_kinds_raw != "__missing__":
+        try:
+            validate_day_kinds_shape(
+                day_kinds_raw,
+                strength_days_per_week=days_per_week if days_per_week in (2, 3, 4) else None,
+            )
+        except ValueError as exc:
+            raise UnprocessableError("Invalid day_kinds", fields=["day_kinds"]) from exc
+    walk_level_raw = record.get("walk_level")
+    if walk_level_raw is not None:
+        if not isinstance(walk_level_raw, int) or walk_level_raw < 1 or walk_level_raw > 3:
+            raise UnprocessableError("Invalid walk_level", fields=["walk_level"])
+        strength = days_per_week if days_per_week in (2, 3, 4) else 3
+        allowed = await offered_walk_levels(
+            session,
+            user_id,
+            strength_days_per_week=strength,  # type: ignore[arg-type]
+            chosen_level=walk_level_raw,
+        )
+        if walk_level_raw not in allowed:
+            raise UnprocessableError("walk_level not offered", fields=["walk_level"])
+
     snapshot = await persistable_snapshot(
         session,
         user_id,
@@ -371,27 +409,34 @@ async def upsert_plan(
         mesocycle_weeks=int(record["mesocycle_weeks"]),
         starts_on=starts_on,
         ends_on=date.fromisoformat(record["ends_on"]),
+        walk_level=int(walk_level_raw if walk_level_raw is not None else record.get("walk_level") or 2),
+        day_kinds=None if day_kinds_raw == "__missing__" else day_kinds_raw,
         updated_at=parse_dt(record["updated_at"]),
         deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
         server_updated_at=now,
     )
+    set_map = {
+        "version": stmt.excluded.version,
+        "status": stmt.excluded.status,
+        "template_version": stmt.excluded.template_version,
+        "generator_version": stmt.excluded.generator_version,
+        "inputs_snapshot": stmt.excluded.inputs_snapshot,
+        "inputs_hash": stmt.excluded.inputs_hash,
+        "output_hash": stmt.excluded.output_hash,
+        "mesocycle_weeks": stmt.excluded.mesocycle_weeks,
+        "starts_on": stmt.excluded.starts_on,
+        "ends_on": stmt.excluded.ends_on,
+        "updated_at": stmt.excluded.updated_at,
+        "deleted_at": stmt.excluded.deleted_at,
+        "server_updated_at": stmt.excluded.server_updated_at,
+    }
+    if walk_level_raw is not None:
+        set_map["walk_level"] = stmt.excluded.walk_level
+    if day_kinds_raw != "__missing__":
+        set_map["day_kinds"] = stmt.excluded.day_kinds
     stmt = stmt.on_conflict_do_update(
         index_elements=["user_id", "client_id"],
-        set_={
-            "version": stmt.excluded.version,
-            "status": stmt.excluded.status,
-            "template_version": stmt.excluded.template_version,
-            "generator_version": stmt.excluded.generator_version,
-            "inputs_snapshot": stmt.excluded.inputs_snapshot,
-            "inputs_hash": stmt.excluded.inputs_hash,
-            "output_hash": stmt.excluded.output_hash,
-            "mesocycle_weeks": stmt.excluded.mesocycle_weeks,
-            "starts_on": stmt.excluded.starts_on,
-            "ends_on": stmt.excluded.ends_on,
-            "updated_at": stmt.excluded.updated_at,
-            "deleted_at": stmt.excluded.deleted_at,
-            "server_updated_at": stmt.excluded.server_updated_at,
-        },
+        set_=set_map,
         where=TrainingPlan.updated_at <= stmt.excluded.updated_at,
     )
     await session.execute(stmt)
@@ -518,6 +563,21 @@ def _iso(value: datetime | None) -> str | None:
 
 async def apply_push(session: AsyncSession, user_id: UUID, payload: dict[str, Any]) -> dict[str, Any]:
     touched: set[date] = set()
+    for table_key in (
+        "training_plans",
+        "plan_sessions",
+        "sleep_logs",
+        "workout_logs",
+        "daily_checkins",
+        "nutrition_checkins",
+        "body_weight_logs",
+        "exercise_logs",
+        "pain_areas",
+        "walk_logs",
+        "complementary_logs",
+        "rest_logs",
+    ):
+        assert_push_table_cap(table_key, list(payload.get(table_key) or []))
     if payload.get("workout_logs") or payload.get("exercise_logs"):
         await assert_strength_writes_allowed(session, user_id)
     allowed = await plan_writes_allowed(session, user_id)
@@ -548,7 +608,14 @@ async def apply_push(session: AsyncSession, user_id: UUID, payload: dict[str, An
             incoming_updated=parse_dt(record["updated_at"]),
             client_id=_required_uuid(record.get("client_id"), "client_id"),
         )
+    for record in payload.get("walk_logs", []):
+        touched.add(await upsert_walk_log(session, user_id, record))
+    for record in payload.get("complementary_logs", []):
+        touched.add(await upsert_complementary_log(session, user_id, record))
+    for record in payload.get("rest_logs", []):
+        touched.add(await upsert_rest_log(session, user_id, record))
 
+    assert_touched_dates_cap(touched)
     scores = await recompute_dates(session, user_id, touched)
     await session.commit()
     return {"recovery_scores": [score_to_dict(s) for s in scores]}
@@ -662,6 +729,30 @@ async def pull_changes(
             )
         )
     ).all()
+    walk_rows = (
+        await session.scalars(
+            select(WalkLog).where(
+                WalkLog.user_id == user_id,
+                WalkLog.server_updated_at > since_dt,
+            )
+        )
+    ).all()
+    complementary_rows = (
+        await session.scalars(
+            select(ComplementaryLog).where(
+                ComplementaryLog.user_id == user_id,
+                ComplementaryLog.server_updated_at > since_dt,
+            )
+        )
+    ).all()
+    rest_rows = (
+        await session.scalars(
+            select(RestLog).where(
+                RestLog.user_id == user_id,
+                RestLog.server_updated_at > since_dt,
+            )
+        )
+    ).all()
 
     plan_id_to_client = {row.id: row.client_id for row in plan_rows}
     missing_plan_ids = {row.plan_id for row in session_rows if row.plan_id not in plan_id_to_client}
@@ -688,6 +779,9 @@ async def pull_changes(
         session_rows,
         exercise_rows,
         pain_rows,
+        walk_rows,
+        complementary_rows,
+        rest_rows,
     ):
         for row in group:
             bump(row.server_updated_at)
@@ -774,6 +868,8 @@ async def pull_changes(
                 "inputs_hash": r.inputs_hash,
                 "output_hash": r.output_hash,
                 "mesocycle_weeks": r.mesocycle_weeks,
+                "walk_level": r.walk_level,
+                "day_kinds": r.day_kinds,
                 "starts_on": r.starts_on.isoformat(),
                 "ends_on": r.ends_on.isoformat(),
                 "updated_at": r.updated_at.isoformat(),
@@ -821,4 +917,47 @@ async def pull_changes(
             for r in exercise_rows
         ],
         "pain_areas": [pain_row_to_pull(r) for r in pain_rows],
+        "walk_logs": [
+            {
+                "client_id": str(r.client_id),
+                "date": r.date.isoformat(),
+                "state": r.state,
+                "input_mode": r.input_mode,
+                "minutes": r.minutes,
+                "steps": r.steps,
+                "level_applied": r.level_applied,
+                "plan_session_client_id": (
+                    str(r.plan_session_client_id) if r.plan_session_client_id else None
+                ),
+                "updated_at": r.updated_at.isoformat(),
+                "deleted_at": _iso(r.deleted_at),
+                "server_updated_at": r.server_updated_at.isoformat(),
+            }
+            for r in walk_rows
+        ],
+        "complementary_logs": [
+            {
+                "client_id": str(r.client_id),
+                "date": r.date.isoformat(),
+                "state": r.state,
+                "items": r.items,
+                "plan_session_client_id": (
+                    str(r.plan_session_client_id) if r.plan_session_client_id else None
+                ),
+                "updated_at": r.updated_at.isoformat(),
+                "deleted_at": _iso(r.deleted_at),
+                "server_updated_at": r.server_updated_at.isoformat(),
+            }
+            for r in complementary_rows
+        ],
+        "rest_logs": [
+            {
+                "client_id": str(r.client_id),
+                "date": r.date.isoformat(),
+                "updated_at": r.updated_at.isoformat(),
+                "deleted_at": _iso(r.deleted_at),
+                "server_updated_at": r.server_updated_at.isoformat(),
+            }
+            for r in rest_rows
+        ],
     }

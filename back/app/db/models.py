@@ -159,6 +159,7 @@ class SessionKind(str, enum.Enum):
     recovery = "recovery"
     recurring_block = "recurring_block"
     deload = "deload"
+    complementary = "complementary"
 
 
 class SessionOutcome(str, enum.Enum):
@@ -566,6 +567,108 @@ class BodyWeightLog(Base):
     )
 
 
+class WalkLog(Base):
+    __tablename__ = "walk_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    date: Mapped[date] = mapped_column(Date, nullable=False)
+    state: Mapped[str] = mapped_column(Text, nullable=False)
+    input_mode: Mapped[str | None] = mapped_column(Text, nullable=True)
+    minutes: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    steps: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    level_applied: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    plan_session_client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    server_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("state IN ('done', 'skipped')", name="walk_logs_state"),
+        CheckConstraint(
+            "input_mode IS NULL OR input_mode IN ('minutes', 'steps')", name="walk_logs_input_mode"
+        ),
+        CheckConstraint(
+            "level_applied IS NULL OR level_applied BETWEEN 1 AND 3", name="walk_logs_level_applied"
+        ),
+        CheckConstraint("minutes IS NULL OR minutes BETWEEN 1 AND 600", name="walk_logs_minutes"),
+        CheckConstraint("steps IS NULL OR steps BETWEEN 1 AND 60000", name="walk_logs_steps"),
+        Index("uq_walk_logs_client", "user_id", "client_id", unique=True),
+        Index("ix_walk_logs_user_date", "user_id", date.desc()),
+        Index("ix_walk_logs_pull", "user_id", "server_updated_at"),
+    )
+
+
+class ComplementaryLog(Base):
+    __tablename__ = "complementary_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    date: Mapped[date] = mapped_column(Date, nullable=False)
+    state: Mapped[str] = mapped_column(Text, nullable=False)
+    items: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    plan_session_client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    server_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "state IN ('done', 'partial', 'skipped')", name="complementary_logs_state"
+        ),
+        Index("uq_complementary_logs_client", "user_id", "client_id", unique=True),
+        Index("ix_complementary_logs_user_date", "user_id", date.desc()),
+        Index("ix_complementary_logs_pull", "user_id", "server_updated_at"),
+    )
+
+
+class RestLog(Base):
+    __tablename__ = "rest_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    date: Mapped[date] = mapped_column(Date, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    server_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("uq_rest_logs_client", "user_id", "client_id", unique=True),
+        Index(
+            "uq_rest_logs_user_date",
+            "user_id",
+            "date",
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
+        Index("ix_rest_logs_pull", "user_id", "server_updated_at"),
+    )
+
+
 class PainArea(Base):
     """Special-category data: `area_ciphertext` is an AES-256-GCM envelope (TRD §8).
 
@@ -661,6 +764,8 @@ class TrainingPlan(Base):
     mesocycle_weeks: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     starts_on: Mapped[date] = mapped_column(Date, nullable=False)
     ends_on: Mapped[date] = mapped_column(Date, nullable=False)
+    walk_level: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("2"))
+    day_kinds: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     server_updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
@@ -671,6 +776,7 @@ class TrainingPlan(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
+        CheckConstraint("walk_level BETWEEN 1 AND 3", name="training_plans_walk_level"),
         Index("uq_training_plans_client", "user_id", "client_id", unique=True),
         Index(
             "uq_training_plans_active",

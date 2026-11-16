@@ -75,6 +75,9 @@ export type TrainingPlanV0 = {
   mesocycle_weeks: number;
   screening: { status: ScreeningStatus };
   weeks: PlanWeek[];
+  /** v3 Slice 3 — NULL / omitted for limited and pre-v3 plans */
+  walk_level?: 1 | 2 | 3;
+  day_kinds?: Record<string, "strength" | "complementary" | "walk" | "rest"> | null;
 };
 
 export type BandName = "green" | "yellow" | "red";

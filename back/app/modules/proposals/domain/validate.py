@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Literal, TypedDict
 
+from app.modules.plan.domain.day_kinds import weekday_allows_move_target
+
 
 class ValidateOk(TypedDict):
     valid: Literal[True]
@@ -19,7 +21,7 @@ ValidateResult = ValidateOk | ValidateFail
 ALLOWED_OPS = frozenset({"add_sets", "remove_sets", "swap_exercise", "deload_week", "move_session"})
 
 
-def _validate_op(op: dict[str, Any]) -> ValidateResult:
+def _validate_op(op: dict[str, Any], *, day_kinds: dict[str, str] | None = None) -> ValidateResult:
     name = op.get("op")
     if name not in ALLOWED_OPS:
         return {"valid": False, "code": "unknown_op"}
@@ -51,12 +53,18 @@ def _validate_op(op: dict[str, Any]) -> ValidateResult:
         weekday = op.get("target_weekday")
         if not isinstance(weekday, int) or weekday < 1 or weekday > 7:
             return {"valid": False, "code": "invalid_weekday"}
+        if not weekday_allows_move_target(day_kinds, weekday):  # type: ignore[arg-type]
+            return {"valid": False, "code": "move_target_rest"}
         return {"valid": True}
 
     return {"valid": True}
 
 
-def validate_diff_document(document: Any) -> ValidateResult:
+def validate_diff_document(
+    document: Any,
+    *,
+    day_kinds: dict[str, str] | None = None,
+) -> ValidateResult:
     if not isinstance(document, dict):
         return {"valid": False, "code": "invalid_document"}
 
@@ -73,7 +81,7 @@ def validate_diff_document(document: Any) -> ValidateResult:
     for item in ops:
         if not isinstance(item, dict):
             return {"valid": False, "code": "invalid_op"}
-        result = _validate_op(item)
+        result = _validate_op(item, day_kinds=day_kinds)
         if not result["valid"]:
             return result
 
