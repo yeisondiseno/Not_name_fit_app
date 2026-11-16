@@ -55,7 +55,13 @@ export type SleepLog = {
 export type SessionOutcome = "done" | "adjusted" | "skipped" | "replaced";
 export type WorkoutSource = "free" | "plan" | "recurring";
 export type PlanStatus = "active" | "superseded";
-export type SessionKind = "strength" | "cardio" | "recovery" | "recurring_block" | "deload";
+export type SessionKind =
+  | "strength"
+  | "cardio"
+  | "recovery"
+  | "recurring_block"
+  | "deload"
+  | "complementary";
 
 export type WorkoutLog = {
   id: string;
@@ -87,6 +93,44 @@ export type LocalTrainingPlan = {
   mesocycleWeeks: number;
   startsOn: string;
   endsOn: string;
+  walkLevel: 1 | 2 | 3;
+  dayKindsJson: string | null;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+export type WalkLog = {
+  id: string;
+  userId: string;
+  clientId: string;
+  date: string;
+  state: "done" | "skipped";
+  inputMode: "minutes" | "steps" | null;
+  minutes: number | null;
+  steps: number | null;
+  levelApplied: number | null;
+  planSessionClientId: string | null;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+export type ComplementaryLog = {
+  id: string;
+  userId: string;
+  clientId: string;
+  date: string;
+  state: "done" | "partial" | "skipped";
+  itemsJson: string;
+  planSessionClientId: string | null;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+export type RestLog = {
+  id: string;
+  userId: string;
+  clientId: string;
+  date: string;
   updatedAt: string;
   deletedAt: string | null;
 };

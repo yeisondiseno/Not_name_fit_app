@@ -7,6 +7,8 @@ import { upsertRecoveryScore } from "@/repositories/recoveryScoreRepository";
 import { applyPlanPull, collectPlanPush } from "@/sync/planSync";
 import { applyPainAreasPull, collectPainAreasPush } from "@/pain/painStore";
 import { collectBodyWeightPush } from "@/repositories/bodyWeightRepository";
+import { collectRoutineLogsPush } from "@/repositories/routineLogRepository";
+import { applyRoutineLogsPull } from "@/sync/routineLogSync";
 import { getSyncCursor, setSyncCursor } from "@/sync/syncMetadata";
 import type { ScoreOutput } from "@/recovery/types";
 
@@ -18,11 +20,12 @@ export { getSyncCursor, setSyncCursor } from "@/sync/syncMetadata";
 export const collectPushPayload = async (userId: string) => {
   const from = "1970-01-01";
   const to = "2999-12-31";
-  const [sleep, planPush, painPush, bodyWeight] = await Promise.all([
+  const [sleep, planPush, painPush, bodyWeight, routinePush] = await Promise.all([
     getSleepLogsRange(userId, from, to),
     collectPlanPush(userId),
     collectPainAreasPush(userId),
     collectBodyWeightPush(userId),
+    collectRoutineLogsPush(userId),
   ]);
 
   const db = await getDatabase();
@@ -74,6 +77,9 @@ export const collectPushPayload = async (userId: string) => {
       deleted_at: row.deletedAt,
     })),
     body_weight_logs: bodyWeight,
+    walk_logs: routinePush.walk_logs,
+    complementary_logs: routinePush.complementary_logs,
+    rest_logs: routinePush.rest_logs,
   };
 };
 
@@ -109,6 +115,7 @@ export const applyPullPayload = async (userId: string, payload: Record<string, u
   }
 
   await applyPlanPull(userId, payload);
+  await applyRoutineLogsPull(userId, payload);
 
   const checkinRecords = (payload.daily_checkins as PullRecord[]) ?? [];
   for (const record of checkinRecords) {

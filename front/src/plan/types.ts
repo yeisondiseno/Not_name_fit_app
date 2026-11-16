@@ -8,7 +8,13 @@ import type {
   UserGoal,
 } from "@/domain/types";
 
-export type SessionKind = "strength" | "cardio" | "recovery" | "recurring_block" | "deload";
+export type SessionKind =
+  | "strength"
+  | "cardio"
+  | "recovery"
+  | "recurring_block"
+  | "deload"
+  | "complementary";
 
 export type RecurringPlanInput = {
   kind: ActivityKind | string;

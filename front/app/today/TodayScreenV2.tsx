@@ -16,6 +16,7 @@ import { RecoveryIndexCard } from "@/ui/RecoveryIndexCard";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { AppIcons } from "@/ui/icons";
 import { NextActionCard } from "@/today/NextActionCard";
+import { RoutineList } from "@/today/RoutineList";
 import { TodayAccumulatedSection } from "@/today/TodayAccumulatedSection";
 import { TodaySessionCard } from "@/today/TodaySessionCard";
 import { TodaySetupSection } from "@/today/TodaySetupSection";
@@ -24,6 +25,7 @@ import { TodaySetupSection } from "@/today/TodaySetupSection";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { usePendingProposal } from "@/hooks/usePendingProposal";
 import { useTodayNextAction } from "@/hooks/useTodayNextAction";
+import { useTodayRoutine } from "@/hooks/useTodayRoutine";
 
 // Components
 import { ProposalCard } from "@/training/ProposalCard";
@@ -61,6 +63,8 @@ export const TodayScreenV2 = () => {
   const { nextAction, home, todaySession, adjusted, weekProgress, logicalDate, reload } =
     useTodayNextAction(locale, refreshKey);
   const coachProposals = useFlag("slice_e_coach_proposals");
+  const v3Routine = useFlag("v3_today_routine");
+  const { routine, plan, reload: reloadRoutine } = useTodayRoutine(locale, refreshKey);
   const { proposal, reload: reloadProposal } = usePendingProposal(userId, refreshKey);
   const [decisionBusy, setDecisionBusy] = useState(false);
 
@@ -71,7 +75,8 @@ export const TodayScreenV2 = () => {
       setRefreshKey((value) => value + 1);
       refresh();
       void reload();
-    }, [refresh, reload, nextAction.actionId]),
+      void reloadRoutine();
+    }, [refresh, reload, reloadRoutine, nextAction.actionId]),
   );
 
   useEffect(() => {
@@ -143,12 +148,23 @@ export const TodayScreenV2 = () => {
 
   return (
     <ScreenScroll>
-      <NextActionCard
-        actionId={nextAction.actionId}
-        params={nextAction.params}
-        showPrimary
-        onPrimary={() => navigateForAction(nextAction.actionId)}
-      />
+      {v3Routine && routine.items.length > 0 ? (
+        <RoutineList
+          routine={routine}
+          logicalDate={logicalDate}
+          plan={plan}
+          onRefresh={() => {
+            setRefreshKey((value) => value + 1);
+          }}
+        />
+      ) : (
+        <NextActionCard
+          actionId={nextAction.actionId}
+          params={nextAction.params}
+          showPrimary
+          onPrimary={() => navigateForAction(nextAction.actionId)}
+        />
+      )}
 
       <RecoveryIndexCard score={score} loading={loading} />
 

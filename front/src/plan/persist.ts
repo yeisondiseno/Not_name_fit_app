@@ -59,6 +59,8 @@ export const persistGeneratedPlan = async (
     mesocycleWeeks: plan.mesocycle_weeks,
     startsOn,
     endsOn: endsOn(startsOn, plan.mesocycle_weeks),
+    walkLevel: plan.walk_level ?? 2,
+    dayKindsJson: plan.day_kinds ? JSON.stringify(plan.day_kinds) : null,
   });
 
   for (const week of plan.weeks) {

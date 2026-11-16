@@ -23,6 +23,7 @@ const FULL_BODY_KEYS = [
 const KIND_ORDER: Record<SessionKind, number> = {
   strength: 0,
   deload: 0,
+  complementary: 1,
   recovery: 1,
   cardio: 2,
   recurring_block: 3,

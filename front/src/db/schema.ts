@@ -3,7 +3,7 @@
  * Structured for future WatermelonDB migration — table/column names mirror back-schema.md.
  */
 export const DB_NAME = "not_name_fit.db";
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 export const MIGRATION_V1_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -277,6 +277,57 @@ export const MIGRATION_V8_STATEMENTS = [
   `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_training_setup', '1');`,
 ] as const;
 
+/** v3 Slice 3 — routine logs and plan walk fields. */
+export const MIGRATION_V9_STATEMENTS = [
+  `ALTER TABLE training_plans ADD COLUMN walk_level INTEGER NOT NULL DEFAULT 2;`,
+  `ALTER TABLE training_plans ADD COLUMN day_kinds_json TEXT;`,
+  `CREATE TABLE IF NOT EXISTS walk_logs (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    date TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('done', 'skipped')),
+    input_mode TEXT CHECK (input_mode IS NULL OR input_mode IN ('minutes', 'steps')),
+    minutes INTEGER,
+    steps INTEGER,
+    level_applied INTEGER,
+    plan_session_client_id TEXT,
+    updated_at TEXT NOT NULL,
+    server_updated_at TEXT,
+    deleted_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_walk_logs_client ON walk_logs (user_id, client_id);`,
+  `CREATE INDEX IF NOT EXISTS ix_walk_logs_user_date ON walk_logs (user_id, date);`,
+  `CREATE TABLE IF NOT EXISTS complementary_logs (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    date TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('done', 'partial', 'skipped')),
+    items_json TEXT NOT NULL DEFAULT '[]',
+    plan_session_client_id TEXT,
+    updated_at TEXT NOT NULL,
+    server_updated_at TEXT,
+    deleted_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_complementary_logs_client ON complementary_logs (user_id, client_id);`,
+  `CREATE TABLE IF NOT EXISTS rest_logs (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    date TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    server_updated_at TEXT,
+    deleted_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_rest_logs_client ON rest_logs (user_id, client_id);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_rest_logs_day ON rest_logs (user_id, date) WHERE deleted_at IS NULL;`,
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_today_routine', 'schema');`,
+] as const;
+
 export const MIGRATIONS: Record<number, readonly string[]> = {
   1: MIGRATION_V1_STATEMENTS,
   2: MIGRATION_V2_STATEMENTS,
@@ -286,6 +337,7 @@ export const MIGRATIONS: Record<number, readonly string[]> = {
   6: MIGRATION_V6_STATEMENTS,
   7: MIGRATION_V7_STATEMENTS,
   8: MIGRATION_V8_STATEMENTS,
+  9: MIGRATION_V9_STATEMENTS,
 };
 
 // Must exist before any migration-version check runs, so it is created

@@ -18,6 +18,7 @@ const KIND_TYPE: Record<SessionKind, WorkoutType> = {
   cardio: "cardio",
   recovery: "cardio",
   recurring_block: "mixed",
+  complementary: "other",
 };
 
 const KIND_SOURCE: Record<SessionKind, WorkoutSource> = {
@@ -26,6 +27,7 @@ const KIND_SOURCE: Record<SessionKind, WorkoutSource> = {
   cardio: "plan",
   recovery: "plan",
   recurring_block: "recurring",
+  complementary: "plan",
 };
 
 export const EFFORT_RPE: Record<string, number> = {

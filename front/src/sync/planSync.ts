@@ -63,6 +63,8 @@ export const collectPlanPush = async (userId: string) => {
       inputs_hash: row.inputsHash,
       output_hash: row.outputHash,
       mesocycle_weeks: row.mesocycleWeeks,
+      walk_level: row.walkLevel,
+      day_kinds: row.dayKindsJson ? (JSON.parse(row.dayKindsJson) as unknown) : null,
       starts_on: row.startsOn,
       ends_on: row.endsOn,
       updated_at: row.updatedAt,
@@ -142,6 +144,16 @@ export const applyPlanPull = async (userId: string, payload: Record<string, unkn
       inputsHash: str(record.inputs_hash),
       outputHash: str(record.output_hash),
       mesocycleWeeks: num(record.mesocycle_weeks),
+      walkLevel:
+        record.walk_level === undefined || record.walk_level === null
+          ? undefined
+          : (num(record.walk_level) as 1 | 2 | 3),
+      dayKindsJson:
+        record.day_kinds === undefined
+          ? undefined
+          : record.day_kinds === null
+            ? null
+            : JSON.stringify(record.day_kinds),
       startsOn: str(record.starts_on),
       endsOn: str(record.ends_on),
       updatedAt: str(record.updated_at),
