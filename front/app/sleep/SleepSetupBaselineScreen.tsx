@@ -1,5 +1,5 @@
 // React
-import { useState } from "react";
+import { useEffect, useState } from "react";
 // Libraries
 import { useTranslation } from "react-i18next";
 
@@ -12,10 +12,14 @@ import { Stack } from "@/ui/layout/Stack";
 
 // Utils
 import { targetSleepHoursFromSchedule } from "@/setup/sleepSteps";
+import { trackEvent } from "@/analytics/events";
 import { persistSleepSetupWrite } from "@/setup/useSleepSetup";
 
 export const SleepSetupBaselineScreen = () => {
   const { t } = useTranslation("sleep");
+  useEffect(() => {
+    trackEvent("setup_started", { block: "sleep" });
+  }, []);
   const [bed, setBed] = useState("22:30");
   const [wake, setWake] = useState("06:30");
   const [quality, setQuality] = useState(3);

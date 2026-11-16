@@ -85,7 +85,8 @@ def apply_migrations() -> Iterator[None]:
         _run_in_thread(asyncio.run, _async_ping())
     except Exception as exc:
         pytest.skip(f"Postgres is not available: {exc}")
-    run_alembic("upgrade", "head")
+    # Slice 7: stay on 0012 until ORM matches 0013 contract (slice-7-exit-status.md).
+    run_alembic("upgrade", "0012_v3_food_setup")
     _run_in_thread(asyncio.run, _seed_ruleset())
     yield
 

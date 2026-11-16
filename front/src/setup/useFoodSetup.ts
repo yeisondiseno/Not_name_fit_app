@@ -4,12 +4,14 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 // Utils
 import { patchSetupFood } from "@/api/setupApi";
+import { readFoodPending } from "@/food/foodPending";
 import { deriveFoodBranches, f4CodesForStorage } from "@/food/foodBranches";
 import { persistFoodFlags } from "@/food/foodFlags";
 import { enqueueOutbox } from "@/onboarding/onboardingRepository";
 import { flushOutbox } from "@/onboarding/outbox";
 import { assertOutboxPayload } from "@/setup/outboxSchemas";
-import { FOOD_STEP_DONE, FOOD_STEP_F5, routeForFoodStep } from "@/setup/foodSteps";
+import { FOOD_STEP_DONE, routeForFoodStep } from "@/setup/foodSteps";
+import { fetchFoodSetupStatus } from "@/api/foodSetupApi";
 import { getActiveUser, updateUserProfile } from "@/repositories/userRepository";
 import { getCurrentScreening } from "@/screening/screeningStore";
 import { useSessionStore } from "@/stores/appStores";
@@ -31,16 +33,17 @@ export const persistFoodSetupWrite = async (input: {
   const clientUpdatedAt = new Date().toISOString();
   const payload = { step: input.step, values: input.values, client_updated_at: clientUpdatedAt };
   assertOutboxPayload("setup_step_food", payload);
-  const nextStep = input.nextStep ?? input.step + 1;
+  const nextStep =
+    input.nextStep ?? (input.step === FOOD_STEP_DONE ? FOOD_STEP_DONE : input.step + 1);
   await updateUserProfile(user.id, {
-    foodSetupStep: input.foodSetupCompletedAt ? FOOD_STEP_DONE : nextStep,
+    foodSetupStep: nextStep >= FOOD_STEP_DONE ? FOOD_STEP_DONE : nextStep,
     foodSetupCompletedAt:
       input.foodSetupCompletedAt !== undefined
         ? input.foodSetupCompletedAt
         : user.foodSetupCompletedAt,
   });
   useSessionStore.getState().setSession({
-    foodSetupStep: input.foodSetupCompletedAt ? FOOD_STEP_DONE : nextStep,
+    foodSetupStep: nextStep >= FOOD_STEP_DONE ? FOOD_STEP_DONE : nextStep,
     foodSetupCompletedAt:
       input.foodSetupCompletedAt !== undefined
         ? input.foodSetupCompletedAt
@@ -48,6 +51,17 @@ export const persistFoodSetupWrite = async (input: {
   });
   if (input.localFlags) {
     await persistFoodFlags(input.localFlags);
+    void fetchFoodSetupStatus()
+      .then(async (status) => {
+        await persistFoodFlags({
+          ...input.localFlags!,
+          edSignals: status.flags.ed_signals,
+          lowEaSignals: status.flags.low_ea_signals,
+          obstetricOrLactation: status.flags.obstetric_or_lactation,
+          clinicalExclusion: status.flags.clinical_exclusion,
+        });
+      })
+      .catch(() => undefined);
   }
   await enqueueOutbox("setup_step_food", payload);
   void flushOutbox().catch(() => undefined);
@@ -59,11 +73,14 @@ export const completeFoodF4LocalFlags = async (
   const screening = await getCurrentScreening();
   const limited =
     screening?.effective_status === "limited" || screening?.status === "limited";
+  const pending = await readFoodPending();
+  const f3 = (pending.f3 as Record<string, unknown> | undefined) ?? {};
   const derived = deriveFoodBranches({
     f4_stored: f4CodesForStorage(answers),
-    f3: {},
+    f3,
     screening_limited: limited,
     screening_obstetric: screening?.requires_obstetric_clearance === true,
+    breastfeeding: Boolean(f3.breastfeeding),
   });
   return {
     foodSetupCompleted: true,
@@ -78,10 +95,14 @@ export const useFoodSetup = () => {
   const navigation = useNavigation<NativeStackNavigationProp<FoodSetupStackParamList>>();
   const step = useSessionStore((s) => s.foodSetupStep ?? 0);
 
-  const goNext = (goalSet: boolean) => {
-    const route = routeForFoodStep(step + 1, goalSet);
+  const goToStep = (targetStep: number, goalSet: boolean) => {
+    const route = routeForFoodStep(targetStep, goalSet);
     navigation.navigate(route);
   };
 
-  return { step, goNext, persist: persistFoodSetupWrite, serverPatch: patchSetupFood };
+  const goNext = (goalSet: boolean) => {
+    goToStep((useSessionStore.getState().foodSetupStep ?? step) + 1, goalSet);
+  };
+
+  return { step, goNext, goToStep, persist: persistFoodSetupWrite, serverPatch: patchSetupFood };
 };

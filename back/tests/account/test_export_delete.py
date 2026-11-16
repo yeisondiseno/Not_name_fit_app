@@ -29,7 +29,7 @@ async def test_export_contains_decrypted_answers_and_no_store(client) -> None:
     assert "attachment" in disposition
     assert "not-name-fit-export-" in disposition
     body = response.json()
-    assert body["format_version"] == 1
+    assert body["format_version"] == 2
     assert "generated_at" in body
     assert body["account"]["identifier"] == tokens["identifier"]
     assert "profile" in body

@@ -69,7 +69,7 @@ export const TodayAccumulatedSection = ({
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const userId = useSessionStore((state) => state.userId);
-  const foodAnchors = useFlag("slice_d_food_anchors");
+  const foodAnchors = useFlag("v3_food_setup");
   const [sleepAvg, setSleepAvg] = useState<number | null>(null);
   const [baseline, setBaseline] = useState(8);
   const [foodDays, setFoodDays] = useState(0);

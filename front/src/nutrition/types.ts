@@ -1,4 +1,5 @@
 // Types
+import type { FoodFlags } from "@/food/foodFlags";
 import type { ScreeningStatus, UserGoal } from "@/domain/types";
 
 export type AnchorProfileInput = {
@@ -22,8 +23,25 @@ export type AnchorsRuleset = {
     limited_screening_effective_goal: UserGoal;
     limited_referral_key: string;
     obstetric_referral_key: string;
-    disordered_eating_referral_key: string;
+    disordered_eating_referral_key?: string;
+    setup_incomplete_referral_key?: string;
   };
+  anchor_modes?: Record<
+    string,
+    {
+      effective_goal_override?: UserGoal;
+      hide_grams?: boolean;
+      hide_weight_rate?: boolean;
+      hide_weight_rate_negative?: boolean;
+      weight_tracking_locked?: boolean;
+      weight_tracking_average_only?: boolean;
+      protein_meals_key?: string;
+      extra_anchor_key?: string;
+      referral_key?: string;
+      hide_anchors?: boolean;
+    }
+  >;
+  protein_context_habit_key?: string;
   goals: Record<
     UserGoal,
     {
@@ -59,6 +77,7 @@ export type AnchorGuardrails = {
   weight_rate_hidden: boolean;
   weight_tracking_allowed: boolean;
   referral_copy_key: string | null;
+  anchors_hidden?: boolean;
 };
 
 export type AnchorResult = {
@@ -74,6 +93,7 @@ export type AnchorResult = {
     every_meal: boolean;
     context_key: string;
     examples_key: string;
+    hidden?: boolean;
   };
   weight_rate: {
     enabled: boolean;
@@ -91,6 +111,11 @@ export type ComputeAnchorsInput = {
   effectiveScreeningStatus: ScreeningStatus;
   obstetricFlag: boolean;
   ruleset?: AnchorsRuleset;
+  foodSetupCompleted?: boolean;
+  foodFlags?: Pick<
+    FoodFlags,
+    "edSignals" | "lowEaSignals" | "obstetricOrLactation" | "clinicalExclusion"
+  >;
 };
 
 export type BodyWeightLog = {

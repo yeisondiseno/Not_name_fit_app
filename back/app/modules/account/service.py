@@ -39,8 +39,8 @@ from app.modules.pain.sync import decrypt_area
 from app.modules.plan.service import supersede_active_plans
 from app.shared.crypto import decrypt_json, health_screening_aad, user_profile_guardrail_aad
 
-EXPORT_FORMAT_VERSION = 1
-SUPERSEDED_SCREENING_RETENTION = timedelta(days=365)
+EXPORT_FORMAT_VERSION = 2
+SUPERSEDED_SCREENING_RETENTION = timedelta(days=30)
 BLOCKED_ACCOUNT_RETENTION = timedelta(days=30)
 
 

@@ -2,53 +2,70 @@
 import { useTranslation } from "react-i18next";
 
 // Components
+import { Banner } from "@/ui/Banner";
 import { Card } from "@/ui/Card";
 import { ListRow } from "@/ui/ListRow";
 import { AppIcons } from "@/ui/icons";
 
 // Utils
 import { useFlag } from "@/flags/useFlag";
+import { FOOD_STEP_DONE } from "@/setup/foodSteps";
 import { useBlockGate } from "@/setup/gates";
+import { SLEEP_STEP_DONE } from "@/setup/sleepSteps";
+import { useSessionStore } from "@/stores/appStores";
 
-/** Block setup entry points (TRD §9.7). Training routes when `v3_training_setup` is on. */
+/** Block setup entry points (TRD §9.7). */
 export const TodaySetupSection = () => {
-  const { t } = useTranslation("today");
+  const { t } = useTranslation(["today", "nutrition"]);
   const v3 = useFlag("v3_onboarding_minimal");
+  const v3Food = useFlag("v3_food_setup");
+  const v3Sleep = useFlag("v3_sleep_setup");
+  const session = useSessionStore();
   const { redirectIfNeeded, trainingBlocked } = useBlockGate();
-  if (!v3) {
+
+  if (!v3 || !session.onboardingComplete) {
     return null;
   }
-  const rows: { block: "training" | "food" | "sleep"; icon: typeof AppIcons.exercise }[] = [
-    { block: "training", icon: AppIcons.exercise },
-    { block: "food", icon: AppIcons.nutrition },
-    { block: "sleep", icon: AppIcons.sleep },
+
+  const foodPending = v3Food && (session.foodSetupStep ?? 0) < FOOD_STEP_DONE;
+  const sleepPending = v3Sleep && (session.sleepSetupStep ?? 0) < SLEEP_STEP_DONE;
+  const v2FinishFood = foodPending && session.onboardingVariant !== "v3";
+
+  const rows: { block: "training" | "food" | "sleep"; icon: typeof AppIcons.exercise; pending: boolean }[] = [
+    { block: "training", icon: AppIcons.exercise, pending: trainingBlocked },
+    { block: "food", icon: AppIcons.nutrition, pending: foodPending || v2FinishFood },
+    { block: "sleep", icon: AppIcons.sleep, pending: sleepPending },
   ];
+
+  if (!rows.some((row) => row.pending)) {
+    return null;
+  }
+
   return (
     <Card>
-      {rows.map(({ block, icon }, index) => {
-        const pendingTraining = block === "training" && trainingBlocked;
-        const rowDisabled = block !== "training" || !trainingBlocked;
-        return (
-          <ListRow
-            key={block}
-            icon={icon}
-            title={t(`setup.${block}.title`)}
-            supporting={
-              block === "training" && !trainingBlocked
-                ? t("setup.complete", { defaultValue: "" })
-                : t("setup.setUp")
+      {v2FinishFood ? (
+        <Banner
+          message={t("nutrition:nutrition.referral.finishFoodSetup")}
+          variant="info"
+          live
+        />
+      ) : null}
+      {rows.map(({ block, icon, pending }, index) => (
+        <ListRow
+          key={block}
+          icon={icon}
+          title={t(`setup.${block}.title`)}
+          supporting={pending ? t("setup.setUp") : t("setup.complete", { defaultValue: "" })}
+          divider={index > 0}
+          disabled={!pending}
+          testID={`today-setup-${block}`}
+          onPress={() => {
+            if (pending) {
+              void redirectIfNeeded(block);
             }
-            divider={index > 0}
-            disabled={rowDisabled}
-            testID={`today-setup-${block}`}
-            onPress={() => {
-              if (pendingTraining) {
-                void redirectIfNeeded("training");
-              }
-            }}
-          />
-        );
-      })}
+          }}
+        />
+      ))}
     </Card>
   );
 };

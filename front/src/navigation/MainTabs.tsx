@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Screens
-import { ExerciseScreen } from "@/app/exercise/ExerciseScreen";
 import { NutritionScreen } from "@/app/nutrition/NutritionScreen";
 import { SleepScreen } from "@/app/sleep/SleepScreen";
 import { TrainingStack } from "@/navigation/TrainingStack";
@@ -18,7 +17,6 @@ import { TodayStack } from "@/navigation/TodayStack";
 
 // Utils
 import { getCompactHeaderOptions } from "@/navigation/headerOptions";
-import { useFlag } from "@/flags/useFlag";
 import { useTheme } from "@/ui/theme/ThemeProvider";
 
 // Types
@@ -28,14 +26,11 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export const MainTabs = () => {
   const { t } = useTranslation(["today", "sleep", "exercise", "nutrition", "training"]);
-  const guided = useFlag("slice_b_guided_plan");
-  const todayV2 = useFlag("slice_c_today_v2");
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const tabBarBottomInset = Math.max(insets.bottom, 0);
   const compactHeader = getCompactHeaderOptions(theme);
-  const v2Tabs = todayV2 && guided;
-  const foodLabel = v2Tabs ? t("today:tabFood") : t("nutrition:title");
+  const foodLabel = t("today:tabFood");
 
   const screenOptions = {
     headerShown: false,
@@ -84,12 +79,12 @@ export const MainTabs = () => {
     <Tab.Screen
       key="exercise"
       name="Exercise"
-      component={guided ? TrainingStack : ExerciseScreen}
+      component={TrainingStack}
       options={{
-        title: guided ? t("training:title") : t("exercise:title"),
-        tabBarLabel: guided ? t("training:title") : t("exercise:title"),
+        title: t("training:title"),
+        tabBarLabel: t("training:title"),
         tabBarButtonTestID: "tab-exercise",
-        headerShown: !guided,
+        headerShown: false,
         tabBarIcon: ({ color, size }) => <Icon icon={AppIcons.exercise} color={color} size={size} />,
       }}
     />
@@ -110,9 +105,7 @@ export const MainTabs = () => {
     />
   );
 
-  const tabOrder = v2Tabs
-    ? [todayScreen, exerciseScreen, nutritionScreen, sleepScreen]
-    : [todayScreen, sleepScreen, exerciseScreen, nutritionScreen];
+  const tabOrder = [todayScreen, exerciseScreen, nutritionScreen, sleepScreen];
 
   return <Tab.Navigator screenOptions={screenOptions}>{tabOrder}</Tab.Navigator>;
 };

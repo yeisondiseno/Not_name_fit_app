@@ -62,8 +62,8 @@ export const TodayScreenV2 = () => {
   const { data: score, loading, refresh } = useRecoveryIndex(userId, date, locale, refreshKey);
   const { nextAction, home, todaySession, adjusted, weekProgress, logicalDate, reload } =
     useTodayNextAction(locale, refreshKey);
-  const coachProposals = useFlag("slice_e_coach_proposals");
-  const v3Routine = useFlag("v3_today_routine");
+  const coachProposals = useFlag("v3_mesocycle_closing");
+  const v3Routine = true;
   const { routine, plan, reload: reloadRoutine } = useTodayRoutine(locale, refreshKey);
   const { proposal, reload: reloadProposal } = usePendingProposal(userId, refreshKey);
   const [decisionBusy, setDecisionBusy] = useState(false);

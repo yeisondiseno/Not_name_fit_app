@@ -5,6 +5,7 @@ import { flushOutbox } from "@/onboarding/outbox";
 import { assertOutboxPayload } from "@/setup/outboxSchemas";
 import { SLEEP_STEP_DONE } from "@/setup/sleepSteps";
 import { getActiveUser, updateUserProfile } from "@/repositories/userRepository";
+import { trackEvent } from "@/analytics/events";
 import { useSessionStore } from "@/stores/appStores";
 
 export const persistSleepSetupWrite = async (input: {
@@ -33,6 +34,8 @@ export const persistSleepSetupWrite = async (input: {
   });
   await enqueueOutbox("setup_step_sleep", payload);
   void flushOutbox().catch(() => undefined);
+  trackEvent("setup_step_completed", { block: "sleep", step: 0 });
+  trackEvent("setup_completed", { block: "sleep" });
   try {
     await patchSetupSleep(payload);
   } catch {

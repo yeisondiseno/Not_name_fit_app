@@ -1,6 +1,8 @@
 // Types
 import type { AnchorsRuleset } from "@/nutrition/types";
 
-import bundled from "../../assets/rulesets/nutrition/anchors.v1.json";
+import bundledV1 from "../../assets/rulesets/nutrition/anchors.v1.json";
+import bundledV2 from "../../assets/rulesets/nutrition/anchors.v2.json";
 
-export const bundledAnchorsRuleset = bundled as AnchorsRuleset;
+export const bundledAnchorsRuleset = bundledV1 as AnchorsRuleset;
+export const bundledAnchorsRulesetV2 = bundledV2 as AnchorsRuleset;

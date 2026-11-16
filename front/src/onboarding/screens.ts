@@ -35,13 +35,11 @@ export type OnboardingRouteName = (typeof SCREEN_ROUTE)[keyof typeof SCREEN_ROUT
 export const screensFor = (variant: OnboardingVariant): readonly number[] =>
   SCREENS_BY_VARIANT[variant] ?? SCREENS_BY_VARIANT.full;
 
+/** Post–Slice 7: new consents always pin variant `v3`. */
 export const variantForFlag = (
-  onboardingBodySleep: boolean,
-  v3Minimal = false,
-): OnboardingVariant => {
-  if (v3Minimal) return "v3";
-  return onboardingBodySleep ? "full" : "short";
-};
+  _onboardingBodySleep = false,
+  _v3Minimal = true,
+): OnboardingVariant => "v3";
 
 export const nextEnabledScreenAfter = (screen: number, screens: readonly number[]): number => {
   const next = screens.find((candidate) => candidate > screen);

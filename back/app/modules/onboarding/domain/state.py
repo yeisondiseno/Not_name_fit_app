@@ -38,10 +38,9 @@ PATCHABLE_SCREENS: frozenset[int] = frozenset({1, 3, 4, 5, 6})
 MESOCYCLE_WEEKS: dict[str, int] = {"novice": 4, "intermediate": 6, "advanced": 8}
 
 
-def variant_for_flag(onboarding_body_sleep: bool, *, v3_minimal: bool = False) -> Variant:
-    if v3_minimal:
-        return "v3"
-    return "full" if onboarding_body_sleep else "short"
+def variant_for_flag(onboarding_body_sleep: bool, *, v3_minimal: bool = True) -> Variant:
+    """Post–Slice 7: new consents always use v3 minimal onboarding."""
+    return "v3"
 
 
 def is_v3_flow(variant: str) -> bool:

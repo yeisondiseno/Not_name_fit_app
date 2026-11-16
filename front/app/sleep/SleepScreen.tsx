@@ -189,7 +189,7 @@ export const SleepScreen = () => {
   const session = useSessionStore();
   const needsSetup =
     v3Sleep &&
-    session.onboardingVariant === "v3" &&
+    session.onboardingComplete &&
     (session.sleepSetupStep ?? 0) < SLEEP_STEP_DONE;
   if (needsSetup) {
     return <SleepSetupBaselineScreen />;

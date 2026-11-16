@@ -6,7 +6,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from app.db.models import HeightUnit, UnitSystem, UserProfile, WeightUnit
-from app.modules.units.domain.units import Quantity, clamp_to_mirror_cm, clamp_to_mirror_kg
+from app.modules.units.domain.units import Quantity
 
 
 def apply_about_you_v3(
@@ -31,5 +31,3 @@ def apply_about_you_v3(
     profile.height_unit = HeightUnit.cm if height.unit == "cm" else HeightUnit.in_
     profile.country = country
     profile.region_source = region_source
-    profile.weight_kg = Decimal(str(clamp_to_mirror_kg(weight))).quantize(Decimal("0.1"))
-    profile.height_cm = clamp_to_mirror_cm(height)

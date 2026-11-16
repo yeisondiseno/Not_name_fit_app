@@ -35,7 +35,7 @@ export const useBlockGate = () => {
 
   const redirectIfNeeded = useCallback(
     async (block: SetupBlock): Promise<boolean> => {
-      if (!v3 || session.onboardingVariant !== "v3" || !session.onboardingComplete) {
+      if (!v3 || !session.onboardingComplete) {
         return false;
       }
       if (block === "food" && v3Food && (session.foodSetupStep ?? 0) < FOOD_STEP_DONE) {

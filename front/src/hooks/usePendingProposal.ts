@@ -12,8 +12,8 @@ import { useFlag } from "@/flags/useFlag";
 import type { LocalPlanProposal } from "@/plan/proposalTypes";
 
 export const usePendingProposal = (userId: string | null, refreshKey = 0) => {
-  const proposalsEnabled = useFlag("slice_e_coach_proposals");
   const mesocycleClosing = useFlag("v3_mesocycle_closing");
+  const proposalsEnabled = mesocycleClosing;
   const [proposal, setProposal] = useState<LocalPlanProposal | null>(null);
   const [loading, setLoading] = useState(false);
 

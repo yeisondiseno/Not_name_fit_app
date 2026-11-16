@@ -39,6 +39,23 @@ export const routeForFoodStep = (step: number, goalSet: boolean): FoodSetupRoute
   return ROUTE_BY_STEP[Math.min(step, FOOD_STEP_F6)] ?? "FoodSetupF4";
 };
 
+/** Coarse analytics stage for the current food setup pointer (TRD §10.5). */
+export const foodAnalyticsStage = (step: number): (typeof FOOD_SETUP_ANALYTICS_STAGES)[number] => {
+  if (step <= FOOD_STEP_F3) {
+    return "foods_meals";
+  }
+  if (step <= FOOD_STEP_F5) {
+    return "safety_screens_done";
+  }
+  return "anchors_shown";
+};
+
+export const FOOD_SETUP_ANALYTICS_STAGES = [
+  "foods_meals",
+  "safety_screens_done",
+  "anchors_shown",
+] as const;
+
 export const FOOD_EXCLUDE_CODES = [
   "pork",
   "beef",

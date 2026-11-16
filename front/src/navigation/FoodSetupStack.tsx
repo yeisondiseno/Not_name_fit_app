@@ -15,7 +15,7 @@ import {
 } from "@/app/nutrition/food-setup/FoodSetupScreens";
 
 // Utils
-import { routeForFoodStep } from "@/setup/foodSteps";
+import { FOOD_STEP_DONE, foodAnalyticsStage, routeForFoodStep } from "@/setup/foodSteps";
 import { getActiveUser } from "@/repositories/userRepository";
 import { useSessionStore } from "@/stores/appStores";
 import { getCompactHeaderOptions } from "@/navigation/headerOptions";
@@ -38,6 +38,18 @@ export const FoodSetupStack = () => {
 
   useEffect(() => {
     trackEvent("setup_started", { block: "food" });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      const state = useSessionStore.getState();
+      if ((state.foodSetupStep ?? 0) < FOOD_STEP_DONE) {
+        trackEvent("setup_exited", {
+          block: "food",
+          step: foodAnalyticsStage(state.foodSetupStep ?? 0),
+        });
+      }
+    };
   }, []);
 
   return (

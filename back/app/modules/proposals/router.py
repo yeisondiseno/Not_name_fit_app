@@ -37,7 +37,7 @@ class SystemProposalBody(BaseModel):
 
 
 def _require_proposals_flag() -> None:
-    if not get_flags().get("slice_e_coach_proposals"):
+    if not get_flags().get("v3_mesocycle_closing"):
         raise ForbiddenError("Coach proposals are disabled", code="feature_disabled")
 
 

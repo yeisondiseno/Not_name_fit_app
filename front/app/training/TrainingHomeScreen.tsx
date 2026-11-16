@@ -46,7 +46,7 @@ export const TrainingHomeScreen = () => {
   const [painAreas, setPainAreas] = useState<string[]>([]);
   const home = useTrainingHome(locale, tick);
   const { run, loading } = useLogAction();
-  const coachProposals = useFlag("slice_e_coach_proposals");
+  const coachProposals = useFlag("v3_mesocycle_closing");
   const v3TrainingSetup = useFlag("v3_training_setup");
   const session = useSessionStore();
   const { proposal, reload: reloadProposal } = usePendingProposal(home.userId, tick);

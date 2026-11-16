@@ -60,7 +60,7 @@ export const buildWeeklyReviewInput = async (userId: string): Promise<WeeklyRevi
 };
 
 export const maybeRunWeeklyProposalRequest = async (userId: string): Promise<void> => {
-  if (!getFlag("slice_e_coach_proposals")) {
+  if (!getFlag("v3_mesocycle_closing")) {
     return;
   }
   const weekStart = isoMondayOf(todayIsoDate());

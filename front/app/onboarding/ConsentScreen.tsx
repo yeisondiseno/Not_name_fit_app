@@ -24,7 +24,6 @@ import { persistOnboardingWrite } from "@/onboarding/useOnboardingState";
 import { policyUrlFor } from "@/onboarding/policy";
 import { POLICY_VERSION } from "@/onboarding/limits";
 import { variantForFlag } from "@/onboarding/screens";
-import { getFlag } from "@/flags/flags";
 import { trackEvent } from "@/analytics/events";
 import { wipeOnboardingBlock } from "@/onboarding/wipeOnBlock";
 import { useSessionStore } from "@/stores/appStores";
@@ -53,10 +52,7 @@ export const ConsentScreen = () => {
       return;
     }
     setLoading(true);
-    const pinVariant = variantForFlag(
-      getFlag("onboarding_body_sleep"),
-      getFlag("v3_onboarding_minimal"),
-    );
+    const pinVariant = variantForFlag();
     const user = await getActiveUser();
     if (user) {
       await updateUserProfile(user.id, {

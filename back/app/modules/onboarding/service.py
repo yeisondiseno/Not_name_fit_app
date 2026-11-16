@@ -127,10 +127,7 @@ async def reload_context(session: AsyncSession, ctx: UserContext) -> UserContext
 def _variant(ctx: UserContext) -> str:
     profile = ctx.profile
     if profile.age_confirmed_at is None and profile.onboarding_completed_at is None:
-        return variant_for_flag(
-            get_flags()["onboarding_body_sleep"],
-            v3_minimal=get_flags()["v3_onboarding_minimal"],
-        )
+        return variant_for_flag(False, v3_minimal=True)
     return profile.onboarding_variant
 
 
@@ -247,10 +244,7 @@ async def record_consent(session: AsyncSession, ctx: UserContext, body: ConsentR
 
     if profile.age_confirmed_at is None:
         profile.age_confirmed_at = now
-        profile.onboarding_variant = variant_for_flag(
-            get_flags()["onboarding_body_sleep"],
-            v3_minimal=get_flags()["v3_onboarding_minimal"],
-        )
+        profile.onboarding_variant = variant_for_flag(False, v3_minimal=True)
     profile.onboarding_step = max(profile.onboarding_step, SCREEN_ABOUT_YOU)
     profile.updated_at = now
     await session.commit()
@@ -412,7 +406,7 @@ async def complete_onboarding(
     profile.onboarding_completed_at = now
     profile.updated_at = now
 
-    if get_flags()["slice_b_guided_plan"] and cleared:
+    if cleared:
         await _create_first_plan(session, ctx, body, now)
 
     await session.commit()
