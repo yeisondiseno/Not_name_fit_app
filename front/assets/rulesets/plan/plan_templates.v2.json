@@ -764,7 +764,26 @@
         ]
       },
       "load_type": "bodyweight",
-      "unit": null
+      "unit": null,
+      "unilateral": false,
+      "ladder_id": null,
+      "ladder_step": null,
+      "substitutes": [
+        "push_up",
+        "dumbbell_bench_press"
+      ],
+      "rest_class": "compound",
+      "rep_range": [
+        8,
+        12
+      ],
+      "tempo": "2010",
+      "cue_keys": [
+        "plan.cue.dip.1",
+        "plan.cue.dip.2",
+        "plan.cue.dip.3"
+      ],
+      "media_ref": null
     },
     {
       "id": "seated_row",
@@ -903,7 +922,26 @@
         ]
       },
       "load_type": "bodyweight",
-      "unit": null
+      "unit": null,
+      "unilateral": false,
+      "ladder_id": null,
+      "ladder_step": null,
+      "substitutes": [
+        "dumbbell_row",
+        "seated_row"
+      ],
+      "rest_class": "compound",
+      "rep_range": [
+        8,
+        12
+      ],
+      "tempo": "2010",
+      "cue_keys": [
+        "plan.cue.inverted_row.1",
+        "plan.cue.inverted_row.2",
+        "plan.cue.inverted_row.3"
+      ],
+      "media_ref": null
     },
     {
       "id": "lat_pulldown",
@@ -986,7 +1024,27 @@
         "any_of": []
       },
       "load_type": "bodyweight",
-      "unit": null
+      "unit": null,
+      "unilateral": false,
+      "ladder_id": null,
+      "ladder_step": null,
+      "substitutes": [
+        "lat_pulldown",
+        "inverted_row",
+        "dumbbell_pullover"
+      ],
+      "rest_class": "compound",
+      "rep_range": [
+        6,
+        12
+      ],
+      "tempo": "2010",
+      "cue_keys": [
+        "plan.cue.pull_up.1",
+        "plan.cue.pull_up.2",
+        "plan.cue.pull_up.3"
+      ],
+      "media_ref": null
     },
     {
       "id": "dumbbell_pullover",

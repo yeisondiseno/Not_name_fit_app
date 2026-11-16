@@ -94,5 +94,9 @@
   "guided.howLabel": "¿Cómo fue?",
   "guided.howPain": "Dolor",
   "guided.howCant": "No pude terminar la serie",
-  "guided.howEquipment": "Sin equipo"
+  "guided.howEquipment": "Sin equipo",
+  "guided.staleTitle": "Sesión de otro día",
+  "guided.staleBody": "Tienes una sesión sin terminar del {{date}}. Ciérrala como parcial o descarta el borrador.",
+  "guided.finishPartial": "Terminar como parcial",
+  "guided.discardDraft": "Descartar borrador"
 }

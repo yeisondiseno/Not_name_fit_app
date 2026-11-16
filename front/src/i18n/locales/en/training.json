@@ -94,5 +94,9 @@
   "guided.howLabel": "How did it go?",
   "guided.howPain": "Pain",
   "guided.howCant": "Couldn't finish the set",
-  "guided.howEquipment": "Equipment unavailable"
+  "guided.howEquipment": "Equipment unavailable",
+  "guided.staleTitle": "Session from another day",
+  "guided.staleBody": "You have an unfinished session from {{date}}. Finish it as partial or discard the draft.",
+  "guided.finishPartial": "Finish as partial",
+  "guided.discardDraft": "Discard draft"
 }

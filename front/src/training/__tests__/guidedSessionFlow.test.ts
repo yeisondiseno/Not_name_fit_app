@@ -1,6 +1,8 @@
 import { deriveSessionOutcome } from "@/training/outcomeRule";
 import { sessionReducer } from "@/training/sessionReducer";
 import { initialSessionState } from "@/training/sessionTypes";
+import { isStaleSessionDraft } from "@/training/sessionDraftStale";
+import { logicalIsoDate } from "@/today/dayBoundary";
 
 describe("guided session flow (slice 137)", () => {
   const active = sessionReducer(initialSessionState(), {
@@ -31,5 +33,19 @@ describe("guided session flow (slice 137)", () => {
     });
     expect(next.exerciseOrder[0]).toBe("a_alt");
     expect(next.substitutionCount).toBe(1);
+  });
+
+  it("restores an in-progress snapshot", () => {
+    const mid = sessionReducer(active, { type: "LOG_SET", setType: "working", restSeconds: 60 });
+    const restored = sessionReducer(initialSessionState(), { type: "RESTORE", snapshot: mid });
+    expect(restored.workingSetsDone).toBe(1);
+    expect(restored.status).toBe("active");
+  });
+
+  it("flags a draft from a prior logical day as stale", () => {
+    const now = new Date("2026-03-02T10:00:00Z");
+    expect(isStaleSessionDraft("2026-03-02", now)).toBe(false);
+    expect(isStaleSessionDraft("2026-03-01", now)).toBe(true);
+    expect(logicalIsoDate(now)).toBe("2026-03-02");
   });
 });

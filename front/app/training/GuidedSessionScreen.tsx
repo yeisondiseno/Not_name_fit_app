@@ -21,7 +21,7 @@ import { useRecoveryIndex } from "@/recovery/useRecoveryIndex";
 
 // Utils
 import { trackEvent } from "@/analytics/events";
-import { todayIsoDate } from "@/db/database";
+import { logicalIsoDate } from "@/today/dayBoundary";
 import { parseSessionExercises } from "@/plan/persist";
 import { getLastLogsForExercise } from "@/repositories/exerciseLogRepository";
 import { getPlanSessionByClientId } from "@/repositories/planSessionRepository";
@@ -30,6 +30,7 @@ import {
   deleteSessionDraft,
   loadSessionDraft,
   saveSessionDraft,
+  type SessionDraftBundle,
 } from "@/repositories/sessionDraftRepository";
 import {
   finishGuidedSession,
@@ -40,6 +41,7 @@ import { nextStep } from "@/training/nextStep";
 import { sessionReducer } from "@/training/sessionReducer";
 import { initialSessionState } from "@/training/sessionTypes";
 import { stopSymptomMessage } from "@/safety/safetyCopy";
+import { isStaleSessionDraft } from "@/training/sessionDraftStale";
 import { pickSubstitute } from "@/training/substitute";
 import { useSessionStore } from "@/stores/appStores";
 
@@ -92,7 +94,7 @@ export const GuidedSessionScreen = () => {
   const userId = useSessionStore((state) => state.userId);
   const { run, loading: saving } = useLogAction();
   const locale = i18n.language.startsWith("en") ? "en" : "es";
-  const date = todayIsoDate();
+  const date = logicalIsoDate(new Date());
   const { data: recovery } = useRecoveryIndex(userId, date, locale);
   const startedTracked = useRef(false);
 
@@ -102,10 +104,28 @@ export const GuidedSessionScreen = () => {
   const [setDraft, setSetDraft] = useState<GuidedSetDraft>({ loadKg: "", reps: "", rir: "" });
   const [startedAt, setStartedAt] = useState<string | null>(null);
   const [bootLoading, setBootLoading] = useState(true);
+  const [staleDraft, setStaleDraft] = useState<SessionDraftBundle | null>(null);
 
   const currentExerciseId = state.exerciseOrder[state.exerciseIndex] ?? null;
   const currentExercise = exercises.find((row) => row.id === currentExerciseId) ?? null;
   const band = recovery?.band ?? "green";
+
+  const beginNewSession = useCallback((session: LocalPlanSession) => {
+    const exerciseIds = parseSessionExercises(session.exercises).map((ex) => ex.id);
+    setStartedAt(new Date().toISOString());
+    startedTracked.current = false;
+    dispatch({
+      type: "START",
+      planSessionClientId: session.clientId,
+      workoutLogClientId: Crypto.randomUUID(),
+      logicalDate: logicalIsoDate(new Date()),
+      exerciseIds,
+      workingSetsPlanned: Math.max(
+        1,
+        parseSessionExercises(session.exercises).reduce((sum, ex) => sum + (ex.sets ?? 1), 0),
+      ),
+    });
+  }, []);
 
   const stepKind = useMemo((): NextStepKind => {
     if (!currentExerciseId || !currentExercise) {
@@ -148,6 +168,11 @@ export const GuidedSessionScreen = () => {
         setExercises(parseSessionExercises(session.exercises));
       }
       if (existing?.state.status === "active") {
+        if (isStaleSessionDraft(existing.state.logicalDate)) {
+          setStaleDraft(existing);
+          setBootLoading(false);
+          return;
+        }
         setStartedAt(existing.startedAt);
         dispatch({ type: "RESTORE", snapshot: existing.state });
         setBootLoading(false);
@@ -157,22 +182,10 @@ export const GuidedSessionScreen = () => {
         setBootLoading(false);
         return;
       }
-      const exerciseIds = parseSessionExercises(session.exercises).map((ex) => ex.id);
-      setStartedAt(new Date().toISOString());
-      dispatch({
-        type: "START",
-        planSessionClientId: session.clientId,
-        workoutLogClientId: Crypto.randomUUID(),
-        logicalDate: todayIsoDate(),
-        exerciseIds,
-        workingSetsPlanned: Math.max(
-          1,
-          parseSessionExercises(session.exercises).reduce((sum, ex) => sum + (ex.sets ?? 1), 0),
-        ),
-      });
+      beginNewSession(session);
       setBootLoading(false);
     })();
-  }, [route.params.sessionClientId, userId]);
+  }, [beginNewSession, route.params.sessionClientId, userId]);
 
   useEffect(() => {
     if (state.status !== "active" || startedTracked.current) {
@@ -269,6 +282,40 @@ export const GuidedSessionScreen = () => {
     [applySetLog, currentExercise, currentExerciseId, state.exerciseOrder, stepKind],
   );
 
+  const onFinishStalePartial = useCallback(() => {
+    if (!userId || !planSession || !staleDraft) {
+      return;
+    }
+    void run(async () => {
+      const user = await getActiveUser();
+      const place = readTrainingPlace(user?.profileJson ?? null);
+      await finishGuidedSession({
+        userId,
+        state: staleDraft.state,
+        kind: planSession.kind,
+        scheduledDate: staleDraft.state.logicalDate,
+        durationMin: planSession.plannedMinutes,
+        rpe: 6,
+        bandApplied: band,
+        place,
+      });
+      await deleteSessionDraft(userId, route.params.sessionClientId);
+      setStaleDraft(null);
+      navigation.goBack();
+    });
+  }, [band, navigation, planSession, route.params.sessionClientId, run, staleDraft, userId]);
+
+  const onDiscardStale = useCallback(() => {
+    if (!userId || !planSession) {
+      return;
+    }
+    void (async () => {
+      await deleteSessionDraft(userId, route.params.sessionClientId);
+      setStaleDraft(null);
+      beginNewSession(planSession);
+    })();
+  }, [beginNewSession, planSession, route.params.sessionClientId, userId]);
+
   const onFinish = useCallback(() => {
     if (!userId || !planSession) {
       return;
@@ -326,6 +373,38 @@ export const GuidedSessionScreen = () => {
     return (
       <ScreenScroll>
         <Text>{t("common:loading", { defaultValue: "Loading…" })}</Text>
+      </ScreenScroll>
+    );
+  }
+
+  if (staleDraft) {
+    return (
+      <ScreenScroll>
+        <Stack>
+          <Text variant="h1">
+            {t("guided.staleTitle", { defaultValue: "Session from another day" })}
+          </Text>
+          <Text>
+            {t("guided.staleBody", {
+              defaultValue:
+                "You have an unfinished session from {{date}}. Finish it as partial or discard the draft.",
+              date: staleDraft.state.logicalDate,
+            })}
+          </Text>
+          <Button
+            label={t("guided.finishPartial", { defaultValue: "Finish as partial" })}
+            testID="guided-stale-finish-partial"
+            disabled={saving}
+            onPress={onFinishStalePartial}
+          />
+          <Button
+            label={t("guided.discardDraft", { defaultValue: "Discard draft" })}
+            testID="guided-stale-discard"
+            variant="secondary"
+            disabled={saving}
+            onPress={onDiscardStale}
+          />
+        </Stack>
       </ScreenScroll>
     );
   }
