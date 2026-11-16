@@ -43,9 +43,17 @@ export const WalkForm = ({ levelApplied, busy, onSave, onSkip }: WalkFormProps) 
       return;
     }
     if (mode === "minutes") {
-      onSave({ inputMode: "minutes", minutes: Math.round(numeric) });
+      const minutes = Math.round(numeric);
+      if (minutes < 1 || minutes > 600) {
+        return;
+      }
+      onSave({ inputMode: "minutes", minutes });
     } else {
-      onSave({ inputMode: "steps", steps: Math.round(numeric) });
+      const steps = Math.round(numeric);
+      if (steps < 1 || steps > 60_000) {
+        return;
+      }
+      onSave({ inputMode: "steps", steps });
     }
   };
 
@@ -55,6 +63,8 @@ export const WalkForm = ({ levelApplied, busy, onSave, onSkip }: WalkFormProps) 
         {t("routine.walkLevelHint", { level: levelApplied })}
       </Text>
       <SegmentedControl
+        testID="walk-form-mode"
+        label={t("routine.logBy", { defaultValue: "Log by" })}
         value={mode}
         options={[
           { value: "minutes", label: t("routine.minutes") },
@@ -78,10 +88,17 @@ export const WalkForm = ({ levelApplied, busy, onSave, onSkip }: WalkFormProps) 
       ) : null}
       <Button
         label={t("routine.saveWalk")}
+        testID="walk-form-save"
         onPress={handleSave}
         disabled={busy || !Number.isFinite(numeric) || numeric <= 0}
       />
-      <Button label={t("routine.skipWalk")} variant="secondary" onPress={onSkip} disabled={busy} />
+      <Button
+        label={t("routine.skipWalk")}
+        testID="walk-form-skip"
+        variant="secondary"
+        onPress={onSkip}
+        disabled={busy}
+      />
     </View>
   );
 };

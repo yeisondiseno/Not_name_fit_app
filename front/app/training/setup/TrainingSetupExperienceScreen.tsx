@@ -56,6 +56,7 @@ export const TrainingSetupExperienceScreen = () => {
     <OnboardingScaffold
       title={t("experienceTitle")}
       continueLabel={t("common:continue")}
+      continueTestID="training-setup-continue"
       onContinue={() => void onContinue()}
       continueDisabled={!experience}
       loading={loading}
@@ -63,6 +64,7 @@ export const TrainingSetupExperienceScreen = () => {
       <SegmentedControl
         value={experience}
         onChange={setExperience}
+        testID="training-experience"
         options={TRAINING_EXPERIENCE_OPTIONS.map((value) => ({
           value,
           label: t(`experience.${value}`),

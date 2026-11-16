@@ -167,6 +167,47 @@ class SessionOutcome(str, enum.Enum):
     adjusted = "adjusted"
     skipped = "skipped"
     replaced = "replaced"
+    partial = "partial"
+
+
+class SetType(str, enum.Enum):
+    approach = "approach"
+    probe = "probe"
+    working = "working"
+
+
+class SetState(str, enum.Enum):
+    done = "done"
+    skipped = "skipped"
+    couldnt = "couldnt"
+
+
+class LoadKind(str, enum.Enum):
+    weight = "weight"
+    bodyweight = "bodyweight"
+    band = "band"
+
+
+class BandLevel(str, enum.Enum):
+    light = "light"
+    medium = "medium"
+    heavy = "heavy"
+
+
+class SubstitutionReason(str, enum.Enum):
+    pain = "pain"
+    equipment = "equipment"
+    cannot = "cannot"
+    dislike = "dislike"
+
+
+class SessionType(str, enum.Enum):
+    normal = "normal"
+    deload = "deload"
+    yellow = "yellow"
+    red = "red"
+    minimal = "minimal"
+    limited = "limited"
 
 
 class WorkoutSource(str, enum.Enum):
@@ -905,6 +946,15 @@ class WorkoutLog(Base):
     outcome: Mapped[SessionOutcome | None] = mapped_column(
         Enum(SessionOutcome, name="session_outcome"), nullable=True
     )
+    session_type: Mapped[SessionType | None] = mapped_column(
+        Enum(SessionType, name="session_type"), nullable=True
+    )
+    place: Mapped[TrainingPlace | None] = mapped_column(
+        Enum(TrainingPlace, name="training_place", create_type=False), nullable=True
+    )
+    sets_done: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    sets_planned: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    substitution_count: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0, server_default=text("0"))
     band_applied: Mapped[str | None] = mapped_column(Text, nullable=True)
     source: Mapped[WorkoutSource] = mapped_column(
         Enum(WorkoutSource, name="workout_source"),
@@ -941,9 +991,26 @@ class ExerciseLog(Base):
     workout_log_client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     exercise_id: Mapped[str] = mapped_column(Text, nullable=False)
     set_index: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    exercise_order: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    set_type: Mapped[SetType | None] = mapped_column(Enum(SetType, name="set_type"), nullable=True)
+    load_kind: Mapped[LoadKind | None] = mapped_column(Enum(LoadKind, name="load_kind"), nullable=True)
+    load_value: Mapped[Decimal | None] = mapped_column(Numeric(6, 1), nullable=True)
+    load_unit: Mapped[WeightUnit | None] = mapped_column(
+        Enum(WeightUnit, name="weight_unit", create_type=False), nullable=True
+    )
+    band_level: Mapped[BandLevel | None] = mapped_column(Enum(BandLevel, name="band_level"), nullable=True)
     load_kg: Mapped[Decimal | None] = mapped_column(Numeric(5, 1), nullable=True)
     reps: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    seconds: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     rir: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    state: Mapped[SetState | None] = mapped_column(Enum(SetState, name="set_state"), nullable=True)
+    pain_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    pain_area_client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    rest_seconds: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    substituted_for_exercise_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    substitution_reason: Mapped[SubstitutionReason | None] = mapped_column(
+        Enum(SubstitutionReason, name="substitution_reason"), nullable=True
+    )
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     server_updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
@@ -956,6 +1023,7 @@ class ExerciseLog(Base):
     __table_args__ = (
         Index("uq_exercise_logs_client", "user_id", "client_id", unique=True),
         Index("ix_exercise_logs_workout", "user_id", "workout_log_client_id"),
+        Index("ix_exercise_logs_user_exercise_pull", "user_id", "exercise_id", "server_updated_at"),
     )
 
 

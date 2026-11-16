@@ -6,7 +6,24 @@ import { setAnalyticsFlags } from "@/analytics/events";
 
 const FLAGS_KEY = "flags";
 
-let cached: FlagMap = { ...DEFAULT_FLAGS };
+/** Dev client only — does not change `defaults.ts` (server defaults stay false). */
+const devV3Overrides = (): Partial<FlagMap> => {
+  if (typeof __DEV__ !== "undefined" && __DEV__) {
+    return {
+      v3_onboarding_minimal: true,
+      v3_training_setup: true,
+      v3_today_routine: true,
+    };
+  }
+  return {};
+};
+
+const withDevOverrides = (flags: FlagMap): FlagMap => ({
+  ...flags,
+  ...devV3Overrides(),
+});
+
+let cached: FlagMap = withDevOverrides({ ...DEFAULT_FLAGS });
 
 const parseFlags = (raw: string | null): FlagMap | null => {
   if (!raw) {
@@ -15,7 +32,7 @@ const parseFlags = (raw: string | null): FlagMap | null => {
   try {
     const parsed = JSON.parse(raw) as { flags?: Record<string, unknown> };
     const flags = parsed.flags ?? parsed;
-    return {
+    return withDevOverrides({
       ...DEFAULT_FLAGS,
       ...Object.fromEntries(
         (Object.keys(DEFAULT_FLAGS) as FlagName[]).map((name) => [
@@ -23,7 +40,7 @@ const parseFlags = (raw: string | null): FlagMap | null => {
           Boolean((flags as Record<string, unknown>)[name] ?? DEFAULT_FLAGS[name]),
         ]),
       ),
-    };
+    });
   } catch {
     return null;
   }
@@ -36,7 +53,7 @@ export const getFlag = (name: FlagName): boolean => cached[name];
 export const hydrateFlagsFromCache = async (): Promise<FlagMap> => {
   const stored = parseFlags(await getMeta(FLAGS_KEY));
   if (stored) {
-    cached = stored;
+    cached = withDevOverrides(stored);
     setAnalyticsFlags(cached);
   }
   return cached;
@@ -45,7 +62,7 @@ export const hydrateFlagsFromCache = async (): Promise<FlagMap> => {
 export const refreshFlags = async (): Promise<FlagMap> => {
   try {
     const payload = await fetchFlags();
-    cached = { ...DEFAULT_FLAGS, ...payload.flags };
+    cached = withDevOverrides({ ...DEFAULT_FLAGS, ...payload.flags });
     setAnalyticsFlags(cached);
     await setMeta(
       FLAGS_KEY,
@@ -54,7 +71,7 @@ export const refreshFlags = async (): Promise<FlagMap> => {
   } catch {
     const stored = parseFlags(await getMeta(FLAGS_KEY));
     if (stored) {
-      cached = stored;
+      cached = withDevOverrides(stored);
       setAnalyticsFlags(cached);
     }
   }

@@ -83,6 +83,9 @@ class SyncPushRequest(BaseModel):
     plan_sessions: list[dict[str, Any]] = Field(default_factory=list)
     exercise_logs: list[dict[str, Any]] = Field(default_factory=list)
     pain_areas: list[dict[str, Any]] = Field(default_factory=list)
+    walk_logs: list[dict[str, Any]] = Field(default_factory=list)
+    complementary_logs: list[dict[str, Any]] = Field(default_factory=list)
+    rest_logs: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class NotificationPrefsResponse(BaseModel):

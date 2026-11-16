@@ -44,6 +44,7 @@ export const TrainingSetupActivityScreen = () => {
     <OnboardingScaffold
       title={t("weekActivitiesTitle")}
       continueLabel={t("common:continue")}
+      continueTestID="training-setup-continue"
       onContinue={() => void onContinue()}
       loading={loading}
     >

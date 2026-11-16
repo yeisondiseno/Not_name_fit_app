@@ -32,7 +32,12 @@ DEFAULT_FLAGS: Final[dict[str, bool]] = {
 
 
 def get_flags(settings: Settings | None = None) -> dict[str, bool]:
-    overrides = (settings or get_settings()).feature_flags
+    settings = settings or get_settings()
+    overrides = dict(settings.feature_flags)
+    if settings.is_development:
+        overrides.setdefault("v3_onboarding_minimal", True)
+        overrides.setdefault("v3_training_setup", True)
+        overrides.setdefault("v3_today_routine", True)
     return {name: bool(overrides.get(name, default)) for name, default in DEFAULT_FLAGS.items()}
 
 

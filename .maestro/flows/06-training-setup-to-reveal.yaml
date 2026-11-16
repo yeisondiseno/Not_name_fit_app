@@ -14,5 +14,55 @@ appId: ${APP_ID}
     id: healthcheck-continue
 - extendedWaitUntil:
     visible:
-      text: ".*"
+      id: training-goal-health
     timeout: 15000
+- tapOn:
+    id: training-goal-health
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-experience-novice
+    timeout: 10000
+- tapOn:
+    id: training-experience-novice
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-setup-continue
+    timeout: 10000
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-pain-no
+    timeout: 10000
+- tapOn:
+    id: training-pain-no
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-setup-continue
+    timeout: 10000
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-place-gym
+    timeout: 10000
+- tapOn:
+    id: training-place-gym
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-reveal-weekday
+    timeout: 45000
+- tapOn:
+    id: training-reveal-start
+- extendedWaitUntil:
+    visible:
+      id: training-week
+    timeout: 30000

@@ -52,7 +52,7 @@ export type SleepLog = {
   deletedAt: string | null;
 };
 
-export type SessionOutcome = "done" | "adjusted" | "skipped" | "replaced";
+export type SessionOutcome = "done" | "adjusted" | "skipped" | "replaced" | "partial";
 export type WorkoutSource = "free" | "plan" | "recurring";
 export type PlanStatus = "active" | "superseded";
 export type SessionKind =

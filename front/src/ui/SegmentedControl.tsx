@@ -23,6 +23,7 @@ type SegmentedControlProps<T extends string> = {
   label?: string;
   /** Stacks options as full-width rows; use when labels are long or there are 3+ words. */
   vertical?: boolean;
+  testID?: string;
 };
 
 export const SegmentedControl = <T extends string>({
@@ -31,6 +32,7 @@ export const SegmentedControl = <T extends string>({
   onChange,
   label,
   vertical = false,
+  testID,
 }: SegmentedControlProps<T>) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -46,6 +48,7 @@ export const SegmentedControl = <T extends string>({
         return (
           <Pressable
             key={option.value}
+            testID={testID ? `${testID}-${option.value}` : undefined}
             accessibilityRole="radio"
             accessibilityLabel={option.label}
             accessibilityHint={option.accessibilityHint}

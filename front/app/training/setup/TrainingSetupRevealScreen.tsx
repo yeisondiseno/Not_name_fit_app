@@ -155,6 +155,7 @@ export const TrainingSetupRevealScreen = () => {
     <OnboardingScaffold
       title={t("revealTitle")}
       continueLabel={t("revealStart")}
+      continueTestID="training-reveal-start"
       onContinue={() => void onContinue()}
       continueDisabled={!weekdaysOk || !summary}
       continueHint={!limited && !weekdaysOk ? t("continueHintWeekdays") : undefined}

@@ -10,8 +10,12 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import ComplementaryLog, PlanSession, RestLog, WalkLog
+from app.db.models import ComplementaryLog, PlanSession, PlanStatus, RestLog, TrainingPlan, WalkLog
 from app.modules.logs.sync_guards import assert_date_in_window, assert_day_quota, effective_client_updated_at
+from app.modules.plan.domain.complementary_exercises import (
+    COMPLEMENTARY_EXERCISE_IDS,
+    MAX_COMPLEMENTARY_EXERCISE_ID_LEN,
+)
 from app.shared.errors import UnprocessableError
 
 _WALK_STATES = frozenset({"done", "skipped"})
@@ -67,12 +71,29 @@ def _parse_complementary_items(items: Any) -> list[dict[str, str]]:
         item_state = item.get("state")
         if not isinstance(exercise_id, str) or not exercise_id:
             raise UnprocessableError("Invalid exercise_id", fields=["items"])
+        if len(exercise_id) > MAX_COMPLEMENTARY_EXERCISE_ID_LEN:
+            raise UnprocessableError("exercise_id too long", fields=["items"])
+        if exercise_id not in COMPLEMENTARY_EXERCISE_IDS:
+            raise UnprocessableError("Unknown complementary exercise_id", fields=["items"])
         if item_state not in _ITEM_STATES:
             raise UnprocessableError("Invalid item state", fields=["items"])
         if len(item.keys() - {"exercise_id", "state"}) > 0:
             raise UnprocessableError("Extra keys on complementary item", fields=["items"])
         parsed.append({"exercise_id": exercise_id, "state": item_state})
     return parsed
+
+
+async def _active_walk_level(session: AsyncSession, user_id: UUID) -> int | None:
+    plan = await session.scalar(
+        select(TrainingPlan.walk_level).where(
+            TrainingPlan.user_id == user_id,
+            TrainingPlan.status == PlanStatus.active,
+            TrainingPlan.deleted_at.is_(None),
+        )
+    )
+    if plan is None:
+        return None
+    return int(plan)
 
 
 async def _owned_plan_session(
@@ -106,6 +127,12 @@ async def upsert_walk_log(session: AsyncSession, user_id: UUID, record: dict[str
         table_key="walk_logs",
     )
     walk = _parse_walk_payload(record)
+    if walk["state"] == "done":
+        expected_level = await _active_walk_level(session, user_id)
+        if expected_level is None:
+            raise UnprocessableError("No active plan for walk log", fields=["level_applied"])
+        if walk["level_applied"] != expected_level:
+            raise UnprocessableError("level_applied must match plan walk_level", fields=["level_applied"])
     plan_session_id = await _owned_plan_session(
         session, user_id, UUID(record["plan_session_client_id"]) if record.get("plan_session_client_id") else None
     )

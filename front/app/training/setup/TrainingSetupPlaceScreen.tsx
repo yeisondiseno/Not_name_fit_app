@@ -60,6 +60,7 @@ export const TrainingSetupPlaceScreen = () => {
     <OnboardingScaffold
       title={t("equipmentTitle")}
       continueLabel={t("common:continue")}
+      continueTestID="training-setup-continue"
       onContinue={() => void onContinue()}
       continueDisabled={!place}
       loading={loading}
@@ -67,6 +68,7 @@ export const TrainingSetupPlaceScreen = () => {
       <SegmentedControl
         value={place}
         onChange={setPlace}
+        testID="training-place"
         options={PLACES.map((value) => ({
           value,
           label: t(value === "gym" ? "equipment.full_gym" : "equipment.bodyweight"),

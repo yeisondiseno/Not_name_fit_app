@@ -29,6 +29,7 @@
   "outcomeAdjusted": "I adjusted it",
   "outcomeSkipped": "Didn't do it",
   "outcomeReplaced": "Replaced",
+  "outcomePartial": "Partial",
   "skipHint": "Saves immediately and marks this session skipped",
   "skippedSaved": "Session skipped. The plan moves on.",
   "rpeLabel": "Session effort (RPE)",

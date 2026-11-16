@@ -52,6 +52,7 @@ export const TrainingSetupGoalScreen = () => {
     <OnboardingScaffold
       title={t("goalTitle")}
       continueLabel={t("common:continue")}
+      continueTestID="training-setup-continue"
       onContinue={() => void onContinue()}
       continueDisabled={!goal}
       loading={loading}
@@ -59,6 +60,7 @@ export const TrainingSetupGoalScreen = () => {
       <SegmentedControl
         value={goal}
         onChange={setGoal}
+        testID="training-goal"
         options={GOAL_OPTIONS.map((value) => ({ value, label: t(`goal.${value}`) }))}
       />
     </OnboardingScaffold>

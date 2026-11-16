@@ -21,6 +21,7 @@ const OUTCOME_I18N: Record<SessionOutcome, string> = {
   adjusted: "outcomeAdjusted",
   skipped: "outcomeSkipped",
   replaced: "outcomeReplaced",
+  partial: "outcomePartial",
 };
 
 export const TrainingHistoryScreen = () => {

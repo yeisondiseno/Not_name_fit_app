@@ -29,6 +29,7 @@
   "outcomeAdjusted": "Ajusté algo",
   "outcomeSkipped": "No la hice",
   "outcomeReplaced": "Reemplazada",
+  "outcomePartial": "Parcial",
   "skipHint": "Guarda de inmediato y marca esta sesión como omitida",
   "skippedSaved": "Sesión omitida. El plan sigue.",
   "rpeLabel": "Esfuerzo de la sesión (RPE)",

@@ -42,12 +42,14 @@ export const TrainingSetupPainScreen = () => {
     <OnboardingScaffold
       title={t("pain:title", { defaultValue: "Pain or injury" })}
       continueLabel={t("common:continue")}
+      continueTestID="training-setup-continue"
       onContinue={() => void onContinue()}
       continueDisabled={hasPain === null}
       continueHint={hasPain === null ? t("common:continueHintRequired", { defaultValue: t("continueHintHealth") }) : undefined}
       loading={loading}
     >
       <YesNoRow
+        testID="training-pain"
         label={t("pain:reportPrompt", { defaultValue: "Any pain affecting training?" })}
         value={hasPain}
         onChange={setHasPain}
