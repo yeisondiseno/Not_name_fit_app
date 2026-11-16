@@ -23,6 +23,7 @@ export const postHealthScreening = async (body: {
   questionnaire_version: string;
   answers: Record<string, boolean>;
   answered_at: string;
+  answered_in?: "training" | "food";
 }): Promise<ScreeningPostResponse> =>
   apiRequest("/health-screenings", {
     method: "POST",

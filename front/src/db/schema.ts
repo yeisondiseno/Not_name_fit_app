@@ -3,7 +3,7 @@
  * Structured for future WatermelonDB migration — table/column names mirror back-schema.md.
  */
 export const DB_NAME = "not_name_fit.db";
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export const MIGRATION_V1_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -255,6 +255,28 @@ export const MIGRATION_V7_STATEMENTS = [
   `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_onboarding_minimal', '1');`,
 ] as const;
 
+/** v3 Slice 2 — setup pointers and equipment inventory cache (TRD §9.8). */
+export const MIGRATION_V8_STATEMENTS = [
+  `ALTER TABLE users ADD COLUMN training_setup_step INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE users ADD COLUMN training_setup_completed_at TEXT;`,
+  `ALTER TABLE users ADD COLUMN food_setup_step INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE users ADD COLUMN food_setup_completed_at TEXT;`,
+  `ALTER TABLE users ADD COLUMN sleep_setup_step INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE users ADD COLUMN sleep_setup_completed_at TEXT;`,
+  `CREATE TABLE IF NOT EXISTS equipment_inventory (
+    user_id TEXT PRIMARY KEY NOT NULL,
+    place TEXT NOT NULL,
+    package TEXT,
+    items_json TEXT NOT NULL,
+    revision INTEGER NOT NULL DEFAULT 0,
+    hash TEXT,
+    weights_known INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_training_setup', '1');`,
+] as const;
+
 export const MIGRATIONS: Record<number, readonly string[]> = {
   1: MIGRATION_V1_STATEMENTS,
   2: MIGRATION_V2_STATEMENTS,
@@ -263,6 +285,7 @@ export const MIGRATIONS: Record<number, readonly string[]> = {
   5: MIGRATION_V5_STATEMENTS,
   6: MIGRATION_V6_STATEMENTS,
   7: MIGRATION_V7_STATEMENTS,
+  8: MIGRATION_V8_STATEMENTS,
 };
 
 // Must exist before any migration-version check runs, so it is created

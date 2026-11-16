@@ -1,6 +1,9 @@
 // Utils
 import { ApiError } from "@/api/client";
 import { completeOnboarding, patchOnboarding, postConsent } from "@/api/onboardingApi";
+import { putEquipmentInventory } from "@/api/inventoryApi";
+import { patchSetupTraining, completeTrainingSetup } from "@/api/setupApi";
+import { putRecurringActivities } from "@/api/profileApi";
 import { postProposalDecision, postProposalRequest } from "@/api/proposalsApi";
 import { postHealthScreening } from "@/api/screeningApi";
 import {
@@ -85,10 +88,51 @@ export const sendOutboxEntry = async (entry: OutboxEntry): Promise<void> => {
     });
     return;
   }
+  if (entry.op === "setup_step") {
+    await patchSetupTraining({
+      step: Number(payload.step),
+      values: (payload.values ?? {}) as Record<string, unknown>,
+      client_updated_at: String(payload.client_updated_at),
+    });
+    return;
+  }
+  if (entry.op === "setup_complete_training") {
+    await completeTrainingSetup({
+      training_weekdays: Array.isArray(payload.training_weekdays)
+        ? (payload.training_weekdays as number[])
+        : undefined,
+      client_completed_at: String(payload.client_completed_at),
+      plan_client_id:
+        typeof payload.plan_client_id === "string" ? payload.plan_client_id : undefined,
+    });
+    const { runFullSync } = await import("@/sync/engine");
+    await runFullSync().catch(() => undefined);
+    return;
+  }
+  if (entry.op === "inventory_put") {
+    await putEquipmentInventory({
+      client_id: String(payload.client_id),
+      base_revision: Number(payload.base_revision),
+      place: payload.place === "home" ? "home" : "gym",
+      package: payload.package === "full_gym" ? "full_gym" : undefined,
+      items: payload.items as import("@/inventory/types").InventoryDoc | undefined,
+    });
+    return;
+  }
+  if (entry.op === "recurring_put") {
+    await putRecurringActivities(
+      (payload.activities ?? []) as Parameters<typeof putRecurringActivities>[0],
+    );
+    return;
+  }
   if (entry.op !== "health_screening") {
     throw new ApiError("unknown_outbox_op", 422);
   }
   const clientId = String(payload.client_id);
+  const answeredIn =
+    payload.answered_in === "training" || payload.answered_in === "food"
+      ? payload.answered_in
+      : undefined;
   try {
     await sendHealthScreeningWith(clientId, {
       getPending: getPendingScreening,

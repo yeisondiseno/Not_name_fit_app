@@ -7,7 +7,11 @@ export type OutboxOp =
   | "health_screening"
   | "complete"
   | "proposal_request"
-  | "proposal_decision";
+  | "proposal_decision"
+  | "setup_step"
+  | "setup_complete_training"
+  | "inventory_put"
+  | "recurring_put";
 
 export type OutboxEntry = {
   id: string;

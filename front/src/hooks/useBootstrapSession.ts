@@ -32,6 +32,8 @@ export const useBootstrapSession = (): { ready: boolean } => {
           onboardingStep: user.onboardingStep,
           onboardingVariant: user.onboardingVariant,
           analyticsId: user.analyticsId,
+          trainingSetupStep: user.trainingSetupStep,
+          trainingSetupCompletedAt: user.trainingSetupCompletedAt,
         });
       }
       setReady(true);
@@ -39,6 +41,8 @@ export const useBootstrapSession = (): { ready: boolean } => {
       if (token) {
         await refreshFlags().catch(() => undefined);
         await reconcileOnboarding().catch(() => undefined);
+        const { reconcileSetup } = await import("@/setup/reconcileSetup");
+        await reconcileSetup().catch(() => undefined);
       }
     })();
 

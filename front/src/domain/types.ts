@@ -11,6 +11,8 @@ export type ActivityKind = "running" | "team_sport" | "crossfit" | "physical_job
 export type ActivityEffort = "easy" | "moderate" | "hard";
 export type ScreeningStatus = "cleared" | "limited";
 
+export type TrainingPlace = "gym" | "home";
+
 export type LocalUser = {
   id: string;
   clientId: string;
@@ -29,6 +31,12 @@ export type LocalUser = {
   analyticsId: string | null;
   profileJson: string | null;
   serverFetchedAt: string | null;
+  trainingSetupStep: number;
+  trainingSetupCompletedAt: string | null;
+  foodSetupStep: number;
+  foodSetupCompletedAt: string | null;
+  sleepSetupStep: number;
+  sleepSetupCompletedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };

@@ -1,0 +1,90 @@
+// React
+import { useCallback } from "react";
+// Libraries
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+
+// Utils
+import { getActiveUser, updateUserProfile } from "@/repositories/userRepository";
+import { enqueueOutbox, type OutboxOp } from "@/onboarding/onboardingRepository";
+import { assertOutboxPayload } from "@/setup/outboxSchemas";
+import { flushOutbox } from "@/onboarding/outbox";
+import { advanceTrainingStep, routeForTrainingStep, TRAINING_STEP_DONE } from "@/setup/trainingSteps";
+import { useSessionStore } from "@/stores/appStores";
+
+// Types
+import type { TrainingSetupStackParamList } from "@/navigation/types";
+
+const mergeProfile = (raw: string | null, patch: Record<string, unknown>): string => {
+  const current = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+  return JSON.stringify({ ...current, ...patch });
+};
+
+export const persistTrainingSetupWrite = async (input: {
+  op: OutboxOp;
+  payload: unknown;
+  step: number;
+  profilePatch?: Record<string, unknown>;
+  trainingPlace?: "gym" | "home" | null;
+  trainingSetupCompletedAt?: string | null;
+  accountState?: import("@/domain/types").AccountState;
+}): Promise<void> => {
+  const user = await getActiveUser();
+  if (!user) {
+    return;
+  }
+  assertOutboxPayload(input.op, input.payload);
+  const nextStep =
+    input.trainingSetupCompletedAt !== undefined
+      ? TRAINING_STEP_DONE
+      : advanceTrainingStep(input.step, input.trainingPlace ?? readPlace(user.profileJson));
+  await updateUserProfile(user.id, {
+    profileJson: input.profilePatch ? mergeProfile(user.profileJson, input.profilePatch) : user.profileJson,
+    trainingSetupStep: nextStep,
+    trainingSetupCompletedAt:
+      input.trainingSetupCompletedAt !== undefined
+        ? input.trainingSetupCompletedAt
+        : user.trainingSetupCompletedAt,
+    accountState: input.accountState ?? user.accountState,
+    goal:
+      (input.profilePatch?.goal as import("@/domain/types").UserGoal | undefined) ?? user.goal,
+    trainingDaysPerWeek:
+      (input.profilePatch?.days_per_week as number | undefined) ?? user.trainingDaysPerWeek,
+  });
+  useSessionStore.getState().setSession({
+    trainingSetupStep: nextStep,
+    trainingSetupCompletedAt:
+      input.trainingSetupCompletedAt ?? useSessionStore.getState().trainingSetupCompletedAt,
+    accountState: input.accountState ?? useSessionStore.getState().accountState,
+  });
+  await enqueueOutbox(input.op, input.payload);
+  void flushOutbox();
+};
+
+const readPlace = (profileJson: string | null): "gym" | "home" | null => {
+  if (!profileJson) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(profileJson) as { training_place?: "gym" | "home" };
+    return parsed.training_place ?? null;
+  } catch {
+    return null;
+  }
+};
+
+export const useTrainingSetup = () => {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<TrainingSetupStackParamList>>();
+  const step = useSessionStore((state) => state.trainingSetupStep ?? 0);
+
+  const goNext = useCallback(
+    (fromStep: number, trainingPlace?: "gym" | "home" | null) => {
+      const next = advanceTrainingStep(fromStep, trainingPlace);
+      navigation.navigate(routeForTrainingStep(next));
+    },
+    [navigation],
+  );
+
+  return { step, goNext, persist: persistTrainingSetupWrite };
+};

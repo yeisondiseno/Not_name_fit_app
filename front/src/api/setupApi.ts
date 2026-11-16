@@ -1,0 +1,45 @@
+// Utils
+import { apiRequest } from "@/api/client";
+
+export type SetupBlockState = {
+  step: number;
+  completed_at: string | null;
+};
+
+export type SetupState = {
+  training: SetupBlockState;
+  food: SetupBlockState;
+  sleep: SetupBlockState;
+  shared: {
+    health_check_answered: boolean;
+    goal_set: boolean;
+  };
+  server_time: string;
+};
+
+export const fetchSetup = async (): Promise<SetupState> => apiRequest("/setup");
+
+export const patchSetupTraining = async (body: {
+  step: number;
+  values: Record<string, unknown>;
+  client_updated_at: string;
+}): Promise<{ training: SetupBlockState }> =>
+  apiRequest("/setup/training", {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+
+export const completeTrainingSetup = async (body: {
+  training_weekdays?: number[];
+  client_completed_at: string;
+  plan_client_id?: string;
+}): Promise<
+  { training: SetupBlockState } & (
+    | { plan: null }
+    | { plan_id: string; plan_version: number }
+  )
+> =>
+  apiRequest("/setup/training/complete", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
