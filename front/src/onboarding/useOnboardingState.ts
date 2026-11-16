@@ -6,7 +6,8 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 // Utils
 import { getActiveUser, updateUserProfile } from "@/repositories/userRepository";
-import { enqueueOutbox } from "@/onboarding/onboardingRepository";
+import { deleteAllOutbox, enqueueOutbox } from "@/onboarding/onboardingRepository";
+import { clearSensitiveOnboardingDraft } from "@/onboarding/pendingBirthDate";
 import { preparePatchScreenOutbox } from "@/onboarding/outboxPayload";
 import { flushOutbox, type OutboxOp } from "@/onboarding/outbox";
 import {
@@ -42,6 +43,11 @@ export const persistOnboardingWrite = async (input: {
   const user = await getActiveUser();
   if (!user) {
     return;
+  }
+  if (input.accountState === "blocked") {
+    await clearSensitiveOnboardingDraft();
+    await deleteAllOutbox();
+    input = { ...input, skipOutbox: true };
   }
   const screens = screensFor(useSessionStore.getState().onboardingVariant);
   const nextStep =

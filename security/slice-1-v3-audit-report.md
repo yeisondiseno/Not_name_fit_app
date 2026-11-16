@@ -111,3 +111,43 @@ await persistOnboardingWrite({ op: "patch_screen", payload: { screen, values, cl
 | High | 2 (1 distinct fix with -001) | **BLOCK** |
 
 Agent 12 must close SEC-FE-V3-001 / -002 before Agent 16 sign-off on Slice 1.
+
+---
+
+## Re-audit (post-remediation) — 2026-11-16
+
+**Auditor:** Agent 16  
+**Trigger:** Close SEC-FE-V3-001 / -002 / -003 and SEC-FE-V3-M01  
+**Gate:** **PASS** — no open Critical/High findings in Slice 1 v3 client scope
+
+### Verification matrix
+
+| Control | Evidence | Result |
+| ------- | -------- | ------ |
+| `birth_date` absent from `onboarding_outbox.payload_json` | `preparePatchScreenOutbox` deletes DOB before `enqueueOutbox`; durable JSON uses `uses_pending_birth_date` only (`outboxPayload.ts`, `onboardingRepository.ts:50-65`, `useOnboardingState.ts:83-94`). Test: `outboxPayload.test.ts` asserts no ISO date in `JSON.stringify(prepared)`. | **Pass** |
+| DOB held in-process only (TRD §6.9.1 / G1; not SecureStore) | `pendingBirthDate.ts` module-scoped variable; `clearSensitiveOnboardingDraft` on block + `wipeLocalData`. No `expo-secure-store` import on onboarding DOB path. | **Pass** |
+| DOB merged only at HTTP send | `sendOutboxEntry` → `takePendingBirthDate` → `patchOnboarding` → `clearPendingBirthDate` (`outbox.ts:40-55`). | **Pass** |
+| Blocked paths wipe outbox and skip enqueue | `wipeOnboardingBlock`: `markBlocked` + `clearSensitiveOnboardingDraft` + `deleteAllOutbox` (`wipeOnBlock.ts`). `persistOnboardingWrite` when `accountState === "blocked"`: duplicate wipe + `skipOutbox: true` (`useOnboardingState.ts:47-50`). V3 minor: `AboutYouScreen.tsx:181-188` (`skipOutbox`, empty payload). V2 minor + Consent under-18: same pattern (`AboutYouScreen.tsx:125-131`, `ConsentScreen.tsx:84-97` after `wipeOnboardingBlock`). | **Pass** |
+| `consent_accepted` emitted | `ConsentScreen.tsx:78` after successful consent persist. Schema allow-list: `events.ts:19`. | **Pass** |
+| `profile_json` still no full DOB (Option B) | V3 `completeScreen` profile patch: `birth_year` only (`AboutYouScreen.tsx:206-211`). | **Pass** (unchanged) |
+
+### Closed findings (retest)
+
+| ID | Prior severity | Retest |
+| -- | -------------- | ------ |
+| SEC-FE-V3-001 | Critical | **Closed** — grep `birth_date` in client: only runtime HTTP merge, tests, and in-memory module; not in SQLite serialization path. |
+| SEC-FE-V3-002 | High | **Closed** — blocked flows do not call `enqueueOutbox`; outbox cleared. |
+| SEC-FE-V3-003 | High | **Closed** — merged with -001; no durable DOB while flush pending. |
+| SEC-FE-V3-M01 | Medium | **Closed** — `consent_accepted` tracked. |
+
+### Residual notes (non-blocking)
+
+- V3 minor **blocked** path still issues a **direct** `patchOnboarding` with full `values` (in-flight TLS only); no SQLite copy — consistent with one-shot server gate.
+- Process kill after enqueue clears in-memory DOB: outbox row may retry with `pending_birth_date_missing` (sync reliability, not a DOB-at-rest regression).
+
+### Release gate (re-audit)
+
+| Severity | Open count (Slice 1 v3 scope) | Decision |
+| -------- | ----------------------------- | -------- |
+| Critical | 0 | **PASS** |
+| High | 0 | **PASS** |

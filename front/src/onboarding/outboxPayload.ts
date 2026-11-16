@@ -1,4 +1,4 @@
-/** Strip DOB from durable outbox; merge at send time from SecureStore. */
+/** Strip DOB from durable outbox; merge at send time from in-memory pending (TRD §6.9.1). */
 
 import { stashPendingBirthDate } from "@/onboarding/pendingBirthDate";
 

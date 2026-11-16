@@ -30,9 +30,9 @@
 
 | ID | Severity | OWASP | Owner | Action | Status |
 | -- | -------- | ----- | ----- | ------ | ------ |
-| SEC-FE-V3-001 | **Critical** | A02/A04 | 12 | Strip `birth_date` from outbox SQLite; in-memory-only API transmit | **open** |
-| SEC-FE-V3-002 | **High** | A04/A02 | 12 | Wipe outbox (or block enqueue) on age-gate `blocked` | **open** |
-| SEC-FE-V3-003 | **High** | A02 | 12 | (Merged fix with -001) No DOB in outbox while offline/pending | **open** |
-| SEC-FE-V3-M01 | Medium | A09 | 12 | Emit `consent_accepted` per analytics v3 spec | open |
+| SEC-FE-V3-001 | **Critical** | A02/A04 | 12 | Strip `birth_date` from outbox SQLite; in-memory-only API transmit | **remediated** (`outboxPayload.ts`, `pendingBirthDate.ts` in-memory only) |
+| SEC-FE-V3-002 | **High** | A04/A02 | 12 | Wipe outbox (or block enqueue) on age-gate `blocked` | **remediated** (`wipeOnBlock.ts`, `persistOnboardingWrite` blocked guard) |
+| SEC-FE-V3-003 | **High** | A02 | 12 | (Merged fix with -001) No DOB in outbox while offline/pending | **remediated** (same as -001) |
+| SEC-FE-V3-M01 | Medium | A09 | 12 | Emit `consent_accepted` per analytics v3 spec | **remediated** (`ConsentScreen.tsx`) |
 
-**Slice 1 v3 gate: BLOCKED** until SEC-FE-V3-001 and SEC-FE-V3-002 closed. Detail: `security/slice-1-v3-audit-report.md`.
+**Slice 1 v3 gate:** Agent 16 re-audit **PASS** (2026-11-16) — SEC-FE-V3-001/002/003 and M01 closed. Detail: `security/slice-1-v3-audit-report.md` § Re-audit.
