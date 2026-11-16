@@ -46,6 +46,8 @@
   "adjust.redLow": "Keep it light or rest today — we're missing data to push.",
   "adjust.greenLow": "As planned, no top-set attempts. Log sleep or check-in to progress.",
   "adjust.whyBody": "This follows today's recovery index. It is not a medical diagnosis.",
+  "adjust.painUnresolved": "We could not find a pain-free substitute for every exercise — talk with a professional before loading painful areas.",
+  "adjust.painUnresolved": "Some exercises still load a sore area and have no safe swap in your equipment — skip or swap manually.",
   "adjust.shortSleep": "Short on sleep this week: we kept your volume steady.",
   "missedTitle": "Unlogged session",
   "missedBody": "{{name}} · {{date}}",

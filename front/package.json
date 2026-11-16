@@ -26,7 +26,11 @@
     "e2e:setup-resume": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/09-setup-resume.yaml",
     "e2e:walk-routine": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/10-walk-minutes-and-steps.yaml",
     "e2e:guided-session": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/11-guided-session-log-set.yaml",
-    "e2e:emergency-copy": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/12-emergency-copy-by-region.yaml"
+    "e2e:emergency-copy": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/12-emergency-copy-by-region.yaml",
+    "e2e:guided-cant-pain-sub": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/13-guided-session-cant-pain-sub.yaml",
+    "e2e:session-partial": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/14-session-partial.yaml",
+    "e2e:guided-cant-pain": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/13-guided-session-cant-pain-sub.yaml",
+    "e2e:session-partial": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/14-session-partial.yaml"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.1",

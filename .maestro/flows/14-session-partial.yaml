@@ -1,0 +1,26 @@
+appId: ${APP_ID}
+---
+# Slice 4 / 137 — finish guided session below 60 % working sets → partial outcome (smoke).
+- runFlow: 06-training-setup-to-reveal.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-routine-list
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: routine-item-strength
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: guided-primary-cta
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: guided-primary-cta
+    optional: true
+- tapOn:
+    id: guided-primary-cta
+    optional: true
+- tapOn:
+    id: guided-finish
+    optional: true

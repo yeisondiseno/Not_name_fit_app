@@ -46,6 +46,8 @@
   "adjust.redLow": "Hoy toca suave o descanso: faltan datos para apretar.",
   "adjust.greenLow": "Como iba, sin series al límite. Completa sueño o check-in para progresar.",
   "adjust.whyBody": "El ajuste sigue tu índice de recuperación de hoy. No es un diagnóstico médico.",
+  "adjust.painUnresolved": "No encontramos un sustituto sin dolor para cada ejercicio — consulta con un profesional antes de cargar zonas con dolor.",
+  "adjust.painUnresolved": "Algunos ejercicios siguen cargando una zona sensible y no hay sustituto seguro con tu equipo — omítelos o cámbialos manualmente.",
   "adjust.shortSleep": "Esta semana dormiste corto: mantuvimos el volumen.",
   "missedTitle": "Sesión sin registrar",
   "missedBody": "{{name}} · {{date}}",

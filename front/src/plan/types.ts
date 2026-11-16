@@ -101,6 +101,8 @@ export type AdjustedSession = {
   progression_allowed: boolean;
   no_top_sets: boolean;
   keep_loads: boolean;
+  /** Exercises that still load a pain area with no safe catalog substitute (not dropped). */
+  unresolved_pain_exercise_ids: string[];
 };
 
 export type WeeklyReviewDecision = "keep" | "request_proposal";

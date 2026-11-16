@@ -42,4 +42,24 @@ describe("sessionReducer", () => {
     const restored = sessionReducer(initialSessionState(), { type: "RESTORE", snapshot: snap });
     expect(restored).toEqual(snap);
   });
+
+  it("substitutes exercise and counts substitutions", () => {
+    const next = sessionReducer(active, {
+      type: "SUBSTITUTE",
+      fromExerciseId: "ex_a",
+      toExerciseId: "ex_alt",
+    });
+    expect(next.exerciseOrder[0]).toBe("ex_alt");
+    expect(next.substitutionCount).toBe(1);
+  });
+
+  it("skip-for-now keeps every exercise in the order", () => {
+    const next = sessionReducer(active, { type: "SKIP_FOR_NOW" });
+    expect(next.exerciseOrder.sort()).toEqual(["ex_a", "ex_b"]);
+  });
+
+  it("HOW cant does not stop the session", () => {
+    const next = sessionReducer(active, { type: "HOW", result: "cant" });
+    expect(next.status).toBe("active");
+  });
 });
