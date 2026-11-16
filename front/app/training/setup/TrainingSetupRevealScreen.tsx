@@ -1,0 +1,143 @@
+// React
+import { useEffect, useMemo, useState } from "react";
+// Libraries
+import * as Crypto from "expo-crypto";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useTranslation } from "react-i18next";
+
+// Components
+import { Card } from "@/ui/Card";
+import { OnboardingScaffold } from "@/onboarding/OnboardingScaffold";
+import { Text } from "@/ui/Text";
+import { WeekdayChips } from "@/ui/WeekdayChips";
+
+// Utils
+import { isoNow, todayIsoDate } from "@/db/database";
+import { readCachedProfile } from "@/onboarding/useOnboardingState";
+import { trackEvent } from "@/analytics/events";
+import { generatePlan } from "@/plan/generatePlan";
+import { persistGeneratedPlan } from "@/plan/persist";
+import { summaryFromGeneratedPlan, defaultWeekdaysFor } from "@/plan/summary";
+import { bundledPlanTemplatesV2 } from "@/plan/templates";
+import { getCurrentScreening } from "@/screening/screeningStore";
+import { persistTrainingSetupWrite } from "@/setup/useTrainingSetup";
+import { TRAINING_STEP_REVEAL } from "@/setup/trainingSteps";
+import { getActiveUser } from "@/repositories/userRepository";
+
+// Types
+import type { TrainingStackParamList } from "@/navigation/types";
+
+export const TrainingSetupRevealScreen = () => {
+  const { t } = useTranslation(["onboarding", "common", "plan"]);
+  const navigation = useNavigation<NativeStackNavigationProp<TrainingStackParamList>>();
+  const [weekdays, setWeekdays] = useState<number[]>([]);
+  const [limited, setLimited] = useState(false);
+  const [daysPerWeek, setDaysPerWeek] = useState(3);
+  const [loading, setLoading] = useState(false);
+  const [profile, setProfile] = useState<Awaited<ReturnType<typeof readCachedProfile>>>({});
+
+  useEffect(() => {
+    trackEvent("setup_started", { block: "training" });
+    void (async () => {
+      const cached = await readCachedProfile();
+      const screening = await getCurrentScreening();
+      const days = cached.days_per_week ?? 3;
+      setProfile(cached);
+      setDaysPerWeek(days);
+      setLimited(screening?.effective_status === "limited");
+      setWeekdays(cached.training_weekdays ?? defaultWeekdaysFor(days));
+    })();
+  }, []);
+
+  const equipment = profile.equipment ?? "full_gym";
+  const summary = useMemo(() => {
+    if (!profile.goal || !profile.training_experience) {
+      return null;
+    }
+    const generated = generatePlan(
+      {
+        goal: profile.goal,
+        training_status: profile.training_experience,
+        days_per_week: daysPerWeek,
+        session_minutes: profile.session_minutes ?? 60,
+        equipment,
+        training_weekdays: weekdays,
+        recurring_activities: [],
+        effective_screening_status: limited ? "limited" : "cleared",
+      },
+      bundledPlanTemplatesV2,
+    );
+    return summaryFromGeneratedPlan(generated, equipment, limited);
+  }, [daysPerWeek, equipment, limited, profile, weekdays]);
+
+  const weekdaysOk = limited || weekdays.length === daysPerWeek;
+
+  const onContinue = async (): Promise<void> => {
+    if (!weekdaysOk) {
+      return;
+    }
+    setLoading(true);
+    const completedAt = isoNow();
+    const planClientId = Crypto.randomUUID();
+    const user = await getActiveUser();
+    if (!limited && user && profile.goal && profile.training_experience) {
+      const inputs = {
+        goal: profile.goal,
+        training_status: profile.training_experience,
+        days_per_week: daysPerWeek,
+        session_minutes: profile.session_minutes ?? 60,
+        equipment,
+        training_weekdays: weekdays,
+        recurring_activities: [],
+        effective_screening_status: "cleared" as const,
+        starts_on: todayIsoDate(),
+      };
+      const generated = generatePlan(inputs, bundledPlanTemplatesV2);
+      await persistGeneratedPlan(user.id, inputs, generated);
+    }
+    await persistTrainingSetupWrite({
+      op: "setup_complete_training",
+      payload: {
+        training_weekdays: limited ? undefined : weekdays,
+        client_completed_at: completedAt,
+        plan_client_id: planClientId,
+      },
+      step: TRAINING_STEP_REVEAL,
+      trainingSetupCompletedAt: completedAt,
+      accountState: limited ? "active_limited" : "active",
+      profilePatch: { training_weekdays: weekdays },
+    });
+    trackEvent("plan_revealed", { block: "training" });
+    trackEvent("setup_completed", { block: "training" });
+    navigation.navigate("TrainingHome");
+    setLoading(false);
+  };
+
+  return (
+    <OnboardingScaffold
+      title={t("revealTitle")}
+      continueLabel={t("revealStart")}
+      onContinue={() => void onContinue()}
+      continueDisabled={!weekdaysOk || !summary}
+      loading={loading}
+    >
+      {summary ? (
+        <Card>
+          <Text variant="title">{t(summary.planNameKey, { ns: "plan" })}</Text>
+          <Text>{t(summary.whyKey, { ns: "plan" })}</Text>
+        </Card>
+      ) : null}
+      {!limited ? (
+        <WeekdayChips
+          selected={weekdays}
+          onChange={setWeekdays}
+          maxSelected={daysPerWeek}
+          labels={[1, 2, 3, 4, 5, 6, 7].map((day) => t(`weekday.${day}`))}
+        />
+      ) : (
+        <Text>{t("healthCheckReferral")}</Text>
+      )}
+    </OnboardingScaffold>
+  );
+};

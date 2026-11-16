@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 
 // Screens
+import { TrainingSetupStack } from "@/navigation/TrainingSetupStack";
 import { LogAnotherScreen } from "@/app/training/LogAnotherScreen";
 import { SessionScreen } from "@/app/training/SessionScreen";
 import { TrainingHistoryScreen } from "@/app/training/TrainingHistoryScreen";
@@ -38,6 +39,11 @@ export const TrainingStack = () => {
         name="TrainingLogAnother"
         component={LogAnotherScreen}
         options={{ title: t("logAnother") }}
+      />
+      <Stack.Screen
+        name="TrainingSetup"
+        component={TrainingSetupStack}
+        options={{ headerShown: false }}
       />
     </Stack.Navigator>
   );

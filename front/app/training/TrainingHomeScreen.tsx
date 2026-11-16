@@ -23,6 +23,10 @@ import { useLogAction } from "@/hooks/useLogAction";
 
 // Utils
 import { useFlag } from "@/flags/useFlag";
+import { strengthLocked, resolvedTrainingSetupRoute } from "@/setup/gates";
+import { getCurrentScreening } from "@/screening/screeningStore";
+import { useSessionStore } from "@/stores/appStores";
+import { readCachedProfile } from "@/onboarding/useOnboardingState";
 import { adjustSession } from "@/plan/adjustSession";
 import { submitProposalDecision } from "@/plan/proposalService";
 import { getActivePainAreaIds } from "@/pain/painStore";
@@ -43,6 +47,8 @@ export const TrainingHomeScreen = () => {
   const home = useTrainingHome(locale, tick);
   const { run, loading } = useLogAction();
   const coachProposals = useFlag("slice_e_coach_proposals");
+  const v3TrainingSetup = useFlag("v3_training_setup");
+  const session = useSessionStore();
   const { proposal, reload: reloadProposal } = usePendingProposal(home.userId, tick);
   const [decisionBusy, setDecisionBusy] = useState(false);
 
@@ -64,6 +70,33 @@ export const TrainingHomeScreen = () => {
     useCallback(() => {
       setTick((value) => value + 1);
     }, []),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!v3TrainingSetup) {
+        return;
+      }
+      void (async () => {
+        const screening = await getCurrentScreening();
+        const profile = await readCachedProfile();
+        const input = {
+          v3TrainingSetup: true,
+          onboardingVariant: session.onboardingVariant,
+          onboardingComplete: session.onboardingComplete,
+          trainingSetupCompletedAt: session.trainingSetupCompletedAt,
+          trainingSetupStep: session.trainingSetupStep ?? 0,
+          healthCheckAnswered: screening !== null,
+          goalSet: (session.trainingSetupStep ?? 0) >= 2 || Boolean(profile.goal),
+          accountState: session.accountState,
+        };
+        if (!strengthLocked(input)) {
+          return;
+        }
+        const route = resolvedTrainingSetupRoute(input, profile.training_place ?? null);
+        navigation.navigate("TrainingSetup", { screen: route });
+      })();
+    }, [navigation, session, v3TrainingSetup]),
   );
 
   useEffect(() => {

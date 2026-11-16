@@ -15,6 +15,8 @@ import { YesNoRow } from "@/ui/YesNoRow";
 // Utils
 import { isoNow } from "@/db/database";
 import { persistOnboardingWrite, useOnboardingState } from "@/onboarding/useOnboardingState";
+import { persistTrainingSetupWrite, useTrainingSetup } from "@/setup/useTrainingSetup";
+import { TRAINING_STEP_HEALTH } from "@/setup/trainingSteps";
 import { progressForScreen, SCREEN_HEALTH_CHECK } from "@/onboarding/screens";
 import { loadQuestionnaire, questionIds } from "@/screening/questionnaire";
 import { deriveStatus } from "@/screening/deriveStatus";
@@ -24,16 +26,19 @@ import { trackEvent } from "@/analytics/events";
 // Types
 
 type HealthCheckScreenProps = {
-  mode?: "onboarding" | "redo";
+  mode?: "onboarding" | "redo" | "training_setup";
 };
 
 export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
   const { t } = useTranslation(["onboarding", "common"]);
   const navigation = useNavigation();
   const route = useRoute();
-  const routeMode = (route.params as { mode?: "onboarding" | "redo" } | undefined)?.mode;
+  const routeMode = (
+    route.params as { mode?: "onboarding" | "redo" | "training_setup" } | undefined
+  )?.mode;
   const resolvedMode = mode ?? routeMode ?? "onboarding";
   const { variant, screens, goNext } = useOnboardingState();
+  const trainingSetup = useTrainingSetup();
   const ids = useMemo(() => questionIds(), []);
   const [answers, setAnswers] = useState<Record<string, boolean | null>>(
     Object.fromEntries(ids.map((id) => [id, null])),
@@ -69,23 +74,35 @@ export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
     const clientId = Crypto.randomUUID();
     const answeredAt = isoNow();
     const payloadAnswers = Object.fromEntries(ids.map((id) => [id, Boolean(answers[id])]));
-    await savePendingScreening(clientId, payloadAnswers, answeredAt);
+    const answeredIn = resolvedMode === "training_setup" ? ("training" as const) : undefined;
+    await savePendingScreening(clientId, payloadAnswers, answeredAt, answeredIn);
     await saveCurrentScreening({
       status: derived.status,
       effective_status: derived.status,
       flagged_questions: derived.flagged,
       requires_obstetric_clearance: derived.requires_obstetric_clearance,
     });
-    await persistOnboardingWrite({
-      op: "health_screening",
-      payload: { client_id: clientId },
-      fromScreen: resolvedMode === "onboarding" ? SCREEN_HEALTH_CHECK : undefined,
-    });
-    if (resolvedMode === "onboarding") {
-      trackEvent("onboarding_screen_completed", { screen_index: SCREEN_HEALTH_CHECK, variant });
-      goNext(SCREEN_HEALTH_CHECK);
+    if (resolvedMode === "training_setup") {
+      trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_HEALTH });
+      await persistTrainingSetupWrite({
+        op: "health_screening",
+        payload: { client_id: clientId, answered_in: "training" },
+        step: TRAINING_STEP_HEALTH,
+        accountState: limited ? "active_limited" : undefined,
+      });
+      trainingSetup.goNext(TRAINING_STEP_HEALTH);
     } else {
-      navigation.goBack();
+      await persistOnboardingWrite({
+        op: "health_screening",
+        payload: { client_id: clientId },
+        fromScreen: resolvedMode === "onboarding" ? SCREEN_HEALTH_CHECK : undefined,
+      });
+      if (resolvedMode === "onboarding") {
+        trackEvent("onboarding_screen_completed", { screen_index: SCREEN_HEALTH_CHECK, variant });
+        goNext(SCREEN_HEALTH_CHECK);
+      } else {
+        navigation.goBack();
+      }
     }
     setLoading(false);
   };

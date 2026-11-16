@@ -1,0 +1,47 @@
+// React
+import { useState } from "react";
+// Libraries
+import { useTranslation } from "react-i18next";
+
+// Components
+import { OnboardingScaffold } from "@/onboarding/OnboardingScaffold";
+import { Text } from "@/ui/Text";
+
+// Utils
+import { isoNow } from "@/db/database";
+import { trackEvent } from "@/analytics/events";
+import { persistTrainingSetupWrite, useTrainingSetup } from "@/setup/useTrainingSetup";
+import { TRAINING_STEP_ACTIVITY } from "@/setup/trainingSteps";
+
+export const TrainingSetupActivityScreen = () => {
+  const { t } = useTranslation(["onboarding", "common"]);
+  const { goNext } = useTrainingSetup();
+  const [loading, setLoading] = useState(false);
+
+  const onContinue = async (): Promise<void> => {
+    setLoading(true);
+    await persistTrainingSetupWrite({
+      op: "setup_step",
+      payload: {
+        step: TRAINING_STEP_ACTIVITY,
+        values: { done: true },
+        client_updated_at: isoNow(),
+      },
+      step: TRAINING_STEP_ACTIVITY,
+    });
+    trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_ACTIVITY });
+    goNext(TRAINING_STEP_ACTIVITY);
+    setLoading(false);
+  };
+
+  return (
+    <OnboardingScaffold
+      title={t("weekActivitiesTitle")}
+      continueLabel={t("common:continue")}
+      onContinue={() => void onContinue()}
+      loading={loading}
+    >
+      <Text>{t("weekActivitiesHint")}</Text>
+    </OnboardingScaffold>
+  );
+};

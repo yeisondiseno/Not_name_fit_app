@@ -1,5 +1,6 @@
 // Utils
 import { getDatabase, isoNow, randomId } from "@/db/database";
+import { assertOutboxPayload } from "@/setup/outboxSchemas";
 
 export type OutboxOp =
   | "consent"
@@ -57,6 +58,7 @@ export const enqueueOutbox = async (
   preparedPayload?: unknown,
 ): Promise<OutboxEntry> => {
   const durable = preparedPayload ?? payload;
+  assertOutboxPayload(op, durable);
   const db = await getDatabase();
   const last = await db.getFirstAsync<{ seq: number }>(
     "SELECT seq FROM onboarding_outbox ORDER BY seq DESC LIMIT 1;",

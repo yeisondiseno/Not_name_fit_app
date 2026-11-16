@@ -45,6 +45,8 @@ export const persistTrainingSetupWrite = async (input: {
       input.trainingSetupCompletedAt !== undefined
         ? input.trainingSetupCompletedAt
         : user.trainingSetupCompletedAt,
+    trainingDaysPerWeek:
+      (input.profilePatch?.days_per_week as number | undefined) ?? user.trainingDaysPerWeek,
     accountState: input.accountState ?? user.accountState,
     goal:
       (input.profilePatch?.goal as import("@/domain/types").UserGoal | undefined) ?? user.goal,

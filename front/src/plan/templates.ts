@@ -2,6 +2,7 @@
 import type { TrainingExperience, UserGoal } from "@/domain/types";
 
 import bundled from "../../assets/rulesets/plan/plan_templates.v1.json";
+import bundledV2 from "../../assets/rulesets/plan/plan_templates.v2.json";
 
 export type CatalogExercise = {
   id: string;
@@ -106,6 +107,7 @@ export type PlanTemplates = {
 };
 
 export const bundledPlanTemplates = bundled as PlanTemplates;
+export const bundledPlanTemplatesV2 = bundledV2 as PlanTemplates;
 
 export const catalogById = (templates: PlanTemplates): Record<string, CatalogExercise> =>
   Object.fromEntries(templates.exercise_catalog.map((item) => [item.id, item]));
