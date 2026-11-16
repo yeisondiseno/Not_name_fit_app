@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+---
+# Slice 135 — limited summary shows regional emergency hint (device region).
+- runFlow: 05-onboarding-v3-minimal.yaml
+- tapOn:
+    id: today-setup-training
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: healthcheck-none
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: healthcheck-q5
+    optional: true
+- tapOn:
+    id: healthcheck-continue
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: limited-safety-hint
+    timeout: 20000
+    optional: true

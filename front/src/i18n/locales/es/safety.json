@@ -1,0 +1,11 @@
+{
+  "emergency.US": "En una emergencia, llama al 911.",
+  "emergency.CO": "En una emergencia, llama al 123.",
+  "emergency.default": "En una emergencia, llama al número de emergencias de tu país.",
+  "crisis.US": "Para crisis de salud mental, llama o escribe al 988.",
+  "crisis.CO": "Para apoyo en crisis, llama al 123 o a tu línea local.",
+  "crisis.default": "Para apoyo en crisis, contacta la línea de crisis de tu región.",
+  "session.stopSymptom": "Detén el entrenamiento ahora. {{emergencyLine}}",
+  "blocked.hint": "Si estás en peligro inmediato, {{emergencyLine}}",
+  "limited.hint": "Antes de subir la intensidad del entrenamiento, habla con un profesional de salud. {{emergencyLine}}"
+}

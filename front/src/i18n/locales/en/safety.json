@@ -1,0 +1,11 @@
+{
+  "emergency.US": "In an emergency, call 911.",
+  "emergency.CO": "In an emergency, call 123.",
+  "emergency.default": "In an emergency, call your local emergency number.",
+  "crisis.US": "For mental-health crisis support, call or text 988.",
+  "crisis.CO": "For crisis support, call 123 or your local crisis line.",
+  "crisis.default": "For crisis support, contact your local crisis line.",
+  "session.stopSymptom": "Stop training now. {{emergencyLine}}",
+  "blocked.hint": "If you are in immediate danger, {{emergencyLine}}",
+  "limited.hint": "Before you raise training intensity, talk with a health professional. {{emergencyLine}}"
+}

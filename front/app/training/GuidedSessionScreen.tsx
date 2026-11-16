@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 // Components
 import { GuidedRestTimer } from "@/app/training/GuidedRestTimer";
 import { GuidedSetLogCard, type GuidedSetDraft } from "@/app/training/GuidedSetLogCard";
+import { Banner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Text } from "@/ui/Text";
@@ -38,6 +39,7 @@ import {
 import { nextStep } from "@/training/nextStep";
 import { sessionReducer } from "@/training/sessionReducer";
 import { initialSessionState } from "@/training/sessionTypes";
+import { stopSymptomMessage } from "@/safety/safetyCopy";
 import { pickSubstitute } from "@/training/substitute";
 import { useSessionStore } from "@/stores/appStores";
 
@@ -292,7 +294,7 @@ export const GuidedSessionScreen = () => {
 
   const statusLabel = useMemo(() => {
     if (state.status === "stopped_symptom") {
-      return t("guided.stoppedSymptom", { defaultValue: "Stop — seek care if needed" });
+      return t("guided.stoppedTitle", { defaultValue: "Stop training" });
     }
     if (state.status === "finished") {
       return t("guided.finished", { defaultValue: "Session finished" });
@@ -332,6 +334,9 @@ export const GuidedSessionScreen = () => {
     <ScreenScroll>
       <Stack>
         <Text variant="h1">{statusLabel}</Text>
+        {state.status === "stopped_symptom" ? (
+          <Banner live variant="warning" message={stopSymptomMessage(locale)} />
+        ) : null}
         <Card testID="guided-session-card">
           <Text variant="meta">
             {t("guided.setsProgress", {

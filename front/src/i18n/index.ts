@@ -14,6 +14,7 @@ import planEn from "./locales/en/plan.json";
 import profileEn from "./locales/en/profile.json";
 import sleepEn from "./locales/en/sleep.json";
 import todayEn from "./locales/en/today.json";
+import safetyEn from "./locales/en/safety.json";
 import trainingEn from "./locales/en/training.json";
 import checkinEs from "./locales/es/checkin.json";
 import coachEs from "./locales/es/coach.json";
@@ -26,6 +27,7 @@ import planEs from "./locales/es/plan.json";
 import profileEs from "./locales/es/profile.json";
 import sleepEs from "./locales/es/sleep.json";
 import todayEs from "./locales/es/today.json";
+import safetyEs from "./locales/es/safety.json";
 import trainingEs from "./locales/es/training.json";
 
 export type AppLocale = "es" | "en";
@@ -47,6 +49,7 @@ void i18n.use(initReactI18next).init({
       checkin: checkinEs,
       plan: planEs,
       training: trainingEs,
+      safety: safetyEs,
       pain: painEs,
     },
     en: {
@@ -61,6 +64,7 @@ void i18n.use(initReactI18next).init({
       checkin: checkinEn,
       plan: planEn,
       training: trainingEn,
+      safety: safetyEn,
       pain: painEn,
     },
   },

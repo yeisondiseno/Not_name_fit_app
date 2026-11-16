@@ -71,6 +71,7 @@
   "guided.inProgress": "Guided session",
   "guided.finished": "Session finished",
   "guided.stoppedSymptom": "Stop — seek care if needed",
+  "guided.stoppedTitle": "Stop training",
   "guided.setsProgress": "{{done}} / {{planned}} working sets",
   "guided.noExercise": "No exercises",
   "guided.setApproach": "Approach set",

@@ -71,6 +71,7 @@
   "guided.inProgress": "Sesión guiada",
   "guided.finished": "Sesión terminada",
   "guided.stoppedSymptom": "Parar — busca atención si lo necesitas",
+  "guided.stoppedTitle": "Detén el entrenamiento",
   "guided.setsProgress": "{{done}} / {{planned}} series efectivas",
   "guided.noExercise": "Sin ejercicios",
   "guided.setApproach": "Serie de aproximación",

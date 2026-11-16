@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Banner } from "@/ui/Banner";
 import { OnboardingScaffold } from "@/onboarding/OnboardingScaffold";
 import { Text } from "@/ui/Text";
+import { SafetyEmergencyText } from "@/app/safety/SafetyEmergencyText";
 
 // Utils
 import { isoNow } from "@/db/database";
@@ -82,6 +83,7 @@ export const TrainingSetupLimitedSummaryScreen = () => {
     >
       <Banner live message={t("healthCheckReferral")} variant="warning" />
       <Text>{t("training:limitedActivityBody", { defaultValue: t("lightActivityBody") })}</Text>
+      <SafetyEmergencyText variant="limited" testID="limited-safety-hint" />
     </OnboardingScaffold>
   );
 };
