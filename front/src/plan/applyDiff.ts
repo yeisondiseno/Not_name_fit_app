@@ -18,6 +18,10 @@ const ALLOWED_OPS = new Set([
   "swap_exercise",
   "deload_week",
   "move_session",
+  "change_days",
+  "change_equipment",
+  "new_mesocycle",
+  "set_walk_level",
 ]);
 
 const clonePlan = (plan: TrainingPlanV0): TrainingPlanV0 =>
@@ -39,6 +43,30 @@ const findExercise = (session: PlanSession, exerciseId: string): PlanExercise | 
 const validateOp = (op: ProposalDiffOp): ValidateDiffResult => {
   if (!ALLOWED_OPS.has(op.op)) {
     return { valid: false, code: "unknown_op" };
+  }
+  if (op.op === "set_walk_level") {
+    return { valid: false, code: "op_not_implemented" };
+  }
+  if (op.op === "change_days") {
+    if (op.days_per_week < 2 || op.days_per_week > 4 || op.weekdays.length !== op.days_per_week) {
+      return { valid: false, code: "invalid_weekdays" };
+    }
+    if (op.session_minutes != null && ![30, 45, 60, 75].includes(op.session_minutes)) {
+      return { valid: false, code: "invalid_session_minutes" };
+    }
+    return { valid: true };
+  }
+  if (op.op === "change_equipment") {
+    if (!op.inventory_hash || (op.place !== "gym" && op.place !== "home")) {
+      return { valid: false, code: "invalid_place" };
+    }
+    return { valid: true };
+  }
+  if (op.op === "new_mesocycle") {
+    if (op.mesocycle_index < 1 || op.adjustments.length > 8) {
+      return { valid: false, code: "invalid_adjustments" };
+    }
+    return { valid: true };
   }
   if (op.op === "add_sets" || op.op === "remove_sets") {
     if (op.sets < 1 || op.sets > 3) {
@@ -137,12 +165,27 @@ const applyOp = (plan: TrainingPlanV0, op: ProposalDiffOp): ApplyDiffResult => {
     return { ok: true, plan };
   }
 
-  const session = findSession(plan, op.session_day_index);
-  if (!session) {
-    return { ok: false, code: "session_not_found" };
+  if (op.op === "move_session") {
+    const session = findSession(plan, op.session_day_index);
+    if (!session) {
+      return { ok: false, code: "session_not_found" };
+    }
+    session.weekday = op.target_weekday;
+    return { ok: true, plan };
   }
-  session.weekday = op.target_weekday;
-  return { ok: true, plan };
+
+  if (op.op === "change_days") {
+    plan.days_per_week = op.days_per_week;
+    if (op.session_minutes != null) {
+      plan.session_minutes = op.session_minutes;
+    }
+    return { ok: true, plan };
+  }
+  if (op.op === "change_equipment" || op.op === "new_mesocycle") {
+    return { ok: true, plan };
+  }
+
+  return { ok: false, code: "unknown_op" };
 };
 
 export const applyDiff = (plan: TrainingPlanV0, document: ProposalDiffDocument): ApplyDiffResult => {

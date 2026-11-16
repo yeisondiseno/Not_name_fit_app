@@ -1,0 +1,28 @@
+{
+  "version": "closing.v1",
+  "function_version": "1.0.0",
+  "thresholds": {
+    "min_sessions_with_set_logs": 4,
+    "yellow_red_days_reactive": 3,
+    "adherence_high": 0.8,
+    "adherence_low": 0.6,
+    "adherence_add_day": 0.9,
+    "progress_main_lifts_min": 0.6,
+    "rir_drift_max": 1,
+    "rir_over_target_weeks": 2,
+    "rir_over_target_delta": 1.5,
+    "stall_weeks_min": 2,
+    "lifts_down_sessions_min": 2,
+    "avg_rpe_high": 9,
+    "volume_cut_factor": 0.3,
+    "max_yellow_red_per_week": 1,
+    "exercise_swap_threshold": 2
+  },
+  "week2_allowed_decisions": [
+    "keep_repeat_insufficient_data",
+    "keep_progress",
+    "reactive_deload",
+    "swap_for_pain",
+    "reduce_days_or_minutes"
+  ]
+}

@@ -29,7 +29,30 @@ export type ProposalDiffOp =
       op: "move_session";
       session_day_index: number;
       target_weekday: number;
-    };
+    }
+  | {
+      op: "change_days";
+      days_per_week: number;
+      weekdays: number[];
+      session_minutes?: number;
+    }
+  | {
+      op: "change_equipment";
+      place: "gym" | "home";
+      inventory_hash: string;
+    }
+  | {
+      op: "new_mesocycle";
+      mesocycle_index: number;
+      adjustments: string[];
+    }
+  | { op: "set_walk_level"; level: number };
+
+export type ProposalOrigin =
+  | "coach"
+  | "system_closing"
+  | "system_review"
+  | "system_place_change";
 
 export type ProposalDiffDocument = {
   schema_version: "diff.schema.v1";
@@ -59,6 +82,8 @@ export type LocalPlanProposal = {
   reasonParamsJson: string;
   status: PlanProposalStatus;
   validatorVersion: string;
+  origin: ProposalOrigin;
+  reviewId: string | null;
   createdAt: string;
   decidedAt: string | null;
   decisionClientId: string | null;

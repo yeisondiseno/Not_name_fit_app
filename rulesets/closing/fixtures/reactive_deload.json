@@ -1,0 +1,18 @@
+{
+  "name": "reactive_deload",
+  "mode": "closing",
+  "inputs": {
+    "sessions_with_set_logs": 6,
+    "adherence_rate": 0.75,
+    "progress_main_lifts_rate": 0.4,
+    "rir_drift_max": 2,
+    "yellow_red_days_max_per_week": 3,
+    "pain_events_total": 0,
+    "pain_substitutions": 0,
+    "avg_rpe": 8,
+    "lifts_down_sessions": 0
+  },
+  "expected": {
+    "decision_code": "reactive_deload"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "insufficient_data",
+  "mode": "closing",
+  "inputs": {
+    "sessions_with_set_logs": 2,
+    "adherence_rate": 0.85,
+    "progress_main_lifts_rate": 0.7,
+    "rir_drift_max": 0.5,
+    "yellow_red_days_max_per_week": 0,
+    "pain_events_total": 0,
+    "pain_substitutions": 0,
+    "avg_rpe": 7,
+    "lifts_down_sessions": 0
+  },
+  "expected": {
+    "decision_code": "keep_repeat_insufficient_data"
+  }
+}

@@ -29,8 +29,7 @@
     "e2e:emergency-copy": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/12-emergency-copy-by-region.yaml",
     "e2e:guided-cant-pain-sub": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/13-guided-session-cant-pain-sub.yaml",
     "e2e:session-partial": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/14-session-partial.yaml",
-    "e2e:guided-cant-pain": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/13-guided-session-cant-pain-sub.yaml",
-    "e2e:session-partial": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/14-session-partial.yaml"
+    "e2e:closing-card": "maestro test --config ../.maestro/config.yaml ../.maestro/flows/15-closing-card.yaml"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.1",

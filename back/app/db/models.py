@@ -153,6 +153,31 @@ class ProposalStatus(str, enum.Enum):
     expired = "expired"
 
 
+class ReviewKind(str, enum.Enum):
+    week2 = "week2"
+    closing = "closing"
+
+
+class ReviewDecision(str, enum.Enum):
+    keep_repeat_insufficient_data = "keep_repeat_insufficient_data"
+    keep_progress = "keep_progress"
+    add_sets_stalled = "add_sets_stalled"
+    raise_load_or_effort = "raise_load_or_effort"
+    cut_volume_or_deload = "cut_volume_or_deload"
+    replace_exercise = "replace_exercise"
+    reduce_days_or_minutes = "reduce_days_or_minutes"
+    add_day = "add_day"
+    reactive_deload = "reactive_deload"
+    swap_for_pain = "swap_for_pain"
+
+
+class ProposalOrigin(str, enum.Enum):
+    coach = "coach"
+    system_closing = "system_closing"
+    system_review = "system_review"
+    system_place_change = "system_place_change"
+
+
 class SessionKind(str, enum.Enum):
     strength = "strength"
     cardio = "cardio"
@@ -805,6 +830,12 @@ class TrainingPlan(Base):
     mesocycle_weeks: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     starts_on: Mapped[date] = mapped_column(Date, nullable=False)
     ends_on: Mapped[date] = mapped_column(Date, nullable=False)
+    place: Mapped[TrainingPlace | None] = mapped_column(
+        Enum(TrainingPlace, name="training_place", create_type=False), nullable=True
+    )
+    mesocycle_index: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=1, server_default=text("1")
+    )
     walk_level: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("2"))
     day_kinds: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -819,6 +850,8 @@ class TrainingPlan(Base):
     __table_args__ = (
         CheckConstraint("walk_level BETWEEN 1 AND 3", name="training_plans_walk_level"),
         Index("uq_training_plans_client", "user_id", "client_id", unique=True),
+        Index("uq_training_plans_user_version", "user_id", "version", unique=True),
+        Index("uq_training_plans_user_id", "user_id", "id", unique=True),
         Index(
             "uq_training_plans_active",
             "user_id",
@@ -829,6 +862,46 @@ class TrainingPlan(Base):
     )
 
 
+class PlanReview(Base):
+    __tablename__ = "plan_reviews"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    plan_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    kind: Mapped[ReviewKind] = mapped_column(Enum(ReviewKind, name="review_kind"), nullable=False)
+    function_version: Mapped[str] = mapped_column(Text, nullable=False)
+    decision_code: Mapped[ReviewDecision] = mapped_column(
+        Enum(ReviewDecision, name="review_decision"), nullable=False
+    )
+    inputs_summary: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    proposal_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    handoff_required: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    handoff_reasons: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, default=list, server_default=text("'{}'")
+    )
+    server_decision_code: Mapped[ReviewDecision | None] = mapped_column(
+        Enum(ReviewDecision, name="review_decision", create_type=False), nullable=True
+    )
+    server_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+
+    __table_args__ = (
+        Index("uq_plan_reviews_client", "user_id", "client_id", unique=True),
+        Index("uq_plan_reviews_plan_kind", "user_id", "plan_id", "kind", unique=True),
+        Index("uq_plan_reviews_user_id", "user_id", "id", unique=True),
+        Index("ix_plan_reviews_plan", "plan_id"),
+    )
+
+
 class PlanProposal(Base):
     __tablename__ = "plan_proposals"
 
@@ -836,9 +909,17 @@ class PlanProposal(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
     )
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     plan_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("training_plans.id", ondelete="CASCADE"), nullable=False
     )
+    origin: Mapped[ProposalOrigin] = mapped_column(
+        Enum(ProposalOrigin, name="proposal_origin"),
+        nullable=False,
+        default=ProposalOrigin.coach,
+        server_default=ProposalOrigin.coach.value,
+    )
+    review_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     base_plan_version: Mapped[int] = mapped_column(Integer, nullable=False)
     diff: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     reason_key: Mapped[str] = mapped_column(Text, nullable=False)
@@ -856,11 +937,19 @@ class PlanProposal(Base):
     decision_client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
     __table_args__ = (
+        Index("uq_plan_proposals_client", "user_id", "client_id", unique=True),
         Index(
-            "uq_plan_proposals_pending",
+            "uq_plan_proposals_pending_coach",
             "user_id",
             unique=True,
-            postgresql_where=text("status = 'pending'"),
+            postgresql_where=text("status = 'pending' AND origin = 'coach'"),
+        ),
+        Index(
+            "uq_plan_proposals_pending_origin",
+            "user_id",
+            "origin",
+            unique=True,
+            postgresql_where=text("status = 'pending' AND origin <> 'coach'"),
         ),
         Index("ix_plan_proposals_user_created", "user_id", created_at.desc()),
     )

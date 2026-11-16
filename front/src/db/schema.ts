@@ -3,7 +3,7 @@
  * Structured for future WatermelonDB migration — table/column names mirror back-schema.md.
  */
 export const DB_NAME = "not_name_fit.db";
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 export const MIGRATION_V1_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -362,6 +362,28 @@ export const MIGRATION_V10_STATEMENTS = [
   `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_guided_session', 'schema');`,
 ] as const;
 
+/** v3 Slice 5 — plan reviews cache + system proposal origin (TRD §6.12). */
+export const MIGRATION_V11_STATEMENTS = [
+  `ALTER TABLE plan_proposals ADD COLUMN origin TEXT NOT NULL DEFAULT 'coach';`,
+  `ALTER TABLE plan_proposals ADD COLUMN review_id TEXT;`,
+  `CREATE TABLE IF NOT EXISTS plan_reviews (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    plan_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('week2', 'closing')),
+    function_version TEXT NOT NULL,
+    decision_code TEXT NOT NULL,
+    inputs_summary_json TEXT NOT NULL,
+    proposal_id TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_plan_reviews_client ON plan_reviews (user_id, client_id);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_plan_reviews_plan_kind ON plan_reviews (user_id, plan_id, kind);`,
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_mesocycle_closing', 'schema');`,
+] as const;
+
 export const MIGRATIONS: Record<number, readonly string[]> = {
   1: MIGRATION_V1_STATEMENTS,
   2: MIGRATION_V2_STATEMENTS,
@@ -373,6 +395,7 @@ export const MIGRATIONS: Record<number, readonly string[]> = {
   8: MIGRATION_V8_STATEMENTS,
   9: MIGRATION_V9_STATEMENTS,
   10: MIGRATION_V10_STATEMENTS,
+  11: MIGRATION_V11_STATEMENTS,
 };
 
 // Must exist before any migration-version check runs, so it is created

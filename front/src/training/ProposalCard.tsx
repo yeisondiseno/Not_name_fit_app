@@ -29,6 +29,9 @@ const reasonKeyOf = (reasonKey: string): string => {
     "training.proposal.stalledProgress": "proposalReasonStalled",
     "training.proposal.recoveryWeek": "proposalReasonRecovery",
     "training.proposal.liftsDown": "proposalReasonLiftsDown",
+    "mesocycle_closing.keep_progress": "systemReviewKeepProgress",
+    "mesocycle_closing.reactive_deload": "systemReviewReactiveDeload",
+    "mesocycle_closing.keep_repeat_insufficient_data": "systemReviewInsufficient",
   };
   return map[reasonKey] ?? "proposalReasonGeneric";
 };
@@ -51,10 +54,13 @@ export const ProposalCard = ({ proposal, busy, onAccept, onDismiss }: ProposalCa
   const reasonKey = reasonKeyOf(proposal.reasonKey);
   const reasonParams = useMemo(() => parseReasonParams(proposal.reasonParamsJson), [proposal.reasonParamsJson]);
 
+  const testId =
+    proposal.origin !== "coach" ? "system-review-card" : "coach-proposal-card";
+
   return (
-    <Card testID="coach-proposal-card">
+    <Card testID={testId}>
       <Text variant="labelLg" accessibilityRole="header">
-        {t("proposalCardTitle")}
+        {proposal.origin === "coach" ? t("proposalCardTitle") : t("systemReviewCardTitle")}
       </Text>
       <Text style={styles.body}>{t(reasonKey, reasonParams)}</Text>
       <Text variant="meta" style={styles.body}>

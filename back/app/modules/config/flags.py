@@ -39,6 +39,7 @@ def get_flags(settings: Settings | None = None) -> dict[str, bool]:
         overrides.setdefault("v3_training_setup", True)
         overrides.setdefault("v3_today_routine", True)
         overrides.setdefault("v3_guided_session", True)
+        overrides.setdefault("v3_mesocycle_closing", True)
     return {name: bool(overrides.get(name, default)) for name, default in DEFAULT_FLAGS.items()}
 
 
