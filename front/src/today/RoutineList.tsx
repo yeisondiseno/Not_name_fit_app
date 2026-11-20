@@ -1,7 +1,7 @@
 // React
 import { useCallback, useMemo, useState } from "react";
 // React Native
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 // Libraries
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";

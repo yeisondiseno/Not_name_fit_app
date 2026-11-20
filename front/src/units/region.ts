@@ -27,22 +27,22 @@ const ruleset = bundled as {
   unverified_fallback: { emergency_key: string; crisis_key: string };
 };
 
-export function normalizeRegion(deviceRegion: string | null | undefined): string {
+export const normalizeRegion = (deviceRegion: string | null | undefined): string => {
   if (!deviceRegion) return "default";
   const upper = deviceRegion.trim().toUpperCase();
   if (upper in ruleset.regions) return upper;
   return "default";
-}
+};
 
-function regionEntry(key: string) {
+const regionEntry = (key: string) => {
   const entry = ruleset.regions[key] ?? ruleset.regions.default;
   if (!entry) {
     throw new Error("region_config.v1: missing default region");
   }
   return entry;
-}
+};
 
-export function resolveRegion(deviceRegion: string | null | undefined): RegionConfig {
+export const resolveRegion = (deviceRegion: string | null | undefined): RegionConfig => {
   const key = normalizeRegion(deviceRegion);
   const entry = regionEntry(key);
   let emergency_key = entry.emergency_key;
@@ -59,4 +59,4 @@ export function resolveRegion(deviceRegion: string | null | undefined): RegionCo
     crisis_key,
     copy_verified: Boolean(entry.copy_verified),
   };
-}
+};

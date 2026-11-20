@@ -14,18 +14,14 @@ import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
 
 // Utils
-import {
-  completeFoodF4LocalFlags,
-  persistFoodSetupWrite,
-  useFoodSetup,
-} from "@/setup/useFoodSetup";
+import { completeFoodF4LocalFlags, useFoodSetup } from "@/setup/useFoodSetup";
 import {
   FOOD_EXCLUDE_CODES,
   FOOD_STEP_F4,
   FOOD_STEP_F5,
   FOOD_STEP_F6,
 } from "@/setup/foodSteps";
-import { clearFoodPending, readFoodPending, saveFoodPending } from "@/food/foodPending";
+import { clearFoodPending, saveFoodPending } from "@/food/foodPending";
 import { readFoodFlags } from "@/food/foodFlags";
 import { trackEvent } from "@/analytics/events";
 import { getActiveUser } from "@/repositories/userRepository";
@@ -45,20 +41,22 @@ export const FoodSetupGoalScreen = () => {
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="titleMd">{t("onboarding:goalTitle")}</Text>
+        <Text variant="h2">{t("onboarding:goalTitle")}</Text>
         {GOALS.map((g) => (
-          <Button key={g} variant={goal === g ? "primary" : "secondary"} onPress={() => setGoal(g)}>
-            {t(`onboarding:goal.${g}`)}
-          </Button>
+          <Button
+            key={g}
+            variant={goal === g ? "primary" : "secondary"}
+            onPress={() => setGoal(g)}
+            label={t(`onboarding:goal.${g}`)}
+          />
         ))}
         <Button
           testID="food-setup-continue"
           onPress={() =>
             void persist({ step: 1, values: { goal }, nextStep: 2 }).then(() => goNext(true))
           }
-        >
-          {t("foodSetup.continue")}
-        </Button>
+          label={t("foodSetup.continue")}
+        />
       </Stack>
     </ScreenScroll>
   );
@@ -74,7 +72,7 @@ export const FoodSetupF1Screen = () => {
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="titleMd">{t("foodSetup.f1Title")}</Text>
+        <Text variant="h2">{t("foodSetup.f1Title")}</Text>
         {FOOD_EXCLUDE_CODES.map((code) => (
           <Checkbox
             key={code}
@@ -96,9 +94,8 @@ export const FoodSetupF1Screen = () => {
               goNext(true);
             })
           }
-        >
-          {t("foodSetup.continue")}
-        </Button>
+          label={t("foodSetup.continue")}
+        />
       </Stack>
     </ScreenScroll>
   );
@@ -111,11 +108,14 @@ export const FoodSetupF2Screen = () => {
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="titleMd">{t("foodSetup.f2Title")}</Text>
+        <Text variant="h2">{t("foodSetup.f2Title")}</Text>
         {[2, 3, 4, 5].map((n) => (
-          <Button key={n} variant={meals === n ? "primary" : "secondary"} onPress={() => setMeals(n)}>
-            {n}
-          </Button>
+          <Button
+            key={n}
+            variant={meals === n ? "primary" : "secondary"}
+            onPress={() => setMeals(n)}
+            label={String(n)}
+          />
         ))}
         <Button
           testID="food-setup-continue"
@@ -124,9 +124,8 @@ export const FoodSetupF2Screen = () => {
               goNext(true),
             )
           }
-        >
-          {t("foodSetup.continue")}
-        </Button>
+          label={t("foodSetup.continue")}
+        />
       </Stack>
     </ScreenScroll>
   );
@@ -144,7 +143,7 @@ export const FoodSetupF3Screen = () => {
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="titleMd">{t("foodSetup.f3Title")}</Text>
+        <Text variant="h2">{t("foodSetup.f3Title")}</Text>
         {CONDITION_KINDS.map((code) => (
           <Checkbox
             key={code}
@@ -175,9 +174,8 @@ export const FoodSetupF3Screen = () => {
               goNext(true);
             })()
           }
-        >
-          {t("foodSetup.continue")}
-        </Button>
+          label={t("foodSetup.continue")}
+        />
       </Stack>
     </ScreenScroll>
   );
@@ -245,7 +243,7 @@ export const FoodSetupF4Screen = () => {
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="titleMd">{t("foodSetup.f4Title")}</Text>
+        <Text variant="h2">{t("foodSetup.f4Title")}</Text>
         <Text muted>{t("foodSetup.f4Intro")}</Text>
         {F4_ROWS.map((row) => (
           <Card key={row}>
@@ -257,9 +255,8 @@ export const FoodSetupF4Screen = () => {
                   variant={answers[row] === opt ? "primary" : "secondary"}
                   testID={opt === "no" ? `food-setup-f4-no-${row}` : undefined}
                   onPress={() => setRow(row, opt)}
-                >
-                  {t(`foodSetup.answer.${opt}`)}
-                </Button>
+                  label={t(`foodSetup.answer.${opt}`)}
+                />
               ))}
             </View>
           </Card>
@@ -273,9 +270,8 @@ export const FoodSetupF4Screen = () => {
                   key={opt}
                   variant={answers.P1 === opt ? "primary" : "secondary"}
                   onPress={() => setRow("P1", opt === "not_applicable" ? "no" : opt)}
-                >
-                  {t(`foodSetup.answer.${opt === "not_applicable" ? "not_applicable" : opt}`)}
-                </Button>
+                  label={t(`foodSetup.answer.${opt === "not_applicable" ? "not_applicable" : opt}`)}
+                />
               ))}
             </View>
           </Card>
@@ -284,9 +280,8 @@ export const FoodSetupF4Screen = () => {
           testID="food-setup-continue"
           disabled={!canContinue || busy}
           onPress={() => void handleContinue()}
-        >
-          {t("foodSetup.continue")}
-        </Button>
+          label={t("foodSetup.continue")}
+        />
       </Stack>
     </ScreenScroll>
   );
@@ -327,11 +322,9 @@ export const FoodSetupF5Screen = () => {
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="titleMd">{t("foodSetup.f5Title")}</Text>
-        <Button onPress={() => handle(true)}>{t("foodSetup.f5.yes")}</Button>
-        <Button variant="secondary" onPress={() => handle(false)}>
-          {t("foodSetup.f5.no")}
-        </Button>
+        <Text variant="h2">{t("foodSetup.f5Title")}</Text>
+        <Button onPress={() => handle(true)} label={t("foodSetup.f5.yes")} />
+        <Button variant="secondary" onPress={() => handle(false)} label={t("foodSetup.f5.no")} />
       </Stack>
     </ScreenScroll>
   );
@@ -350,11 +343,9 @@ export const FoodSetupF6Screen = () => {
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="titleMd">{t("foodSetup.f6Title")}</Text>
+        <Text variant="h2">{t("foodSetup.f6Title")}</Text>
         <Text muted>{t("foodSetup.f6Intro")}</Text>
-        <Button testID="food-setup-continue" onPress={finish}>
-          {t("foodSetup.f6.cta")}
-        </Button>
+        <Button testID="food-setup-continue" onPress={finish} label={t("foodSetup.f6.cta")} />
       </Stack>
     </ScreenScroll>
   );

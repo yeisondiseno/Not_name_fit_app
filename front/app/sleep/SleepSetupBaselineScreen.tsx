@@ -51,24 +51,21 @@ export const SleepSetupBaselineScreen = () => {
   return (
     <ScreenScroll>
       <Stack>
-        <Text variant="titleMd">{t("setup.title")}</Text>
+        <Text variant="h2">{t("setup.title")}</Text>
         <Text muted>{t("setup.intro")}</Text>
         <TextField label={t("setup.bedtime")} value={bed} onChangeText={setBed} autoCapitalize="none" />
         <TextField label={t("setup.wake")} value={wake} onChangeText={setWake} autoCapitalize="none" />
-        <Text variant="labelMd">{t("setup.quality")}</Text>
+        <Text variant="labelLg">{t("setup.quality")}</Text>
         {[1, 2, 3, 4, 5].map((n) => (
           <Button
             key={n}
             variant={quality === n ? "primary" : "secondary"}
             onPress={() => setQuality(n)}
-          >
-            {n}
-          </Button>
+            label={String(n)}
+          />
         ))}
-        {error ? <Text variant="bodySm">{error}</Text> : null}
-        <Button disabled={busy} onPress={() => void save()}>
-          {t("setup.continue")}
-        </Button>
+        {error ? <Text variant="meta">{error}</Text> : null}
+        <Button disabled={busy} onPress={() => void save()} label={t("setup.continue")} />
       </Stack>
     </ScreenScroll>
   );
