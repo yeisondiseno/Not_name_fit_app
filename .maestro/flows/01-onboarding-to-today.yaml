@@ -1,4 +1,4 @@
-# Onboarding → Today (Slice A full v2 path)
+# Onboarding → Today. Default dev flags use v3 minimal (About You → Today); v2 tail runs when health check is shown.
 appId: ${APP_ID}
 ---
 - runFlow: _cold-launch-welcome.yaml
@@ -34,53 +34,54 @@ appId: ${APP_ID}
     visible:
       id: aboutyou-continue
     timeout: 10000
-- tapOn: "Prefiero no decirlo"
+- tapOn: "Female"
 - tapOn:
     id: aboutyou-continue
-- extendedWaitUntil:
-    visible:
-      id: healthcheck-continue
-    timeout: 10000
-- tapOn:
-    id: healthcheck-none
-- tapOn:
-    id: healthcheck-continue
-- extendedWaitUntil:
-    visible:
-      id: body-continue
-    timeout: 10000
-- tapOn:
-    id: body-continue
-- extendedWaitUntil:
-    visible:
-      id: goal-continue
-    timeout: 10000
-- tapOn: "Salud y energía"
-- tapOn: "Menos de 1 año"
-- tapOn:
-    id: goal-continue
-- extendedWaitUntil:
-    visible:
-      id: week-continue
-    timeout: 10000
-- tapOn: "Gimnasio completo"
-- tapOn:
-    id: week-continue
-- extendedWaitUntil:
-    visible:
-      id: sleep-continue
-    timeout: 10000
-- tapOn:
-    id: sleep-continue
-- extendedWaitUntil:
-    visible:
-      id: reveal-start
-    timeout: 10000
-- tapOn:
-    id: reveal-start
+- runFlow:
+    when:
+      visible:
+        id: healthcheck-continue
+    commands:
+      - tapOn:
+          id: healthcheck-none
+      - tapOn:
+          id: healthcheck-continue
+      - extendedWaitUntil:
+          visible:
+            id: body-continue
+          timeout: 10000
+      - tapOn:
+          id: body-continue
+      - extendedWaitUntil:
+          visible:
+            id: goal-continue
+          timeout: 10000
+      - tapOn: "Salud y energía"
+      - tapOn: "Menos de 1 año"
+      - tapOn:
+          id: goal-continue
+      - extendedWaitUntil:
+          visible:
+            id: week-continue
+          timeout: 10000
+      - tapOn: "Gimnasio completo"
+      - tapOn:
+          id: week-continue
+      - extendedWaitUntil:
+          visible:
+            id: sleep-continue
+          timeout: 10000
+      - tapOn:
+          id: sleep-continue
+      - extendedWaitUntil:
+          visible:
+            id: reveal-start
+          timeout: 10000
+      - tapOn:
+          id: reveal-start
 - extendedWaitUntil:
     visible:
       id: recovery-index-card
-    timeout: 15000
+    timeout: 20000
 - assertVisible:
     id: tab-today

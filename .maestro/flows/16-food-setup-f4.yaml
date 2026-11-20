@@ -3,7 +3,24 @@ appId: ${APP_ID}
 ---
 - runFlow: 05-onboarding-v3-minimal.yaml
 - tapOn:
+    id: today-setup-food
+    optional: true
+- tapOn:
     id: tab-nutrition
+- scrollUntilVisible:
+    element:
+      id: food-setup-continue
+    direction: DOWN
+    timeout: 25000
+- tapOn:
+    id: food-setup-continue
+- tapOn:
+    id: food-setup-continue
+- tapOn: "3"
+- tapOn:
+    id: food-setup-continue
+- tapOn:
+    id: food-setup-continue
 - extendedWaitUntil:
     visible:
       id: food-setup-f4-no-E1

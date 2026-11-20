@@ -62,10 +62,16 @@ export const SleepSetupBaselineScreen = () => {
             variant={quality === n ? "primary" : "secondary"}
             onPress={() => setQuality(n)}
             label={String(n)}
+            testID={`sleep-setup-quality-${n}`}
           />
         ))}
         {error ? <Text variant="meta">{error}</Text> : null}
-        <Button disabled={busy} onPress={() => void save()} label={t("setup.continue")} />
+        <Button
+          disabled={busy}
+          onPress={() => void save()}
+          label={t("setup.continue")}
+          testID="sleep-setup-continue"
+        />
       </Stack>
     </ScreenScroll>
   );

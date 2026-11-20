@@ -1,4 +1,5 @@
-.PHONY: help dev up down db-wait db-reset dev-back dev-front test test-parity lint install migrate e2e-local e2e-onboarding-v3
+.PHONY: help dev up down db-wait db-reset dev-back dev-front test test-parity lint install migrate e2e-local e2e-onboarding-v3 \
+	e2e-flow-01 e2e-flow-02 e2e-flow-03 e2e-flow-04 e2e-flow-05 e2e-flow-06 e2e-flow-07 e2e-flow-08 e2e-flow-12
 
 # Postgres container name (docker-compose.yml)
 DB_CONTAINER := not_name_fit_db
@@ -115,6 +116,17 @@ e2e-local:
 
 e2e-onboarding-v3:
 	bash scripts/e2e-local.sh .maestro/flows/05-onboarding-v3-minimal.yaml
+
+# One-shot Maestro (emulator + dev client; same as e2e-local):
+e2e-flow-01: ; bash scripts/e2e-local.sh 01-onboarding-to-today.yaml
+e2e-flow-02: ; bash scripts/e2e-local.sh 02-log-index-happy-path.yaml
+e2e-flow-03: ; bash scripts/e2e-local.sh 03-onboarding-resume.yaml
+e2e-flow-04: ; bash scripts/e2e-local.sh 04-under-18-blocked.yaml
+e2e-flow-05: ; bash scripts/e2e-local.sh 05-onboarding-v3-minimal.yaml
+e2e-flow-06: ; bash scripts/e2e-local.sh 06-training-setup-to-reveal.yaml
+e2e-flow-07: ; bash scripts/e2e-local.sh 07-strength-locked-until-setup.yaml
+e2e-flow-08: ; bash scripts/e2e-local.sh 08-health-check-once.yaml
+e2e-flow-12: ; bash scripts/e2e-local.sh 12-emergency-copy-by-region.yaml
 
 lint:
 	cd back && uv run ruff check app tests && uv run mypy app

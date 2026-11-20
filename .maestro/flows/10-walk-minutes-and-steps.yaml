@@ -42,13 +42,14 @@ tags:
 - tapOn:
     id: routine-item-walk-short
     optional: true
-- tapOn:
-    id: walk-form-mode-steps
-    optional: true
-- tapOn:
-    id: walk-form-value
-    optional: true
-- inputText: "2500"
-    optional: true
-- hideKeyboard
-    optional: true
+- runFlow:
+    when:
+      visible:
+        id: walk-form-value
+    commands:
+      - tapOn:
+          id: walk-form-mode-steps
+      - tapOn:
+          id: walk-form-value
+      - inputText: "2500"
+      - hideKeyboard

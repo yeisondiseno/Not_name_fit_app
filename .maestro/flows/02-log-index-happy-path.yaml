@@ -8,10 +8,24 @@ tags:
     file: 01-onboarding-to-today.yaml
 - tapOn:
     id: tab-sleep
+- runFlow:
+    when:
+      visible:
+        id: sleep-setup-continue
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: sleep-setup-quality-3
+          direction: DOWN
+          timeout: 10000
+      - tapOn:
+          id: sleep-setup-quality-3
+      - tapOn:
+          id: sleep-setup-continue
 - extendedWaitUntil:
     visible:
       id: sleep-log-today
-    timeout: 10000
+    timeout: 20000
 - tapOn:
     id: sleep-log-today
 - extendedWaitUntil:

@@ -1,0 +1,16 @@
+# PAR-Q: tap "none apply", scroll to Continue, submit (health check is long on small screens).
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible:
+      id: healthcheck-none
+    timeout: 20000
+- tapOn:
+    id: healthcheck-none
+- scrollUntilVisible:
+    element:
+      id: healthcheck-continue
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: healthcheck-continue

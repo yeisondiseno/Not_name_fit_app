@@ -134,6 +134,7 @@ make test          # backend + frontend unit/parity
 make test-parity   # ruleset parity (Python + TS)
 make e2e           # Maestro E2E (Android emulator + Expo running)
 make e2e-onboarding-v3   # one command: deps + onboarding v3 flow (dev client)
+make e2e-flow-01   # see table below — any e2e-flow-NN via scripts/e2e-local.sh
 ```
 
 ### E2E (Maestro)
@@ -151,6 +152,22 @@ Manual stack (other flows): install [Maestro CLI](https://maestro.mobile.dev/get
 Onboarding flows use `clearState: true`. With **expo-dev-client**, that reopens the Dev Launcher until Metro connects and may show the dev-menu sheet over Welcome — flows call `_cold-launch-welcome.yaml` to tap the dev server URL, close the menu, then wait for `welcome-start` (cold path: **Welcome** → tap **Start** → Identify).
 
 Override: `APP_ID=host.exp.exponent make e2e` for Expo Go; `TEST_EMAIL=you@example.com` for onboarding flows. Backend dev defaults include `v3_onboarding_minimal=true` (see `back/.env.example`).
+
+**One-shot flows** (`bash scripts/e2e-local.sh [--keep-running] <flow>` or `make e2e-flow-NN`):
+
+| Flow | One-shot | Notes |
+|------|----------|--------|
+| `01-onboarding-to-today` | `make e2e-flow-01` | v3 default; v2 tail when health check appears |
+| `02-log-index-happy-path` | `make e2e-flow-02` | Completes v3 sleep setup gate if needed |
+| `03-onboarding-resume` | `make e2e-flow-03` | v3 About You resume (`v3_off` → legacy goal resume) |
+| `04-under-18-blocked` | `make e2e-flow-04` | |
+| `05-onboarding-v3-minimal` | `make e2e-flow-05` / `make e2e-onboarding-v3` | Beta gate smoke |
+| `06-training-setup-to-reveal` | `make e2e-flow-06` | Needs `v3_training_setup`; scroll on PAR-Q |
+| `07-strength-locked-until-setup` | `make e2e-flow-07` | |
+| `08-health-check-once` | `make e2e-flow-08` | |
+| `09-setup-resume` | manual | Depends on `06` |
+| `10`–`16` | manual only | Training setup + guided sessions / food F4 |
+| `12-emergency-copy-by-region` | `make e2e-flow-12` | Mostly optional steps |
 
 ## Documentation
 
