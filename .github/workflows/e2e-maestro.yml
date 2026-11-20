@@ -55,5 +55,5 @@ jobs:
             cd front && pnpm start --android &
             sleep 45
             export PATH="$PATH:$HOME/.maestro/bin"
-            export MAESTRO_APP_ID=host.exp.exponent
-            maestro test --config .maestro/config.yaml .maestro/flows/02-log-index-happy-path.yaml
+            export APP_ID=host.exp.exponent
+            bash scripts/maestro-with-env.sh .maestro/flows/02-log-index-happy-path.yaml

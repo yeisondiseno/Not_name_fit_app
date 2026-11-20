@@ -1,12 +1,7 @@
 # Under-18 link on consent routes to Blocked with no further navigation.
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: welcome-start
-    timeout: 30000
+- runFlow: _cold-launch-welcome.yaml
 - tapOn:
     id: welcome-start
 - tapOn:

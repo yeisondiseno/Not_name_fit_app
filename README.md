@@ -138,10 +138,12 @@ make e2e           # Maestro E2E (Android emulator + Expo running)
 ### E2E (Maestro)
 
 1. Install [Maestro CLI](https://maestro.mobile.dev/getting-started/installing-maestro)
-2. Start Android emulator and run `cd front && pnpm start` (open app in Expo Go)
-3. From repo root: `make e2e` or `bash scripts/run-e2e.sh`
+2. Dev client (recommended): `cd front && pnpm android` then `pnpm start:dev` (Metro must be running **before** the flow). Or Expo Go: `pnpm start`.
+3. From repo root: `make e2e` or `cd front && pnpm e2e` (defaults `APP_ID=com.notnamefit.app`).
 
-For a dev build use `MAESTRO_APP_ID=com.notnamefit.app make e2e`.
+Onboarding flows use `clearState: true`. With **expo-dev-client**, that reopens the Dev Launcher until Metro connects and may show the dev-menu sheet over Welcome — flows call `_cold-launch-welcome.yaml` to tap the dev server URL, close the menu, then wait for `welcome-start` (cold path: **Welcome** → tap **Start** → Identify).
+
+Override: `APP_ID=host.exp.exponent make e2e` for Expo Go; `TEST_EMAIL=you@example.com` for onboarding flows. Backend dev defaults include `v3_onboarding_minimal=true` (see `back/.env.example`).
 
 ## Documentation
 

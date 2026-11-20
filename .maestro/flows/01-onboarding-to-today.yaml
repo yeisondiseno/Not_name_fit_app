@@ -1,12 +1,7 @@
 # Onboarding → Today (Slice A full v2 path)
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: welcome-start
-    timeout: 30000
+- runFlow: _cold-launch-welcome.yaml
 - tapOn:
     id: welcome-start
 - tapOn:
