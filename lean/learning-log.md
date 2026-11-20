@@ -147,3 +147,15 @@ Consequences:
 | Event | `0008_v3_training_setup_inventory`: `equipment_inventories`, `health_screenings.answered_in`, v2 equipment backfill; SQLAlchemy models + `block_account` wipes inventory |
 | Tests | `back/tests/migrations/test_0008.py` |
 | Next | **117** setup/inventory API, **118** client stack |
+
+---
+
+## 2026-11-20 — Walk level 3 rules C1/C2 (PO pending)
+
+| Field | Value |
+| ----- | ----- |
+| Event | MVP gap closure — `implementation-plan.md` D3 / app-flow §14.1 still **open** |
+| Decision | **Pending PO** — whether level-3 walk offers follow C1 (conservative band) or C2 (progressive) |
+| Code impact | `rulesets/plan/walk_levels.v1.json` + `evaluateWalkLevels`; Maestro `10-walk-minutes-and-steps.yaml` |
+| QA | Do not mark Pass on walk-level-3 cases until PO records C1 or C2 here and in `app-flow.md` |
+| Owner | Founder / Training Coach |

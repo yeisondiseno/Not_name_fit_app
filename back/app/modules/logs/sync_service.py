@@ -288,7 +288,6 @@ async def upsert_body_weight(session: AsyncSession, user_id: UUID, record: dict[
         user_id=user_id,
         client_id=UUID(record["client_id"]),
         measured_on=date.fromisoformat(record["measured_on"]),
-        weight_kg=kg,
         weight_value=kg,
         weight_unit=WU.kg,
         updated_at=parse_dt(record["updated_at"]),
@@ -299,7 +298,6 @@ async def upsert_body_weight(session: AsyncSession, user_id: UUID, record: dict[
         index_elements=["user_id", "client_id"],
         set_={
             "measured_on": stmt.excluded.measured_on,
-            "weight_kg": stmt.excluded.weight_kg,
             "weight_value": stmt.excluded.weight_value,
             "weight_unit": stmt.excluded.weight_unit,
             "updated_at": stmt.excluded.updated_at,
@@ -582,7 +580,10 @@ async def upsert_exercise_log(
     if parsed.get("legacy"):
         load = record.get("load_kg")
         if load is not None:
-            values["load_kg"] = Decimal(str(load))
+            from app.db.models import WeightUnit as LoadUnit
+
+            values["load_value"] = Decimal(str(load))
+            values["load_unit"] = LoadUnit.kg
     else:
         for key in (
             "exercise_order",
@@ -949,7 +950,7 @@ async def pull_changes(
                 "client_id": str(r.client_id),
                 "measured_on": r.measured_on.isoformat(),
                 "weight_kg": log_weight_kg(r),
-                "weight_value": float(r.weight_value) if r.weight_value is not None else log_weight_kg(r),
+                "weight_value": float(r.weight_value),
                 "weight_unit": r.weight_unit.value if r.weight_unit else "kg",
                 "updated_at": r.updated_at.isoformat(),
                 "deleted_at": _iso(r.deleted_at),
@@ -1008,7 +1009,13 @@ async def pull_changes(
                 "workout_log_client_id": str(r.workout_log_client_id),
                 "exercise_id": r.exercise_id,
                 "set_index": r.set_index,
-                "load_kg": float(r.load_kg) if r.load_kg is not None else None,
+                "load_kg": (
+                    float(r.load_value)
+                    if r.load_value is not None
+                    and r.load_unit is not None
+                    and r.load_unit.value == "kg"
+                    else None
+                ),
                 "reps": r.reps,
                 "rir": r.rir,
                 **(

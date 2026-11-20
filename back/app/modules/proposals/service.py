@@ -433,8 +433,6 @@ async def create_system_proposal(
             raise UnprocessableError("Origin does not match review", fields=["origin"])
         if review.proposal_id is not None:
             raise ConflictError("Review already has a proposal", code="review_has_proposal")
-        if review.handoff_required:
-            raise ConflictError("Nutrition handoff unresolved", code="handoff_unresolved")
         decision = (review.server_decision_code or review.decision_code).value
     elif origin == ProposalOrigin.system_place_change:
         review = None
@@ -454,6 +452,19 @@ async def create_system_proposal(
     validation = validate_diff_document(diff, day_kinds=plan.day_kinds)
     if not validation["valid"]:
         raise UnprocessableError("Proposal diff invalid", code=validation["code"])
+
+    if review is not None and review.handoff_required:
+        from app.modules.proposals.domain.nutrition_handoff import nutrition_handoff_allowed
+
+        allowed = await nutrition_handoff_allowed(
+            session,
+            user_id,
+            decision=decision,
+            plan=plan,
+            diff=diff,
+        )
+        if not allowed:
+            raise ConflictError("Nutrition handoff unresolved", code="handoff_unresolved")
 
     reason_key, reason_params = (
         _reason_for_review(review, decision) if review else ("system_place_change", {})
@@ -535,6 +546,7 @@ async def _apply_accepted_plan(
 
     inputs = dict(plan.inputs_snapshot)
     inputs["starts_on"] = plan.starts_on.isoformat()
+    next_version = plan.version + 1
     new_plan = await insert_plan_rows(
         session,
         user_id=user_id,
@@ -544,8 +556,8 @@ async def _apply_accepted_plan(
         plan_client_id=uuid4(),
         activity_id_by_kind={},
         now=now,
+        version=next_version,
     )
-    new_plan.version = plan.version + 1
     new_plan.inputs_hash = inputs_hash(inputs)
     new_plan.output_hash = output_hash(modified)
     await session.flush()

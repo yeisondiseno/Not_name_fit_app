@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from app.modules.onboarding.domain.limits import MIN_AGE_YEARS
+
+if TYPE_CHECKING:
+    from app.db.models import UserProfile
 
 AccountState = Literal["onboarding", "blocked", "active", "active_limited"]
 Variant = Literal["full", "short", "v3"]
@@ -45,6 +48,17 @@ def variant_for_flag(onboarding_body_sleep: bool, *, v3_minimal: bool = True) ->
 
 def is_v3_flow(variant: str) -> bool:
     return variant == "v3"
+
+
+def profile_onboarding_variant(profile: UserProfile) -> Variant:
+    """Post-0013: variant column dropped; infer from flags and step pointer."""
+    from app.modules.config.flags import get_flags
+
+    if not get_flags()["v3_onboarding_minimal"]:
+        return "full"
+    if profile.onboarding_step > V3_COMPLETE_STEP:
+        return "full"
+    return "v3"
 
 
 def flow_version_for_variant(variant: str) -> str:

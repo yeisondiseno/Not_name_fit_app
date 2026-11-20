@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
 from sqlalchemy import func, select
+
+pytestmark = pytest.mark.usefixtures("v2_onboarding")
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import PlanSession, TrainingPlan, User

@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
+pytestmark = pytest.mark.usefixtures("v2_onboarding")
+
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -101,7 +105,7 @@ def _strength_plan_payload(*, dirty_snapshot: bool = False) -> tuple[dict[str, A
         "training_plans": [
             {
                 "client_id": plan_client_id,
-                "version": 1,
+                "version": 2,
                 "status": "active",
                 "template_version": "plan_templates.v1",
                 "generator_version": "1.0.0",
@@ -204,7 +208,7 @@ async def test_post_complete_limited_screening_revokes_active_plan(
         )
     )
     assert before is not None
-    limited = await submit_screening(client, tokens, PARQ_LIMITED_Q5)
+    limited = await submit_screening(client, tokens, PARQ_LIMITED_Q5, answered_in="training")
     assert limited.status_code == 201, limited.text
     pulled = await client.get(f"{API}/sync/pull", headers=_headers(tokens))
     assert pulled.status_code == 200

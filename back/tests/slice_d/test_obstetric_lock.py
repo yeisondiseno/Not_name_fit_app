@@ -8,7 +8,17 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import BodyWeightLog, User, UserProfile
-from tests.helpers import API, PARQ_CLEARED, bearer, iso_now, post_consent, start_and_verify, submit_screening
+from tests.helpers import (
+    API,
+    PARQ_CLEARED,
+    bearer,
+    iso_now,
+    patch_onboarding,
+    post_consent,
+    start_and_verify,
+    submit_screening,
+    v3_about_you_values,
+)
 
 
 async def test_obstetric_screening_locks_weight_tracking(
@@ -16,9 +26,11 @@ async def test_obstetric_screening_locks_weight_tracking(
 ) -> None:
     tokens = await start_and_verify(client)
     await post_consent(client, tokens)
+    about = await patch_onboarding(client, tokens, 1, v3_about_you_values())
+    assert about.status_code == 200, about.text
     answers = dict(PARQ_CLEARED)
     answers["q6"] = True
-    await submit_screening(client, tokens, answers)
+    await submit_screening(client, tokens, answers, answered_in="training")
 
     user = await session.scalar(select(User).where(User.identifier == tokens["identifier"]))
     assert user is not None
@@ -35,9 +47,11 @@ async def test_body_weight_push_skipped_when_tracking_locked(
 ) -> None:
     tokens = await start_and_verify(client)
     await post_consent(client, tokens)
+    about = await patch_onboarding(client, tokens, 1, v3_about_you_values())
+    assert about.status_code == 200, about.text
     answers = dict(PARQ_CLEARED)
     answers["q6"] = True
-    await submit_screening(client, tokens, answers)
+    await submit_screening(client, tokens, answers, answered_in="training")
 
     headers = bearer(tokens["access_token"])
     push = await client.post(

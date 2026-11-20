@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
+pytestmark = pytest.mark.usefixtures("v2_onboarding")
+
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -52,7 +56,7 @@ async def test_push_pull_plans_sessions_exercise_logs(client, session: AsyncSess
             "training_plans": [
                 {
                     "client_id": plan_client_id,
-                    "version": 1,
+                    "version": 2,
                     "status": "active",
                     "template_version": plan["template_version"],
                     "generator_version": plan["generator_version"],
@@ -167,7 +171,7 @@ async def test_parity_mismatch_server_wins_log_has_no_snapshot(
                 "training_plans": [
                     {
                         "client_id": foreign_client_id,
-                        "version": 1,
+                        "version": 2,
                         "status": "active",
                         "template_version": server_plan.template_version,
                         "generator_version": server_plan.generator_version,

@@ -5,7 +5,7 @@ describe("routine Today rules", () => {
   it("marks day closed when every item is complete", () => {
     const dayKinds = computeDayKinds([1, 3, 5], 3);
     const result = routineForDay({
-      logicalDate: "2026-03-07",
+      logicalDate: "2026-03-08",
       plan: {
         id: "p",
         userId: "u",

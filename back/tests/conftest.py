@@ -79,14 +79,23 @@ async def _seed_ruleset() -> None:
         await session.commit()
 
 
+@pytest.fixture()
+def v2_onboarding(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.config import get_settings
+
+    settings = get_settings()
+    merged = dict(settings.feature_flags)
+    merged["v3_onboarding_minimal"] = False
+    monkeypatch.setattr(settings, "feature_flags", merged)
+
+
 @pytest.fixture(scope="session")
 def apply_migrations() -> Iterator[None]:
     try:
         _run_in_thread(asyncio.run, _async_ping())
     except Exception as exc:
         pytest.skip(f"Postgres is not available: {exc}")
-    # Slice 7: stay on 0012 until ORM matches 0013 contract (slice-7-exit-status.md).
-    run_alembic("upgrade", "0012_v3_food_setup")
+    run_alembic("upgrade", "0013_v3_contract")
     _run_in_thread(asyncio.run, _seed_ruleset())
     yield
 

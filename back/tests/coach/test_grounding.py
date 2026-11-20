@@ -10,11 +10,11 @@ from app.modules.coach.grounding import build_grounding_context
 from app.modules.coach.prompts import SYSTEM_PROMPT
 from tests.helpers import (
     PARQ_LIMITED_Q5,
-    adult_birth_year,
     patch_onboarding,
     post_consent,
     start_and_verify,
     submit_screening,
+    v3_about_you_values,
 )
 
 
@@ -23,10 +23,8 @@ async def test_grounding_has_status_line_and_no_health_payload(
 ) -> None:
     tokens = await start_and_verify(client)
     await post_consent(client, tokens)
-    await patch_onboarding(
-        client, tokens, 1, {"birth_year": adult_birth_year(), "sex": "female"}
-    )
-    await submit_screening(client, tokens, PARQ_LIMITED_Q5)
+    await patch_onboarding(client, tokens, 1, v3_about_you_values())
+    await submit_screening(client, tokens, PARQ_LIMITED_Q5, answered_in="training")
     user = await session.scalar(select(User).where(User.identifier == tokens["identifier"]))
     assert user is not None
     text = await build_grounding_context(session, user.id, "en")

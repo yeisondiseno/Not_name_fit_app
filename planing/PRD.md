@@ -10,8 +10,8 @@
 | **Product owner** | Training Coach ([training-coach.md](../.claude/agents/training-coach.md))                                                                                   |
 | **Source of truth** | [`planing/app-flow.md`](app-flow.md) **v3** (November 2026). Where this PRD and the flow disagree, the flow wins and this PRD must be corrected          |
 | **Based on**      | `app-flow.md` v3 (§1.3–§1.5, §4, §5, §6.0–§6.8, §7.0, §8, §9.2, §12.2b, §13, §14, §14.1), PRD v2, `PRODUCT.md`, `lean/lean-canvas.md`, `lean/assumptions.md` (A-020…A-026), `lean/learning-log.md` (entry 2026-11-11) |
-| **Build scope**   | **Full flow** (PO decision, app-flow §12.5). v2 (slices A–E) is built; **v3 is not built** and is delivered in slices: onboarding and units → Training mini-onboarding and inventory → daily-routine Today → guided session → mesocycle closing (app-flow §14.1) |
-| **Repo status**   | `front/`, `back/` and `rulesets/` exist with the v2 capabilities. Nothing in the v3 sections of this PRD is built                                          |
+| **Build scope**   | **Full flow** (PO decision, app-flow §12.5). v2 (slices A–E) shipped; **v3 implemented on branch `feat/re-desing`** (slices 1–6 + partial 7); beta release gated by QA soak, Agents 15/16/17 slice 7, and `pivot-decision.md` |
+| **Repo status**   | `feat/re-desing`: v3 flags default on in dev; Alembic head **`0013_v3_contract`**; client `SCHEMA_VERSION` 12. Release checklist: `planing/qa-mvp-checklist.md`, `planing/slice-7-offline-soak.md` |
 | **Gate status**   | **Learning gate: COVERED** by the 2026-10-29 PO override, with six conditions (Agent 24, `lean/learning-log.md` entry 2026-11-11, no new experiment ID, thresholds untouched). **Security gates 16 and 17 and accessibility gate 15 are not overridden.** Conditions are carried into §3.3, §6 (NFR-04, NFR-14), §7 and §10 |
 
 ---

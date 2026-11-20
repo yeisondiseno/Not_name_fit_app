@@ -52,14 +52,11 @@ async def block_account(session: AsyncSession, profile: UserProfile, now: dateti
     profile.age_confirmed_at = None
     profile.birth_year = None
     profile.biological_sex = BiologicalSex.unspecified
-    profile.weight_kg = None
-    profile.height_cm = None
     profile.goal = UserGoal.health
     profile.training_experience = None
     profile.training_days_per_week = 3
     profile.training_weekdays = None
     profile.session_minutes = None
-    profile.equipment = None
     profile.target_sleep_hours = Decimal("7.0")
     profile.weight_tracking_enabled = False
     profile.display_name = None
@@ -302,7 +299,13 @@ async def build_export(
                 "workout_log_client_id": str(e.workout_log_client_id),
                 "exercise_id": e.exercise_id,
                 "set_index": e.set_index,
-                "load_kg": float(e.load_kg) if e.load_kg is not None else None,
+                "load_kg": (
+                    float(e.load_value)
+                    if e.load_value is not None
+                    and e.load_unit is not None
+                    and e.load_unit.value == "kg"
+                    else None
+                ),
                 "reps": e.reps,
                 "rir": e.rir,
                 "deleted_at": _iso(e.deleted_at),
@@ -335,8 +338,8 @@ async def build_export(
             {
                 "client_id": str(b.client_id),
                 "measured_on": b.measured_on.isoformat(),
-                "weight_value": float(b.weight_value) if b.weight_value is not None else float(b.weight_kg),
-                "weight_unit": b.weight_unit.value if b.weight_unit else "kg",
+                "weight_value": float(b.weight_value),
+                "weight_unit": b.weight_unit.value,
                 "deleted_at": _iso(b.deleted_at),
             }
             for b in body_weights

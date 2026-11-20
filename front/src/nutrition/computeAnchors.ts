@@ -203,7 +203,12 @@ const emptyAnchors = (ruleset: AnchorsRuleset, referral: string | null): AnchorR
 const computeAnchorsV2 = (input: ComputeAnchorsInput): AnchorResult => {
   const ruleset = input.ruleset ?? bundledAnchorsRuleset;
   const foodSetupCompleted = input.foodSetupCompleted ?? true;
-  const flags = input.foodFlags ?? {};
+  const flags: NonNullable<ComputeAnchorsInput["foodFlags"]> = input.foodFlags ?? {
+    edSignals: false,
+    lowEaSignals: false,
+    obstetricOrLactation: false,
+    clinicalExclusion: false,
+  };
 
   if (!foodSetupCompleted) {
     return emptyAnchors(ruleset, ruleset.safety.setup_incomplete_referral_key ?? null);

@@ -9,7 +9,7 @@
 | **Author / role** | Agent 04 — Tech Architect                                                                                  |
 | **Based on**      | `planing/TRD.md` v3 (authoritative), `planing/back-schema.md` v3, `planing/PRD.md` v3, `planing/app-flow.md` v3, `lean/learning-log.md` (2026-11-11 entry), `planing/qa-mvp-checklist.md` |
 | **Roadmap phase** | Closed beta / user test. v1 and v2 are built; v3 is delivered as seven vertical slices below               |
-| **Repo status**   | **v1 and v2 built** (see "Status (v3)"). **v3 not started.** v1 "Greenfield (no code)" is obsolete        |
+| **Repo status**   | **v1/v2 built; v3 on `feat/re-desing`** — slices 1–6 code-complete; slice 7 in progress (`0013` ORM aligned, offline soak + QA gate open). See `planing/slice-7-exit-status.md`.        |
 
 > **Document objective (v3):** dictate the **dependency-ordered build sequence for v3** on top of the built v2 app. Steps are numbered globally from **101** so they never collide with the v1 steps 1–88 (Appendix A). Do not start a step until its **Depends on** items are done. Every slice ships **dark behind its flag** (TRD §11.3), has an exit gate, and is not "done" until the named reviewers report no open Critical/High findings. This document contains no code, no migration scripts and no ruleset content; those are written by the owners named per step.
 

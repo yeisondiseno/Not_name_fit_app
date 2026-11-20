@@ -34,6 +34,7 @@ from app.modules.onboarding.domain.state import (
     SCREEN_GOAL,
     effective_screening_status,
     is_v3_flow,
+    profile_onboarding_variant,
 )
 from app.modules.onboarding.service import UserContext, reload_context
 from app.modules.pain.sync import upsert_pain_area
@@ -63,7 +64,7 @@ def shared_goal_set(profile: UserProfile) -> bool:
         return True
     if profile.food_setup_step >= 2:
         return True
-    if not is_v3_flow(profile.onboarding_variant) and profile.onboarding_step > SCREEN_GOAL:
+    if not is_v3_flow(profile_onboarding_variant(profile)) and profile.onboarding_step > SCREEN_GOAL:
         return True
     return False
 

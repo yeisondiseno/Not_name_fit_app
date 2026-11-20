@@ -17,6 +17,7 @@ from app.modules.onboarding.domain.state import (
     SCREEN_HEALTH_CHECK,
     advance_step,
     effective_screening_status,
+    profile_onboarding_variant,
     screens_for,
 )
 from app.modules.plan.service import supersede_active_plans
@@ -146,7 +147,9 @@ async def submit_screening(
 
     if profile.onboarding_completed_at is None:
         profile.onboarding_step = advance_step(
-            profile.onboarding_step, SCREEN_HEALTH_CHECK, screens_for(profile.onboarding_variant)
+            profile.onboarding_step,
+            SCREEN_HEALTH_CHECK,
+            screens_for(profile_onboarding_variant(profile)),
         )
         profile.updated_at = now
     else:

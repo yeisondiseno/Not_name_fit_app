@@ -99,7 +99,7 @@ async def test_food_f4_sets_completed_and_envelope(client, slice6_flags, session
 
     from app.db.models import User
 
-    user = await session.scalar(select(User).where(User.email == tokens["identifier"]))
+    user = await session.scalar(select(User).where(User.identifier == tokens["identifier"]))
     assert user is not None
     row = await session.scalar(select(FoodSetup).where(FoodSetup.user_id == user.id))
     assert row is not None
@@ -114,7 +114,7 @@ async def test_anchors_hidden_without_food_setup(client, slice6_flags, session) 
     await _v3_ready(client, tokens)
     from app.db.models import User
 
-    user = await session.scalar(select(User).where(User.email == tokens["identifier"]))
+    user = await session.scalar(select(User).where(User.identifier == tokens["identifier"]))
     assert user is not None
     profile = await session.scalar(select(UserProfile).where(UserProfile.user_id == user.id))
     assert profile is not None
