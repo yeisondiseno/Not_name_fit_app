@@ -42,7 +42,7 @@ async def _push_active_plan(client, tokens: dict) -> None:
             "training_plans": [
                 {
                     "client_id": plan_client_id,
-                    "version": 1,
+                    "version": 2,
                     "status": "active",
                     "template_version": plan["template_version"],
                     "generator_version": plan["generator_version"],
@@ -77,7 +77,6 @@ async def _push_active_plan(client, tokens: dict) -> None:
 
 async def test_proposal_request_accept_flow(client, session: AsyncSession) -> None:
     tokens = await walk_onboarding(client, answers=PARQ_CLEARED)
-    await _push_active_plan(client, tokens)
     headers = bearer(tokens["access_token"])
 
     created = await client.post(
@@ -123,4 +122,4 @@ async def test_proposal_request_forbidden_when_plan_writes_blocked(client) -> No
         json={"reason_key": "weekly_review.progression_stalled", "reason_params": {}},
     )
     assert response.status_code == 403
-    assert response.json()["code"] == "account_state_not_allowed"
+    assert response.json()["detail"]["code"] == "account_state_not_allowed"

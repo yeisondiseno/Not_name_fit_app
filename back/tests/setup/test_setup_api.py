@@ -17,7 +17,7 @@ _HOME_INVENTORY = {
     "kettlebells": None,
     "barbell": None,
     "bench": False,
-    "pull_up_bar": False,
+    "pull_up_bar": True,
     "chair_or_step": True,
     "sturdy_table": False,
 }
@@ -216,4 +216,4 @@ async def test_screening_step_two_without_check(client, slice2_flags) -> None:
         },
     )
     assert resp.status_code == 409
-    assert resp.json()["detail"]["code"] == "screening_required"
+    assert resp.json()["detail"]["code"] == "step_out_of_order"

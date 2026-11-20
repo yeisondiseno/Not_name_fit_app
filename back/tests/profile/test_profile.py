@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from tests.helpers import (
     API,
     PARQ_CLEARED,
@@ -10,6 +12,8 @@ from tests.helpers import (
     start_and_verify,
     walk_onboarding,
 )
+
+pytestmark = pytest.mark.usefixtures("v2_onboarding")
 
 
 async def test_patch_before_completion_is_409(client) -> None:

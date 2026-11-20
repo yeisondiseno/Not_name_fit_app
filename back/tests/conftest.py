@@ -79,6 +79,16 @@ async def _seed_ruleset() -> None:
         await session.commit()
 
 
+@pytest.fixture()
+def v2_onboarding(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.config import get_settings
+
+    settings = get_settings()
+    merged = dict(settings.feature_flags)
+    merged["v3_onboarding_minimal"] = False
+    monkeypatch.setattr(settings, "feature_flags", merged)
+
+
 @pytest.fixture(scope="session")
 def apply_migrations() -> Iterator[None]:
     try:

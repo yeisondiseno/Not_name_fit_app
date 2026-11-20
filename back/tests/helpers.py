@@ -14,6 +14,19 @@ PARQ_CLEARED: dict[str, bool] = {f"q{i}": False for i in range(1, 8)}
 PARQ_LIMITED_Q5: dict[str, bool] = {**PARQ_CLEARED, "q5": True}
 PARQ_OBSTETRIC: dict[str, bool] = {**PARQ_CLEARED, "q6": True}
 
+HOME_TRAINING_INVENTORY: dict[str, Any] = {
+    "schema": "equipment_inventory.v1",
+    "bodyweight": True,
+    "bands": ["medium"],
+    "dumbbells": {"weights": [{"v": 10.0, "u": "kg"}, {"v": 15.0, "u": "kg"}], "pairs": True},
+    "kettlebells": None,
+    "barbell": None,
+    "bench": False,
+    "pull_up_bar": True,
+    "chair_or_step": True,
+    "sturdy_table": False,
+}
+
 
 def unique_email() -> str:
     return f"user-{uuid.uuid4().hex}@example.com"
@@ -38,6 +51,17 @@ def adult_birth_year() -> int:
 def adult_birth_date() -> str:
     today = datetime.now(UTC).date()
     return today.replace(year=today.year - 28).isoformat()
+
+
+def v3_about_you_values() -> dict[str, Any]:
+    return {
+        "sex": "female",
+        "birth_date": adult_birth_date(),
+        "weight": {"value": 68.0, "unit": "kg"},
+        "height": {"value": 170.0, "unit": "cm"},
+        "unit_system": "metric",
+        "device_region": "CO",
+    }
 
 
 def activity_item(
@@ -129,15 +153,80 @@ async def submit_screening(
     answers: dict[str, bool],
     *,
     client_id: str | None = None,
+    answered_in: str | None = None,
 ) -> Response:
+    body: dict[str, Any] = {
+        "client_id": client_id or str(uuid.uuid4()),
+        "questionnaire_version": "parq7.v1",
+        "answers": answers,
+        "answered_at": iso_now(),
+    }
+    if answered_in is not None:
+        body["answered_in"] = answered_in
     return await client.post(
         f"{API}/health-screenings",
         headers=auth_client_headers(tokens),
+        json=body,
+    )
+
+
+async def walk_v3_training_setup(
+    client: AsyncClient,
+    tokens: dict[str, Any],
+    *,
+    days_per_week: int = 3,
+    session_minutes: int = 60,
+) -> None:
+    """Training setup steps 1–7 and home inventory (v3 slice 2)."""
+    headers = auth_client_headers(tokens)
+    steps = [
+        (1, {"goal": "recomposition"}),
+        (2, {"training_experience": "intermediate"}),
+        (3, {"days_per_week": days_per_week, "session_minutes": session_minutes}),
+        (4, {"has_pain": False}),
+        (5, {"done": True}),
+        (6, {"training_place": "home"}),
+    ]
+    for step, values in steps:
+        resp = await client.patch(
+            f"{API}/setup/training",
+            headers=headers,
+            json={"step": step, "values": values, "client_updated_at": iso_now()},
+        )
+        assert resp.status_code == 200, resp.text
+
+    inv = await client.put(
+        f"{API}/equipment-inventory",
+        headers=headers,
         json={
-            "client_id": client_id or str(uuid.uuid4()),
-            "questionnaire_version": "parq7.v1",
-            "answers": answers,
-            "answered_at": iso_now(),
+            "client_id": str(uuid.uuid4()),
+            "base_revision": 0,
+            "place": "home",
+            "items": HOME_TRAINING_INVENTORY,
+        },
+    )
+    assert inv.status_code == 200, inv.text
+    done = await client.patch(
+        f"{API}/setup/training",
+        headers=headers,
+        json={"step": 7, "values": {"done": True}, "client_updated_at": iso_now()},
+    )
+    assert done.status_code == 200, done.text
+
+
+async def complete_v3_training_setup(
+    client: AsyncClient,
+    tokens: dict[str, Any],
+    weekdays: list[int],
+) -> Response:
+    headers = auth_client_headers(tokens)
+    return await client.post(
+        f"{API}/setup/training/complete",
+        headers=headers,
+        json={
+            "training_weekdays": weekdays,
+            "client_completed_at": iso_now(),
+            "plan_client_id": str(uuid.uuid4()),
         },
     )
 
@@ -166,33 +255,46 @@ async def walk_onboarding(
     activities: list[dict[str, Any]] | None = None,
     days_per_week: int = 3,
 ) -> dict[str, Any]:
-    """Consent → about-you → screening → remaining screens → complete."""
+    """Consent → about-you (v3 or v2) → screening → optional v2 screens → complete."""
+    from app.config import get_settings
+    from app.modules.config.flags import get_flags
+
     tokens = await start_and_verify(client, identifier)
     consent = await post_consent(client, tokens)
     assert consent.status_code == 200, consent.text
-    about = await patch_onboarding(
-        client,
-        tokens,
-        1,
-        {
-            "sex": "female",
-            "birth_date": adult_birth_date(),
-            "weight": {"value": 68.0, "unit": "kg"},
-            "height": {"value": 170.0, "unit": "cm"},
-            "unit_system": "metric",
-            "device_region": "CO",
-        },
-    )
+
+    v3 = get_flags(get_settings()).get("v3_onboarding_minimal", True)
+    about_values = v3_about_you_values() if v3 else {"birth_year": adult_birth_year(), "sex": "female"}
+    about = await patch_onboarding(client, tokens, 1, about_values)
     assert about.status_code == 200, about.text
     about_body = about.json()
+
     if about_body.get("onboarding", {}).get("completed_at"):
+        screening = await submit_screening(
+            client,
+            tokens,
+            answers or PARQ_CLEARED,
+            answered_in="training",
+        )
+        assert screening.status_code in {200, 201}, screening.text
+        screening_body = screening.json()
         tokens["onboarding"] = about_body
+        tokens["screening"] = screening_body
+        v3_training = get_flags(get_settings()).get("v3_training_setup", True)
+        screening_status = screening_body.get("status")
+        if v3_training and screening_status == "cleared":
+            await walk_v3_training_setup(client, tokens, days_per_week=days_per_week)
+            complete_days = weekdays
+            if complete_days is None:
+                complete_days = [1, 3, 5][:days_per_week]
+            finished = await complete_v3_training_setup(client, tokens, complete_days)
+            assert finished.status_code == 200, finished.text
+            tokens["training_complete"] = finished.json()
         return tokens
+
     screening = await submit_screening(client, tokens, answers or PARQ_CLEARED)
     assert screening.status_code in {200, 201}, screening.text
-    body = await patch_onboarding(
-        client, tokens, 3, {"weight_kg": 64.5, "height_cm": 165}
-    )
+    body = await patch_onboarding(client, tokens, 3, {"weight_kg": 64.5, "height_cm": 165})
     assert body.status_code == 200, body.text
     goal = await patch_onboarding(
         client,
@@ -215,9 +317,7 @@ async def walk_onboarding(
         },
     )
     assert week.status_code == 200, week.text
-    sleep = await patch_onboarding(
-        client, tokens, 6, {"sleep_baseline_hours": 7.5}
-    )
+    sleep = await patch_onboarding(client, tokens, 6, {"sleep_baseline_hours": 7.5})
     assert sleep.status_code == 200, sleep.text
     screening_status = screening.json()["status"]
     complete_days = weekdays

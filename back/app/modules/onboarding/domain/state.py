@@ -51,7 +51,11 @@ def is_v3_flow(variant: str) -> bool:
 
 
 def profile_onboarding_variant(profile: UserProfile) -> Variant:
-    """Post-0013: variant column dropped; legacy v2 users have step > V3_COMPLETE_STEP."""
+    """Post-0013: variant column dropped; infer from flags and step pointer."""
+    from app.modules.config.flags import get_flags
+
+    if not get_flags()["v3_onboarding_minimal"]:
+        return "full"
     if profile.onboarding_step > V3_COMPLETE_STEP:
         return "full"
     return "v3"

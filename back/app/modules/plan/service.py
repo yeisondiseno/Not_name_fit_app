@@ -166,12 +166,13 @@ async def insert_plan_rows(
     plan_client_id: UUID,
     activity_id_by_kind: dict[str, UUID],
     now: datetime,
+    version: int = 1,
 ) -> TrainingPlan:
     start, end = mesocycle_bounds(starts_on, int(plan["mesocycle_weeks"]))
     row = TrainingPlan(
         user_id=user_id,
         client_id=plan_client_id,
-        version=1,
+        version=version,
         status=PlanStatus.active,
         template_version=plan["template_version"],
         generator_version=plan["generator_version"],
