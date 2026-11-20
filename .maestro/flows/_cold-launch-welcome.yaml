@@ -9,12 +9,17 @@ appId: ${APP_ID}
       visible:
         text: "http://.*"
     commands:
+      - extendedWaitUntil:
+          visible:
+            text: "http://.*"
+          timeout: 90000
       - tapOn:
           text: "http://.*"
-# Bundle loaded (headline behind sheet still counts as visible text).
+# Dev-menu intro sheet sits above Welcome and hides testIDs (see maestro-welcome-161518.md).
 - extendedWaitUntil:
-    visible: "Your recovery coach"
+    visible: "This is the developer menu"
     timeout: 120000
+    optional: true
 - runFlow:
     when:
       visible: "This is the developer menu"
@@ -27,26 +32,10 @@ appId: ${APP_ID}
       - tapOn: "Close"
 - runFlow:
     when:
-      visible: "Developer menu"
+      visible: "This is the developer menu"
     commands:
-      - tapOn:
-          optional: true
-          text: "Close"
-      - tapOn:
-          optional: true
-          text: "Continue"
+      - tapOn: "Continue"
 - extendedWaitUntil:
     visible:
       id: welcome-start
     timeout: 90000
-    optional: true
-# Resume path: auth stack without Welcome (routing skip after cold launch).
-- runFlow:
-    when:
-      notVisible:
-        id: welcome-start
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: identify-identifier
-          timeout: 60000
