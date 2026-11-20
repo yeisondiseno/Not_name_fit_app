@@ -3,8 +3,13 @@
 appId: ${APP_ID}
 ---
 - runFlow: _cold-launch-welcome.yaml
-- tapOn:
-    id: welcome-start
+- runFlow:
+    when:
+      visible:
+        id: welcome-start
+    commands:
+      - tapOn:
+          id: welcome-start
 - tapOn:
     id: identify-identifier
 - inputText: ${TEST_EMAIL}

@@ -1,4 +1,4 @@
-.PHONY: help dev up down db-wait db-reset dev-back dev-front test test-parity lint install migrate
+.PHONY: help dev up down db-wait db-reset dev-back dev-front test test-parity lint install migrate e2e-local e2e-onboarding-v3
 
 # Postgres container name (docker-compose.yml)
 DB_CONTAINER := not_name_fit_db
@@ -109,6 +109,12 @@ e2e:
 
 e2e-onboarding:
 	bash scripts/run-e2e.sh 01-onboarding-to-today.yaml
+
+e2e-local:
+	bash scripts/e2e-local.sh $(ARGS)
+
+e2e-onboarding-v3:
+	bash scripts/e2e-local.sh .maestro/flows/05-onboarding-v3-minimal.yaml
 
 lint:
 	cd back && uv run ruff check app tests && uv run mypy app

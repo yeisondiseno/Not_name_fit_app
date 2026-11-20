@@ -133,13 +133,20 @@ cd front && npx expo start --go --android
 make test          # backend + frontend unit/parity
 make test-parity   # ruleset parity (Python + TS)
 make e2e           # Maestro E2E (Android emulator + Expo running)
+make e2e-onboarding-v3   # one command: deps + onboarding v3 flow (dev client)
 ```
 
 ### E2E (Maestro)
 
-1. Install [Maestro CLI](https://maestro.mobile.dev/getting-started/installing-maestro)
-2. Dev client (recommended): `cd front && pnpm android` then `pnpm start:dev` (Metro must be running **before** the flow). Or Expo Go: `pnpm start`.
-3. From repo root: `make e2e` or `cd front && pnpm e2e` (defaults `APP_ID=com.notnamefit.app`).
+**One command (Fedora, dev client `com.notnamefit.app`):** with the Android emulator already running and the dev client installed (`cd front && pnpm android` once), from the repo root:
+
+```bash
+make e2e-onboarding-v3
+```
+
+Equivalent: `bash scripts/e2e-local.sh` or `cd front && pnpm e2e:onboarding-v3`. The script starts Postgres if needed, API on `:8000`, Metro (`pnpm start:dev`), then runs `.maestro/flows/05-onboarding-v3-minimal.yaml`. Logs: `/tmp/notnamefit-e2e-api.log`, `/tmp/notnamefit-e2e-metro.log`. Flags: `--keep-running`, `--no-up`, `--start-emulator`.
+
+Manual stack (other flows): install [Maestro CLI](https://maestro.mobile.dev/getting-started/installing-maestro), run Metro yourself, then `make e2e` or `cd front && pnpm e2e` (defaults `APP_ID=com.notnamefit.app`).
 
 Onboarding flows use `clearState: true`. With **expo-dev-client**, that reopens the Dev Launcher until Metro connects and may show the dev-menu sheet over Welcome — flows call `_cold-launch-welcome.yaml` to tap the dev server URL, close the menu, then wait for `welcome-start` (cold path: **Welcome** → tap **Start** → Identify).
 

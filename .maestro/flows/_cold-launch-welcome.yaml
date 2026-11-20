@@ -11,12 +11,42 @@ appId: ${APP_ID}
     commands:
       - tapOn:
           text: "http://.*"
+# Bundle loaded (headline behind sheet still counts as visible text).
+- extendedWaitUntil:
+    visible: "Your recovery coach"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: "This is the developer menu"
+    commands:
+      - tapOn: "Continue"
 - runFlow:
     when:
       visible: "Toggle element inspector"
     commands:
       - tapOn: "Close"
+- runFlow:
+    when:
+      visible: "Developer menu"
+    commands:
+      - tapOn:
+          optional: true
+          text: "Close"
+      - tapOn:
+          optional: true
+          text: "Continue"
 - extendedWaitUntil:
     visible:
       id: welcome-start
-    timeout: 60000
+    timeout: 90000
+    optional: true
+# Resume path: auth stack without Welcome (routing skip after cold launch).
+- runFlow:
+    when:
+      notVisible:
+        id: welcome-start
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: identify-identifier
+          timeout: 60000

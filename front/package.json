@@ -16,6 +16,7 @@
     "test": "jest",
     "test:parity": "jest src/recovery/__tests__/parity.test.ts src/nutrition/__tests__/parity.test.ts src/plan/__tests__/applyDiff.test.ts src/plan/__tests__/proposalSafety.test.ts src/plan/__tests__/dayKinds.test.ts src/plan/__tests__/walkLevels.test.ts src/plan/__tests__/routineForDay.test.ts src/today/__tests__/routine.test.ts src/units/__tests__/parity.test.ts src/inventory/__tests__/parity.test.ts src/setup/__tests__/gates.test.ts src/setup/__tests__/outboxSchemas.test.ts src/analytics/__tests__/events.test.ts",
     "e2e": "bash ../scripts/maestro-with-env.sh ../.maestro/flows/05-onboarding-v3-minimal.yaml",
+    "e2e:onboarding-v3": "bash ../scripts/e2e-local.sh",
     "e2e:training-setup": "bash ../scripts/maestro-with-env.sh ../.maestro/flows/06-training-setup-to-reveal.yaml",
     "e2e:strength-locked": "bash ../scripts/maestro-with-env.sh ../.maestro/flows/07-strength-locked-until-setup.yaml",
     "e2e:health-check-once": "bash ../scripts/maestro-with-env.sh ../.maestro/flows/08-health-check-once.yaml",
