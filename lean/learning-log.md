@@ -154,8 +154,27 @@ Consequences:
 
 | Field | Value |
 | ----- | ----- |
-| Event | MVP gap closure — `implementation-plan.md` D3 / app-flow §14.1 still **open** |
-| Decision | **Pending PO** — whether level-3 walk offers follow C1 (conservative band) or C2 (progressive) |
-| Code impact | `rulesets/plan/walk_levels.v1.json` + `evaluateWalkLevels`; Maestro `10-walk-minutes-and-steps.yaml` |
-| QA | Do not mark Pass on walk-level-3 cases until PO records C1 or C2 here and in `app-flow.md` |
-| Owner | Founder / Training Coach |
+| Event | Slice 7 beta prep — Q-V3-03 (C1) and Q-V3-08 (C2) remain **open**; implementation uses the **conservative default** until the founder chooses |
+| Question IDs | **Q-V3-03** (C1: default level 2 in `fat_loss`; level 3 only by user choice or single review-window change) · **Q-V3-08** (C2: when level 3 is **blocked**; `ed_signals` also removes targets/compensation copy) |
+| Walk QA anchor | Maestro **flow 10** (`front` script `e2e:walk-routine` → `.maestro/flows/10-walk-minutes-and-steps.yaml`) — **do not Pass level-3 scenarios** until C1/C2 are recorded below |
+| Code today (conservative) | `rulesets/plan/walk_levels.v1.json` (`default_level: 2`, `hide_level_3_when` per C2 table); twins `front/src/plan/walkLevels.ts`, `back/app/modules/plan/domain/walk_levels.py` |
+| Decision | **Pending PO** — this entry lists options only; **no call** |
+
+### Options on the table (do not decide here)
+
+| Option | C1 (fat_loss default) | C2 (level 3 visibility / safety) | Trade-off |
+| ------ | --------------------- | -------------------------------- | --------- |
+| **A — Conservative (shipped in ruleset now)** | Level **2** default for every goal including `fat_loss`; level 3 never default on day 1 | Level 3 **hidden** when `food_setup_incomplete`, `ed_signals`, `low_ea_signals`, `obstetric_or_lactation`, `clinical_exclusion`; with `ed_signals`: no weekly walk row / targets / compensation framing; `low_ea_signals`: no short walks + reduced weekly goal (app-flow §5.1) | Aligns with nutrition-coach safety-first; defers intensity lever in fat loss; QA flow 10 can pass level 1–2 only |
+| **B — C1 liberal, C2 unchanged** | Allow level **3** as default when goal is `fat_loss` **or** auto-offer level 3 after N weeks at level 2 | Keep current C2 hide list | More cardio stimulus early; conflicts with nutrition-coach note on EA floor and “review-window lever already spent”; needs new parity fixtures + semver bump |
+| **C — C1 unchanged, C2 relaxed** | Keep level 2 default in `fat_loss` | Show level 3 when Food setup incomplete with copy-only gate (“finish Food ~90 s”) instead of hard hide; or allow level 3 under `low_ea_signals` with capped minutes only | Partial unlock for engagement; risks contradicting branch table and PRD FR-D11 hand-off flags |
+| **D — Explicit dual track (PO documents both)** | Record **C1 = Option A** in `app-flow.md` §14.1 as decided | Record **C2 = Option A** as decided | Unblocks QA flow 10 level-3 negative/positive matrix; still requires founder signature, not Agent 26 pivot |
+
+### If the PO picks an option later
+
+1. Bump `walk_levels.v1` semver; refresh TS/Python parity tests and ruleset fixtures (implementation-plan step **123**).
+2. Update `planing/PRD.md` Q-V3-03 / Q-V3-08 rows from “pending” to the chosen rule.
+3. Amend Maestro flow 10 expected UI for level 3 (offered vs hidden).
+4. Agent 24 / 26: **not** a new experiment ID — rule choice inside shipped slices unless thresholds or cohort change.
+
+| Owner | Founder (decision) · Training Coach + Nutrition Coach (wording parity) · Agent 12/14 (ruleset) |
+| Cycle status | **Open.** No `pivot-decision.md` |
