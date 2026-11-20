@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 UNIT_RULESET_VERSION = "units.v1"
 RULESET_PATH = Path(__file__).resolve().parents[5] / "rulesets" / "units" / "units.v1.json"
@@ -35,7 +35,7 @@ class Ruleset:
 
 
 def _load_raw() -> dict[str, Any]:
-    return json.loads(RULESET_PATH.read_text(encoding="utf-8"))
+    return cast(dict[str, Any], json.loads(RULESET_PATH.read_text(encoding="utf-8")))
 
 
 @lru_cache

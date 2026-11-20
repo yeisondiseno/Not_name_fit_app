@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 TrainingPlace = Literal["gym", "home"]
 InventoryDoc = dict[str, Any]
@@ -24,8 +24,8 @@ class FeasibilityResult:
 
 @lru_cache(maxsize=1)
 def _inventory_rules() -> dict[str, Any]:
-    payload = json.loads(RULES_PATH.read_text(encoding="utf-8"))
-    return payload["inventory_feasibility"]
+    payload = cast(dict[str, Any], json.loads(RULES_PATH.read_text(encoding="utf-8")))
+    return cast(dict[str, Any], payload["inventory_feasibility"])
 
 
 def _band_levels(items: InventoryDoc) -> int:

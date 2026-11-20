@@ -337,7 +337,7 @@ async def create_proposal_request(
         await session.commit()
         raise UnprocessableError("Proposal diff invalid", code="proposal_invalid")
 
-    modified = cast(dict[str, Any], applied["plan"])
+    modified = applied["plan"]
     await _validate_safety_or_reject(
         session,
         user_id,
@@ -478,7 +478,7 @@ async def create_system_proposal(
         applied = apply_diff(plan_v0, diff)
         if not applied["ok"]:
             raise UnprocessableError("Proposal diff invalid", code="proposal_invalid")
-        modified = cast(dict[str, Any], applied["plan"])
+        modified = applied["plan"]
         await _validate_safety_or_reject(
             session,
             user_id,
@@ -541,7 +541,7 @@ async def _apply_accepted_plan(
     if not result["ok"]:
         raise UnprocessableError("Proposal no longer applies", code="proposal_invalid")
 
-    modified = cast(dict[str, Any], result["plan"])
+    modified = result["plan"]
     await supersede_active_plans(session, user_id, now)
 
     inputs = dict(plan.inputs_snapshot)
@@ -616,7 +616,7 @@ async def decide_proposal(
         user_id,
         plan,
         plan_v0,
-        cast(dict[str, Any], preview["plan"]),
+        preview["plan"],
         row.diff,
         row.reason_key,
         dict(row.reason_params or {}),

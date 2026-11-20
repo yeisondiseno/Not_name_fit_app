@@ -12,6 +12,7 @@ from app.modules.plan.domain.walk_levels import WalkLevelInputs, evaluate_walk_l
 from app.modules.plan.service import server_effective_screening_status
 
 StrengthDays = Literal[2, 3, 4]
+ScreeningStatus = Literal["cleared", "limited"]
 
 
 async def offered_walk_levels(
@@ -27,7 +28,7 @@ async def offered_walk_levels(
 
     food_done = profile is not None and profile.food_setup_completed_at is not None
     screening = await server_effective_screening_status(session, user_id)
-    effective = "cleared" if screening == "cleared" else "limited"
+    effective: ScreeningStatus = "cleared" if screening == "cleared" else "limited"
     if profile is not None and food_done:
         owner = await build_food_flags_owner(session, profile)
         ed_signals = owner.ed_signals
@@ -37,7 +38,6 @@ async def offered_walk_levels(
     else:
         ed_signals = low_ea_signals = clinical = False
         obstetric = False
-    days = cast(StrengthDays, strength_days_per_week)
     inp = WalkLevelInputs(
         chosen_level=cast(Literal[1, 2, 3] | None, chosen_level),
         food_setup_completed=food_done,
@@ -47,6 +47,6 @@ async def offered_walk_levels(
         clinical_exclusion=clinical,
         effective_screening_status=effective,
         band=band,
-        strength_days_per_week=days,
+        strength_days_per_week=strength_days_per_week,
     )
     return list(evaluate_walk_levels(inp).offered_levels)

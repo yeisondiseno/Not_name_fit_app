@@ -23,7 +23,7 @@ router = APIRouter(tags=["setup"])
 def _setup_payload(ctx: UserContext) -> dict[str, Any]:
     profile = ctx.profile
 
-    def block(step: int, completed) -> dict[str, Any]:
+    def block(step: int, completed: datetime | None) -> dict[str, Any]:
         return {"step": step, "completed_at": completed.isoformat() if completed else None}
 
     return {

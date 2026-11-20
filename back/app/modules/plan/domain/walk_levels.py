@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 WalkLevel = Literal[1, 2, 3]
 Band = Literal["green", "yellow", "red"]
@@ -43,7 +43,7 @@ class WalkLevelResult:
 
 @lru_cache(maxsize=1)
 def _rules() -> dict[str, Any]:
-    return json.loads(RULES_PATH.read_text(encoding="utf-8"))
+    return cast(dict[str, Any], json.loads(RULES_PATH.read_text(encoding="utf-8")))
 
 
 def _level3_blocked(inp: WalkLevelInputs) -> bool:

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import Decimal
 
-from app.db.models import HeightUnit, UnitSystem, UserProfile, WeightUnit
+from app.db.models import BiologicalSex, HeightUnit, UnitSystem, UserProfile, WeightUnit
 from app.modules.units.domain.units import Quantity
 
 
@@ -13,7 +13,7 @@ def apply_about_you_v3(
     profile: UserProfile,
     *,
     birth_year: int,
-    sex_db,
+    sex_db: BiologicalSex,
     unit_system: UnitSystem,
     weight: Quantity,
     height: Quantity,

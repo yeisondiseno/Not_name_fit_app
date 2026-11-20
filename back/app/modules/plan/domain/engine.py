@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 import math
 from collections.abc import Mapping, Sequence
-from typing import Any, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 
 PLAN_SCHEMA = "training_plan.v0"
 
@@ -63,6 +63,8 @@ class Plan(TypedDict):
     mesocycle_weeks: int
     screening: Screening
     weeks: list[Week]
+    walk_level: NotRequired[int]
+    day_kinds: NotRequired[dict[str, Any]]
 
 
 class Prescription(TypedDict):
