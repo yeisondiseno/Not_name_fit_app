@@ -1,4 +1,5 @@
 /** Jest stub — @react-navigation/native ships ESM that node preset cannot load. */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 
 export const useNavigation = (): { navigate: jest.Mock; goBack: jest.Mock } => ({
   navigate: jest.fn(),

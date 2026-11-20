@@ -1,7 +1,7 @@
 import { bucketSetCount } from "@/analytics/buckets";
 import { trackEvent } from "@/analytics/events";
 import type { SessionKind, SessionOutcome, TrainingPlace } from "@/domain/types";
-import { EFFORT_RPE, KIND_SOURCE, KIND_TYPE } from "@/plan/sessionLog";
+import { KIND_SOURCE, KIND_TYPE } from "@/plan/sessionLog";
 import {
   countSetsForWorkout,
   insertExerciseLogV3,

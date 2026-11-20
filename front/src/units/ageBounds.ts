@@ -14,7 +14,7 @@ const thresholds = bundled.thresholds as {
   over45_prompt_if_age_max_gte: number;
 };
 
-export function evaluateAgeBounds(birthYear: number, referenceYear: number): AgeBoundsOutcome {
+export const evaluateAgeBounds = (birthYear: number, referenceYear: number): AgeBoundsOutcome => {
   const age_min = referenceYear - birthYear - 1;
   const age_max = referenceYear - birthYear;
   return {
@@ -23,4 +23,4 @@ export function evaluateAgeBounds(birthYear: number, referenceYear: number): Age
     p1_show: age_min <= thresholds.p1_show_if_age_min_lte,
     over45_prompt: age_max >= thresholds.over45_prompt_if_age_max_gte,
   };
-}
+};

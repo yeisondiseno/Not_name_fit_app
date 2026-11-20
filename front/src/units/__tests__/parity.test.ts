@@ -7,7 +7,7 @@ import { resolveRegion } from "@/units/region";
 
 const repoRoot = path.resolve(__dirname, "../../../..");
 
-function loadFixtures(dir: string): Array<{ name: string; data: Record<string, unknown> }> {
+const loadFixtures = (dir: string): Array<{ name: string; data: Record<string, unknown> }> => {
   const full = path.join(repoRoot, "rulesets", dir, "fixtures");
   return fs
     .readdirSync(full)
@@ -16,7 +16,7 @@ function loadFixtures(dir: string): Array<{ name: string; data: Record<string, u
       name: name.replace(/\.json$/, ""),
       data: JSON.parse(fs.readFileSync(path.join(full, name), "utf-8")) as Record<string, unknown>,
     }));
-}
+};
 
 describe("units.v1 parity", () => {
   for (const { name, data } of loadFixtures("units")) {

@@ -22,26 +22,26 @@ const DECIMALS: Record<RangeCategory, Record<string, number>> = Object.fromEntri
   ]),
 ) as Record<RangeCategory, Record<string, number>>;
 
-function roundHalfUp(value: number, maxDecimals: number): number {
+const roundHalfUp = (value: number, maxDecimals: number): number => {
   const factor = 10 ** maxDecimals;
   const scaled = value * factor;
   const sign = scaled < 0 ? -1 : 1;
   const abs = Math.abs(scaled);
   const rounded = Math.floor(abs + 0.5);
   return (sign * rounded) / factor;
-}
+};
 
-function factorKey(fromUnit: string, toUnit: string): string | null {
+const factorKey = (fromUnit: string, toUnit: string): string | null => {
   const direct = `${fromUnit}_to_${toUnit}` as keyof typeof ruleset.factors;
   if (direct in ruleset.factors) return direct;
   return null;
-}
+};
 
-export function convertQuantity(
+export const convertQuantity = (
   quantity: Quantity,
   toUnit: string,
   category: RangeCategory = "body_weight",
-): Quantity {
+): Quantity => {
   if (quantity.unit === toUnit) return quantity;
   const key = factorKey(quantity.unit, toUnit);
   let factor: number;
@@ -57,7 +57,7 @@ export function convertQuantity(
   return { value: roundHalfUp(raw, maxDec), unit: toUnit };
 }
 
-export function quantityInRange(quantity: Quantity, category: RangeCategory): boolean {
+export const quantityInRange = (quantity: Quantity, category: RangeCategory): boolean => {
   const spec = (ruleset.accepted_ranges[category] as Record<string, { min: number; max: number }>)[
     quantity.unit
   ];

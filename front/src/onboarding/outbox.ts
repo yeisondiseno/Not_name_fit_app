@@ -144,10 +144,6 @@ export const sendOutboxEntry = async (entry: OutboxEntry): Promise<void> => {
     throw new ApiError("unknown_outbox_op", 422);
   }
   const clientId = String(payload.client_id);
-  const answeredIn =
-    payload.answered_in === "training" || payload.answered_in === "food"
-      ? payload.answered_in
-      : undefined;
   try {
     await sendHealthScreeningWith(clientId, {
       getPending: getPendingScreening,

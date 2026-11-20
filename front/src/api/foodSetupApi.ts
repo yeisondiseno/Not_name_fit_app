@@ -1,4 +1,4 @@
-import { apiFetch } from "@/api/client";
+import { apiRequest } from "@/api/client";
 
 export type FoodFlagsOwner = {
   food_setup_completed: boolean;
@@ -12,4 +12,4 @@ export type FoodFlagsOwner = {
 };
 
 export const fetchFoodSetupStatus = async (): Promise<{ flags: FoodFlagsOwner }> =>
-  apiFetch("/food-setup/status");
+  apiRequest("/food-setup/status");
