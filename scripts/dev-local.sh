@@ -57,15 +57,20 @@ command -v uv >/dev/null || fail "uv not found → curl -LsSf https://astral.sh/
 command -v pnpm >/dev/null || fail "pnpm not found → npm i -g pnpm"
 [[ -x "$ADB" ]] || fail "adb not found in $ANDROID_SDK (set ANDROID_HOME)"
 
-# Gradle needs a full JDK (javac); prefer 21, then 17.
+# Gradle needs a full JDK (javac); prefer 21, then 17, then 25 (Fedora ≥43).
 if [[ -z "${JAVA_HOME:-}" || ! -x "${JAVA_HOME}/bin/javac" ]]; then
   JAVA_HOME=""
-  for v in 21 17; do
+  for v in 21 17 25 27; do
     for d in /usr/lib/jvm/java-"$v"-openjdk* /usr/lib/jvm/jdk-"$v"*; do
       [[ -x "$d/bin/javac" ]] && JAVA_HOME="$d" && break 2
     done
   done
-  [[ -n "$JAVA_HOME" ]] || fail "No JDK 21/17 with javac found → sudo dnf install -y java-21-openjdk-devel"
+  if [[ -z "$JAVA_HOME" ]]; then
+    for d in /usr/lib/jvm/java-latest-openjdk*; do
+      [[ -x "$d/bin/javac" ]] && JAVA_HOME="$d" && break
+    done
+  fi
+  [[ -n "$JAVA_HOME" ]] || fail "No JDK with javac found (tried 21/17/25) → Fedora ≥43: sudo dnf install -y java-25-openjdk-devel (or java-latest-openjdk-devel)"
 fi
 export JAVA_HOME ANDROID_HOME="$ANDROID_SDK"
 echo "JAVA_HOME=$JAVA_HOME"
