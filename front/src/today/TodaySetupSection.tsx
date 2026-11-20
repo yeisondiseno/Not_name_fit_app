@@ -10,7 +10,7 @@ import { AppIcons } from "@/ui/icons";
 // Utils
 import { useFlag } from "@/flags/useFlag";
 import { FOOD_STEP_DONE } from "@/setup/foodSteps";
-import { useBlockGate } from "@/setup/gates";
+import { useBlockGate } from "@/setup/useBlockGate";
 import { SLEEP_STEP_DONE } from "@/setup/sleepSteps";
 import { useSessionStore } from "@/stores/appStores";
 
