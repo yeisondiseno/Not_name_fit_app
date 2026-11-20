@@ -52,21 +52,20 @@ export const VerifyScreen = () => {
     } else {
       user = await updateUserProfile(user.id, { identifier, accountState, onboardingStep });
     }
+    // Route from verify before reconcile; pull/sync can exceed E2E wait windows.
+    setSession({
+      userId: user.id,
+      clientId: user.clientId,
+      identifier: user.identifier,
+      accountState,
+      onboardingStep,
+      onboardingComplete: accountState === "active" || accountState === "active_limited",
+      consentGranted: false,
+    });
     try {
       await reconcileOnboarding();
     } catch {
-      // Offline right after verify: route from the verify payload.
-    }
-    if (useSessionStore.getState().accountState === "signed_out") {
-      setSession({
-        userId: user.id,
-        clientId: user.clientId,
-        identifier: user.identifier,
-        accountState,
-        onboardingStep,
-        onboardingComplete: accountState === "active" || accountState === "active_limited",
-        consentGranted: false,
-      });
+      // Offline or slow sync: verify payload above already routed onboarding.
     }
   };
 

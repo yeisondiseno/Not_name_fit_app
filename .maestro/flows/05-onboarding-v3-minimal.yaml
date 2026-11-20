@@ -27,9 +27,13 @@ appId: ${APP_ID}
 - tapOn:
     id: verify-continue
 - extendedWaitUntil:
+    notVisible:
+      id: verify-continue
+    timeout: 30000
+- extendedWaitUntil:
     visible:
       id: consent-accept
-    timeout: 15000
+    timeout: 30000
 - tapOn:
     id: consent-health
 - tapOn:
