@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 import pytest
-from sqlalchemy import text
 
-from tests.conftest import _run_in_thread, run_alembic
+from tests.conftest import run_alembic
 from tests.migrations.test_0006 import _cleanup, _insert_plan, _insert_user, sql
 
 pytestmark = pytest.mark.usefixtures("apply_migrations")

@@ -9,7 +9,14 @@ from sqlalchemy import select
 
 from app.db.models import FoodSetup, UserProfile
 from app.modules.nutrition.domain.anchors import compute_anchors
-from tests.helpers import API, PARQ_CLEARED, auth_client_headers, iso_now, post_consent, start_and_verify
+from tests.helpers import (
+    API,
+    PARQ_CLEARED,
+    auth_client_headers,
+    iso_now,
+    post_consent,
+    start_and_verify,
+)
 
 
 @pytest.fixture()

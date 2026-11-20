@@ -5,11 +5,9 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 
-import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import get_settings
 from app.db.models import RecurringActivity, User, UserProfile
 from tests.helpers import (
     API,
@@ -24,6 +22,7 @@ from tests.helpers import (
     submit_screening,
     v3_about_you_values,
 )
+
 
 async def _ready_for_screens(client, through_screening: bool = True) -> dict[str, object]:
     tokens = await start_and_verify(client)

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 from sqlalchemy import func, select
-
-pytestmark = pytest.mark.usefixtures("v2_onboarding")
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import PlanSession, TrainingPlan, User
 from tests.helpers import PARQ_CLEARED, PARQ_LIMITED_Q5, complete_onboarding, walk_onboarding
+
+pytestmark = pytest.mark.usefixtures("v2_onboarding")
 
 
 async def test_complete_cleared_creates_active_plan(client, session: AsyncSession) -> None:

@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
-
-from app.db.models import BodyWeightLog, WeightUnit
+from app.db.models import BodyWeightLog
 from app.modules.units.domain.units import Quantity, convert_quantity
 
 

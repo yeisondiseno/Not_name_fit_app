@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, date, datetime
 
 import pytest
 
-from datetime import UTC, date, datetime
-
 from app.config import get_settings
-
 from app.db.models import PlanStatus, ProposalOrigin, TrainingPlan
 from app.modules.proposals import service as proposal_service
 from app.modules.proposals.domain.system_diff import build_diff_for_decision

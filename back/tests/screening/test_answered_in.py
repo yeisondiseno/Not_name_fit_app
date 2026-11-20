@@ -7,7 +7,14 @@ import uuid
 import pytest
 from sqlalchemy import text
 
-from tests.helpers import API, PARQ_CLEARED, auth_client_headers, iso_now, post_consent, start_and_verify
+from tests.helpers import (
+    API,
+    PARQ_CLEARED,
+    auth_client_headers,
+    iso_now,
+    post_consent,
+    start_and_verify,
+)
 from tests.onboarding.test_v3 import _adult_birth_date  # noqa: PLC2701
 
 

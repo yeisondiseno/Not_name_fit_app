@@ -25,7 +25,12 @@ from app.db.models import (
 from app.modules.onboarding.domain.state import MESOCYCLE_WEEKS
 from app.modules.onboarding.schemas import RecurringActivityInput
 from app.modules.profile.quantities import profile_height_cm, profile_weight_kg
-from app.modules.profile.schemas import ProfileV2, QuantityOut, RecurringActivityOut, RecurringActivityPatch
+from app.modules.profile.schemas import (
+    ProfileV2,
+    QuantityOut,
+    RecurringActivityOut,
+    RecurringActivityPatch,
+)
 from app.shared.errors import NotFoundError, UnprocessableError
 
 SEX_TO_DB = {

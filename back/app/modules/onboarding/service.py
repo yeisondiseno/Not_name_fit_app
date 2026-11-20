@@ -29,7 +29,6 @@ from app.modules.config.flags import get_flags
 from app.modules.onboarding.domain.age_gate_v3 import birth_year_from_date, is_minor_on_server_utc
 from app.modules.onboarding.domain.regions import normalize_device_region
 from app.modules.onboarding.domain.state import (
-    FLOW_VERSION,
     PATCHABLE_SCREENS,
     SCREEN_ABOUT_YOU,
     SCREEN_BODY,
@@ -62,7 +61,6 @@ from app.modules.onboarding.schemas import (
     WeekValues,
     parse_model,
 )
-from app.modules.units.domain.units import Quantity
 from app.modules.plan.service import create_initial_plan
 from app.modules.profile.service import (
     active_activities,
@@ -71,6 +69,7 @@ from app.modules.profile.service import (
     replace_activities,
 )
 from app.modules.screening.service import get_current_screening
+from app.modules.units.domain.units import Quantity
 from app.shared.errors import ConflictError, UnprocessableError
 
 

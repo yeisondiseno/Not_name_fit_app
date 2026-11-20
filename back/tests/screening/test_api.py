@@ -13,7 +13,6 @@ from tests.helpers import (
     PARQ_CLEARED,
     PARQ_LIMITED_Q5,
     PARQ_OBSTETRIC,
-    adult_birth_year,
     bearer,
     iso_now,
     patch_onboarding,
