@@ -1,12 +1,8 @@
 # v3 minimal onboarding (requires v3_onboarding_minimal=true on server + client flags).
+# Prereqs: Metro (`cd front && pnpm start:dev`), backend up, APP_ID=com.notnamefit.app (not Expo Go).
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: welcome-start
-    timeout: 30000
+- runFlow: _cold-launch-welcome.yaml
 - tapOn:
     id: welcome-start
 - tapOn:

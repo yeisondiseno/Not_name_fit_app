@@ -1,12 +1,7 @@
 # Kill the app on the goal screen and reopen at the same step.
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: welcome-start
-    timeout: 30000
+- runFlow: _cold-launch-welcome.yaml
 - tapOn:
     id: welcome-start
 - tapOn:

@@ -1,0 +1,21 @@
+# Shared cold launch for auth/onboarding flows (APP_ID dev client).
+# clearState wipes Expo dev-client prefs → DevLauncher + dev-menu overlay until Metro loads.
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible:
+        text: "http://.*"
+    commands:
+      - tapOn:
+          text: "http://.*"
+- runFlow:
+    when:
+      visible: "Toggle element inspector"
+    commands:
+      - tapOn: "Close"
+- extendedWaitUntil:
+    visible:
+      id: welcome-start
+    timeout: 60000
