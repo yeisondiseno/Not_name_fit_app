@@ -47,6 +47,7 @@ from app.modules.onboarding.domain.state import (
     flow_version_for_variant,
     is_under_age,
     is_v3_flow,
+    profile_onboarding_variant,
     screens_for,
     variant_for_flag,
 )
@@ -128,7 +129,7 @@ def _variant(ctx: UserContext) -> str:
     profile = ctx.profile
     if profile.age_confirmed_at is None and profile.onboarding_completed_at is None:
         return variant_for_flag(False, v3_minimal=True)
-    return profile.onboarding_variant
+    return profile_onboarding_variant(profile)
 
 
 def _setup_block(profile: UserProfile) -> dict[str, Any]:
@@ -244,7 +245,6 @@ async def record_consent(session: AsyncSession, ctx: UserContext, body: ConsentR
 
     if profile.age_confirmed_at is None:
         profile.age_confirmed_at = now
-        profile.onboarding_variant = variant_for_flag(False, v3_minimal=True)
     profile.onboarding_step = max(profile.onboarding_step, SCREEN_ABOUT_YOU)
     profile.updated_at = now
     await session.commit()
@@ -260,7 +260,7 @@ async def patch_screen(
     screen = body.screen
     if screen not in PATCHABLE_SCREENS:
         raise UnprocessableError("Screen is not written with PATCH", fields=["screen"])
-    screens = screens_for(profile.onboarding_variant)
+    screens = screens_for(profile_onboarding_variant(profile))
     if screen not in screens:
         raise UnprocessableError(
             "Screen is not enabled for this variant", code="screen_not_enabled", fields=["screen"]
@@ -269,7 +269,7 @@ async def patch_screen(
         raise ConflictError("Answer the earlier screens first", code="step_out_of_order")
 
     now = datetime.now(UTC)
-    variant = profile.onboarding_variant
+    variant = profile_onboarding_variant(profile)
 
     if is_v3_flow(variant):
         await _patch_screen_v3(session, ctx, body, screen, now)
@@ -326,7 +326,7 @@ def _missing_screens(ctx: UserContext) -> list[str]:
     }
     return [
         f"screen_{s}"
-        for s in screens_for(profile.onboarding_variant)
+        for s in screens_for(profile_onboarding_variant(profile))
         if s != SCREEN_REVEAL and not answered[s]
     ]
 
@@ -375,7 +375,7 @@ async def complete_onboarding(
     session: AsyncSession, ctx: UserContext, body: OnboardingCompleteRequest
 ) -> None:
     profile = ctx.profile
-    if is_v3_flow(profile.onboarding_variant):
+    if is_v3_flow(profile_onboarding_variant(profile)):
         return
     if profile.onboarding_completed_at is not None:
         return
@@ -429,9 +429,9 @@ async def _create_first_plan(
         "days_per_week": profile.training_days_per_week,
         "session_minutes": profile.session_minutes or 60,
         "equipment": (
-            profile.equipment.value
-            if profile.equipment
-            else ("full_gym" if profile.training_place and profile.training_place.value == "gym" else "bodyweight")
+            "full_gym"
+            if profile.training_place is not None and profile.training_place.value == "gym"
+            else "bodyweight"
         ),
         "training_weekdays": list(profile.training_weekdays or []),
         "recurring_activities": [

@@ -63,7 +63,7 @@ export const TodayScreenV2 = () => {
   const { nextAction, home, todaySession, adjusted, weekProgress, logicalDate, reload } =
     useTodayNextAction(locale, refreshKey);
   const coachProposals = useFlag("v3_mesocycle_closing");
-  const v3Routine = true;
+  const v3Routine = useFlag("v3_today_routine");
   const { routine, plan, reload: reloadRoutine } = useTodayRoutine(locale, refreshKey);
   const { proposal, reload: reloadProposal } = usePendingProposal(userId, refreshKey);
   const [decisionBusy, setDecisionBusy] = useState(false);

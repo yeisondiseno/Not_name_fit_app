@@ -63,12 +63,12 @@ async def server_effective_screening_status(
 async def plan_writes_allowed(session: AsyncSession, user_id: UUID) -> bool:
     """Onboarding complete AND server effective status is cleared (BSEC-B-001)."""
     from app.modules.config.flags import get_flags
-    from app.modules.onboarding.domain.state import is_v3_flow
+    from app.modules.onboarding.domain.state import is_v3_flow, profile_onboarding_variant
 
     profile = await session.get(UserProfile, user_id)
     if profile is None or profile.onboarding_completed_at is None or profile.blocked_at is not None:
         return False
-    if get_flags()["v3_training_setup"] and is_v3_flow(profile.onboarding_variant):
+    if get_flags()["v3_training_setup"] and is_v3_flow(profile_onboarding_variant(profile)):
         if profile.training_setup_completed_at is None:
             return False
     return await server_effective_screening_status(session, user_id) == "cleared"
@@ -139,8 +139,10 @@ async def persistable_snapshot(
             rebuilt["training_status"] = profile.training_experience.value
         if profile.session_minutes is not None:
             rebuilt["session_minutes"] = profile.session_minutes
-        if profile.equipment is not None:
-            rebuilt["equipment"] = profile.equipment.value
+        if profile.training_place is not None:
+            rebuilt["equipment"] = (
+                "full_gym" if profile.training_place.value == "gym" else "bodyweight"
+            )
         if effective_status is not None:
             rebuilt["effective_screening_status"] = effective_status
         return allowlist_inputs_snapshot(rebuilt)

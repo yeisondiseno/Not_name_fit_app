@@ -15,7 +15,6 @@ def test_log_weight_kg_prefers_v3_columns() -> None:
         user_id=uuid.uuid4(),
         client_id=uuid.uuid4(),
         measured_on=date.today(),
-        weight_kg=Decimal("80.0"),
         weight_value=Decimal("72.5"),
         weight_unit=WeightUnit.kg,
         updated_at=datetime.now(UTC),

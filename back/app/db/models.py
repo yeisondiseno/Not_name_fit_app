@@ -419,20 +419,12 @@ class UserProfile(Base):
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    onboarding_variant: Mapped[str] = mapped_column(
-        Text, nullable=False, default="full", server_default="full"
-    )
     age_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     blocked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    weight_kg: Mapped[Decimal | None] = mapped_column(Numeric(4, 1), nullable=True)
-    height_cm: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     training_experience: Mapped[TrainingExperience | None] = mapped_column(
         Enum(TrainingExperience, name="training_experience"), nullable=True
     )
     session_minutes: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
-    equipment: Mapped[EquipmentAccess | None] = mapped_column(
-        Enum(EquipmentAccess, name="equipment_access"), nullable=True
-    )
     # ISO weekdays, 1 = Monday ... 7 = Sunday.
     training_weekdays: Mapped[list[int] | None] = mapped_column(
         ARRAY(SmallInteger), nullable=True
@@ -450,9 +442,6 @@ class UserProfile(Base):
 
     __table_args__ = (
         CheckConstraint("onboarding_step BETWEEN 0 AND 8", name="onboarding_step"),
-        CheckConstraint(
-            "onboarding_variant IN ('full', 'short', 'v3')", name="onboarding_variant"
-        ),
         CheckConstraint(
             "region_source IS NULL OR region_source IN ('device', 'legacy_default')",
             name="region_source",
@@ -475,8 +464,6 @@ class UserProfile(Base):
             "sleep_quality_baseline IS NULL OR sleep_quality_baseline BETWEEN 1 AND 5",
             name="sleep_quality_baseline",
         ),
-        CheckConstraint("weight_kg IS NULL OR weight_kg BETWEEN 30 AND 250", name="weight_kg"),
-        CheckConstraint("height_cm IS NULL OR height_cm BETWEEN 120 AND 230", name="height_cm"),
         CheckConstraint(
             "session_minutes IS NULL OR session_minutes IN (30, 45, 60, 75)",
             name="session_minutes",
@@ -632,10 +619,9 @@ class BodyWeightLog(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     measured_on: Mapped[date] = mapped_column(Date, nullable=False)
-    weight_kg: Mapped[Decimal] = mapped_column(Numeric(4, 1), nullable=False)
-    weight_value: Mapped[Decimal | None] = mapped_column(Numeric(6, 1), nullable=True)
-    weight_unit: Mapped[WeightUnit | None] = mapped_column(
-        Enum(WeightUnit, name="weight_unit", create_type=False), nullable=True
+    weight_value: Mapped[Decimal] = mapped_column(Numeric(6, 1), nullable=False)
+    weight_unit: Mapped[WeightUnit] = mapped_column(
+        Enum(WeightUnit, name="weight_unit", create_type=False), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     server_updated_at: Mapped[datetime] = mapped_column(
@@ -647,7 +633,6 @@ class BodyWeightLog(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
-        CheckConstraint("weight_kg BETWEEN 30 AND 250", name="body_weight_kg"),
         Index("uq_body_weight_logs_client", "user_id", "client_id", unique=True),
         Index(
             "uq_body_weight_logs_day",
@@ -1115,7 +1100,6 @@ class ExerciseLog(Base):
         Enum(WeightUnit, name="weight_unit", create_type=False), nullable=True
     )
     band_level: Mapped[BandLevel | None] = mapped_column(Enum(BandLevel, name="band_level"), nullable=True)
-    load_kg: Mapped[Decimal | None] = mapped_column(Numeric(5, 1), nullable=True)
     reps: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     seconds: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     rir: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)

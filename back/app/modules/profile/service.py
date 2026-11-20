@@ -17,6 +17,7 @@ from app.db.models import (
     LocaleCode,
     RecurringActivity,
     TrainingExperience,
+    TrainingPlace,
     UserGoal,
     UserProfile,
     WeightUnit,
@@ -90,13 +91,9 @@ async def build_profile_v2(session: AsyncSession, profile: UserProfile) -> Profi
         training_weekdays=sorted(profile.training_weekdays) if profile.training_weekdays else None,
         session_minutes=profile.session_minutes,
         equipment=(
-            profile.equipment.value
-            if profile.equipment
-            else (
-                "full_gym"
-                if profile.training_place is not None and profile.training_place.value == "gym"
-                else "bodyweight"
-            )
+            "full_gym"
+            if profile.training_place is not None and profile.training_place.value == "gym"
+            else "bodyweight"
         ),
         other_activities=sorted({a.kind.value for a in activities}),
         sleep_baseline_hours=sleep,
@@ -119,11 +116,9 @@ def apply_profile_values(profile: UserProfile, values: dict[str, Any]) -> None:
             profile.biological_sex = SEX_TO_DB[value]
         elif name == "weight_kg":
             kg = Decimal(str(value)).quantize(Decimal("0.1"))
-            profile.weight_kg = kg
             profile.weight_value = kg
             profile.weight_unit = WeightUnit.kg
         elif name == "height_cm":
-            profile.height_cm = value
             profile.height_value = Decimal(str(value))
             profile.height_unit = HeightUnit.cm
         elif name == "goal":
@@ -137,7 +132,10 @@ def apply_profile_values(profile: UserProfile, values: dict[str, Any]) -> None:
         elif name == "session_minutes":
             profile.session_minutes = value
         elif name == "equipment":
-            profile.equipment = EquipmentAccess(value)
+            access = EquipmentAccess(value)
+            profile.training_place = (
+                TrainingPlace.gym if access == EquipmentAccess.full_gym else TrainingPlace.home
+            )
         elif name in ("sleep_baseline_hours", "target_sleep_hours"):
             profile.target_sleep_hours = Decimal(str(value)).quantize(Decimal("0.1"))
         elif name == "weight_tracking_enabled":

@@ -27,7 +27,17 @@ async def _after_about_you(client) -> dict[str, object]:
     tokens = await start_and_verify(client)
     await post_consent(client, tokens)
     about = await patch_onboarding(
-        client, tokens, 1, {"birth_year": adult_birth_year(), "sex": "female"}
+        client,
+        tokens,
+        1,
+        {
+            "sex": "female",
+            "birth_date": f"{adult_birth_year()}-06-15",
+            "weight": {"value": 68.0, "unit": "kg"},
+            "height": {"value": 170.0, "unit": "cm"},
+            "unit_system": "metric",
+            "device_region": "CO",
+        },
     )
     assert about.status_code == 200
     return tokens
