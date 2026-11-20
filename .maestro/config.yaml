@@ -1,8 +1,12 @@
 # Maestro E2E — Not_name_fit_app
 #
-# Default appId targets Expo Go. Override for dev/production builds:
-#   MAESTRO_APP_ID=com.notnamefit.app maestro test .maestro/flows
+# Flows use appId: ${APP_ID}. Pass via CLI (-e), scripts/maestro-with-env.sh, or:
+#   APP_ID=com.notnamefit.app TEST_EMAIL=you@example.com bash scripts/run-e2e.sh ...
+#
+# Dev client (expo run:android): com.notnamefit.app
+# Expo Go only: APP_ID=host.exp.exponent
 
+# Documentation defaults only — Maestro does not inject this block into flow headers.
 env:
-  APP_ID: host.exp.exponent
+  APP_ID: com.notnamefit.app
   TEST_EMAIL: e2e.test@notnamefit.app
