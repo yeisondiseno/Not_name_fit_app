@@ -15,14 +15,17 @@ appId: ${APP_ID}
           timeout: 90000
       - tapOn:
           text: "http://.*"
-# Dev-menu intro sheet sits above Welcome and hides testIDs (see maestro-welcome-161518.md).
+# After Metro URL tap, wait for the dev build shell (sheet and/or RN tree).
 - extendedWaitUntil:
-    visible: "This is the developer menu"
+    visible:
+      text: "(This is the developer menu|Runtime version:|Your recovery coach).*"
     timeout: 120000
     optional: true
+# Intro sheet uses the full paragraph as accessibility text (see maestro-welcome-162349.md).
 - runFlow:
     when:
-      visible: "This is the developer menu"
+      visible:
+        text: "This is the developer menu.*"
     commands:
       - tapOn: "Continue"
 - runFlow:
@@ -32,10 +35,32 @@ appId: ${APP_ID}
       - tapOn: "Close"
 - runFlow:
     when:
-      visible: "This is the developer menu"
+      visible:
+        text: "This is the developer menu.*"
     commands:
       - tapOn: "Continue"
+- runFlow:
+    when:
+      visible: "Developer menu"
+    commands:
+      - tapOn:
+          optional: true
+          text: "Close"
+      - tapOn:
+          optional: true
+          text: "Continue"
 - extendedWaitUntil:
     visible:
       id: welcome-start
-    timeout: 90000
+    timeout: 120000
+    optional: true
+# Resume path: auth stack without Welcome (routing skip after cold launch).
+- runFlow:
+    when:
+      notVisible:
+        id: welcome-start
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: identify-identifier
+          timeout: 90000
