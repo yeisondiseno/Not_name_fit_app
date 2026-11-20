@@ -34,7 +34,7 @@ def lookup_copy(locale: str, full_key: str) -> str:
     text = table.get(short)
     if text is None:
         raise KeyError(f"Missing safety copy for {full_key} ({lang})")
-    return text
+    return str(text)
 
 
 def substitute_safety_tokens(text: str, locale: str, region_code: str | None) -> str:

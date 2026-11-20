@@ -13,6 +13,7 @@ from app.modules.plan.service import server_effective_screening_status
 from app.modules.plan.walk_level_sync import offered_walk_levels
 
 StrengthDays = Literal[2, 3, 4]
+ScreeningStatus = Literal["cleared", "limited"]
 
 
 async def nutrition_handoff_allowed(
@@ -49,7 +50,7 @@ async def nutrition_handoff_allowed(
     days = snapshot.get("days_per_week", 3)
     strength_days: StrengthDays = cast(StrengthDays, days if days in (2, 3, 4) else 3)
     screening = await server_effective_screening_status(session, user_id)
-    effective = "cleared" if screening == "cleared" else "limited"
+    effective: ScreeningStatus = "cleared" if screening == "cleared" else "limited"
     band = snapshot.get("band", "green")
 
     for op in diff.get("ops", []):

@@ -72,7 +72,8 @@ def validate_applied_plan(
     muscle_caps = rules["max_fractional_sets_per_muscle_per_week"]
     if not isinstance(muscle_caps, dict):
         return {"valid": False, "code": "invalid_templates"}
-    absolute_cap = float(muscle_caps.get(status, muscle_caps.get("novice", 20)))
+    cap_raw = muscle_caps.get(status, muscle_caps.get("novice", 20))
+    absolute_cap = float(cap_raw if cap_raw is not None else 20)
 
     catalog = _catalog_by_id(templates)
     pain = {str(item) for item in pain_areas}

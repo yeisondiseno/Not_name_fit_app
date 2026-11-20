@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, TypedDict, cast
 
 F4Answer = Literal["yes", "prefer_not_to_say"]
 
@@ -31,7 +31,7 @@ def _ruleset_path() -> Path:
 
 
 def load_food_branches_ruleset() -> dict[str, Any]:
-    return json.loads(_ruleset_path().read_text(encoding="utf-8"))
+    return cast(dict[str, Any], json.loads(_ruleset_path().read_text(encoding="utf-8")))
 
 
 def _ed_triggered(f4_stored: dict[str, F4Answer], rs: dict[str, Any]) -> bool:
@@ -125,5 +125,5 @@ def f4_codes_for_storage(values: dict[str, Any], rs: dict[str, Any] | None = Non
     stored: dict[str, F4Answer] = {}
     for key, raw in values.items():
         if raw in positive:
-            stored[key] = raw  # type: ignore[assignment]
+            stored[key] = cast(F4Answer, raw)
     return stored

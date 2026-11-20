@@ -421,13 +421,13 @@ async def upsert_plan(
         if not isinstance(walk_level_raw, int) or walk_level_raw < 1 or walk_level_raw > 3:
             raise UnprocessableError("Invalid walk_level", fields=["walk_level"])
         strength = days_per_week if days_per_week in (2, 3, 4) else 3
-        allowed = await offered_walk_levels(
+        offered_levels = await offered_walk_levels(
             session,
             user_id,
             strength_days_per_week=strength,  # type: ignore[arg-type]
             chosen_level=walk_level_raw,
         )
-        if walk_level_raw not in allowed:
+        if walk_level_raw not in offered_levels:
             raise UnprocessableError("walk_level not offered", fields=["walk_level"])
 
     snapshot = await persistable_snapshot(

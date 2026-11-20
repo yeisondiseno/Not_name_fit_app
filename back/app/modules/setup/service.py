@@ -575,7 +575,7 @@ async def complete_training_setup(
                     code="days_not_offered",
                     fields=["days_per_week"],
                 )
-        inputs = _plan_inputs_v3(profile, inv, activities, effective)
+        inputs = _plan_inputs_v3(profile, inv, activities, effective or "limited")
         plan_row = await create_initial_plan(
             session,
             user_id=ctx.user_id,
@@ -595,7 +595,7 @@ async def complete_training_setup(
 
 
 def _complete_response(profile: UserProfile, plan: TrainingPlan | None) -> dict[str, Any]:
-    payload = {"training": _training_block(profile)}
+    payload: dict[str, Any] = {"training": _training_block(profile)}
     if plan is None:
         payload["plan"] = None
     else:

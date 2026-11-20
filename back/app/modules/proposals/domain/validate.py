@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, TypedDict, cast
 
 from app.modules.plan.domain.day_kinds import weekday_allows_move_target
 
@@ -27,7 +27,7 @@ ValidateResult = ValidateOk | ValidateFail
 
 @lru_cache(maxsize=1)
 def _schema() -> dict[str, Any]:
-    return json.loads(DIFF_SCHEMA_PATH.read_text(encoding="utf-8"))
+    return cast(dict[str, Any], json.loads(DIFF_SCHEMA_PATH.read_text(encoding="utf-8")))
 
 
 def allowed_ops() -> frozenset[str]:

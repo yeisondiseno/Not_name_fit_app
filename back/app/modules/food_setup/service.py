@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +29,7 @@ async def load_food_envelope(session: AsyncSession, user_id: UUID) -> dict[str, 
     if row is None:
         return None
     aad = food_setups_aad(user_id, row.revision)
-    return decrypt_json(row.answers_ciphertext, row.encryption_key_id, aad=aad)
+    return cast(dict[str, Any], decrypt_json(row.answers_ciphertext, row.encryption_key_id, aad=aad))
 
 
 async def save_food_envelope(
@@ -88,7 +88,7 @@ def training_flags_from_envelope(
         screening_obstetric=screening_obstetric,
         breastfeeding=bool(f3.get("breastfeeding")),
     )
-    return derived["training_flags"]
+    return cast(dict[str, bool], derived["training_flags"])
 
 
 def public_food_status(

@@ -130,16 +130,16 @@ def build_diff_for_decision(
         return document
 
     if decision_code in ("swap_for_pain", "replace_exercise"):
-        exercise_id = params.get("exercise_id")
-        replacement = params.get("replacement_exercise_id")
-        if exercise_id and replacement:
+        swap_exercise_id = params.get("exercise_id")
+        swap_replacement = params.get("replacement_exercise_id")
+        if swap_exercise_id and swap_replacement:
             day_index = int(params.get("session_day_index", 1))
             document["ops"] = [
                 {
                     "op": "swap_exercise",
                     "session_day_index": day_index,
-                    "exercise_id": str(exercise_id),
-                    "replacement_exercise_id": str(replacement),
+                    "exercise_id": str(swap_exercise_id),
+                    "replacement_exercise_id": str(swap_replacement),
                 }
             ]
         return document

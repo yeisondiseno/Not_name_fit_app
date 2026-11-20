@@ -9,7 +9,7 @@ import json
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 RULESET_VERSION = "region_config.v1"
 RULESET_PATH = Path(__file__).resolve().parents[5] / "rulesets" / "safety" / "region_config.v1.json"
@@ -29,7 +29,7 @@ class RegionConfig:
 
 @lru_cache
 def _raw_ruleset() -> dict[str, Any]:
-    raw = json.loads(RULESET_PATH.read_text(encoding="utf-8"))
+    raw = cast(dict[str, Any], json.loads(RULESET_PATH.read_text(encoding="utf-8")))
     if raw["version"] != RULESET_VERSION:
         raise ValueError(f"Unsupported region_config ruleset {raw['version']}")
     return raw

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, cast
 
 DayKind = Literal["strength", "complementary", "walk", "rest"]
 StrengthDays = Literal[2, 3, 4]
@@ -110,7 +110,7 @@ def validate_day_kinds_shape(
     for value in day_kinds.values():
         if value not in _DAY_KIND_VALUES:
             raise ValueError("day_kinds_invalid_kind")
-    summary = summarize_day_kinds(day_kinds)  # type: ignore[arg-type]
+    summary = summarize_day_kinds(cast(dict[str, DayKind], day_kinds))
     if summary["rest"] != 1:
         raise ValueError("day_kinds_rest_count")
     if strength_days_per_week is not None and summary["strength"] != strength_days_per_week:

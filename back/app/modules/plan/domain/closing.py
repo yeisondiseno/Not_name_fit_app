@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
 RULES_PATH = REPO_ROOT / "rulesets" / "plan" / "closing.v1.json"
@@ -23,7 +23,7 @@ WEEK2_ALLOWED = frozenset(
 
 @lru_cache(maxsize=1)
 def _rules() -> dict[str, Any]:
-    return json.loads(RULES_PATH.read_text(encoding="utf-8"))
+    return cast(dict[str, Any], json.loads(RULES_PATH.read_text(encoding="utf-8")))
 
 
 def _num(inputs: dict[str, Any], key: str, default: float | int = 0) -> float:
@@ -53,7 +53,7 @@ def _decide(inputs: dict[str, Any], *, week2_only: bool) -> dict[str, Any]:
 
     if pain_substitutions > 0 or pain_events > 0 or exercise_swaps >= swap_threshold:
         code = "swap_for_pain"
-        params = {
+        params: dict[str, Any] = {
             "pain_events_total": pain_events,
             "pain_substitutions": pain_substitutions,
             "exercise_swap_count": exercise_swaps,
