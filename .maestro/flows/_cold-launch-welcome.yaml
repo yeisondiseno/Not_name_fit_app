@@ -1,5 +1,6 @@
 # Shared cold launch for auth/onboarding flows (APP_ID dev client).
 # clearState wipes Expo dev-client prefs → DevLauncher + dev-menu overlay until Metro loads.
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
