@@ -61,18 +61,18 @@ Optional CI mirror: workflow Postgres service + `alembic upgrade head` before py
 
 **Superseded scripts:** `e2e:onboarding` (6-screen flow) and `e2e:onboarding-resume` (resume at screen N). They are **renamed** in Slice 1 / Slice 2 to the names below and the v2 flows run only against builds with `v3_onboarding_minimal` off.
 
-| Flow | Command | Covers | Slice |
-| ---- | ------- | ------ | ----- |
-| Onboarding v3 → Today | `cd front && pnpm e2e:onboarding-v3` | Consent → data screen (imperial and metric) → Today (**replaces `e2e:onboarding`**) | 1 |
-| Under-18 block (date) | `pnpm e2e:under-18` | Exact-birthday gate with a full date typed once (server UTC date); asserts only `blocked_at` is persisted | 1 |
-| Setup resume | `pnpm e2e:setup-resume` | Kill the app mid-step in Training, Food and Sleep; reopen at the same step (**replaces `e2e:onboarding-resume`**) | 2, 6 |
-| Training setup → reveal | `pnpm e2e:training-setup` | Health check once, goal, place, inventory, days offered, reveal | 2 |
-| Strength locked until setup | `pnpm e2e:strength-locked` | QA-G-01…03 | 2 |
-| Walk minutes and steps | `pnpm e2e:walk` | QA-W-01…03 | 3 |
-| Guided session | `pnpm e2e:session` | "Can't", pain, substitution, partial | 4 |
-| Closing and place change | `pnpm e2e:closing`, `pnpm e2e:place-change` | QA-C, QA-L | 5 |
-| Emergency copy by region | `pnpm e2e:emergency-copy` | QA-R-01…03 | 4 |
-| Index happy path | `pnpm e2e` | Logging / Today baseline | all |
+| Flow | Command | Covers | Slice | Pass | Notes |
+| ---- | ------- | ------ | ----- | ---- | ----- |
+| Onboarding v3 minimal (`05-onboarding-v3-minimal.yaml`) | **`make e2e-onboarding-v3`** (repo root; also `bash scripts/e2e-local.sh`, `cd front && pnpm e2e:onboarding-v3`) | Consent → data screen → **Today** (**replaces `e2e:onboarding`**) | 1 | **Pass** | 2026-11-20, `FLAGS_VERSION` `2026-11-16.1`, dev client `com.notnamefit.app` |
+| Under-18 block (date) | `pnpm e2e:under-18` | Exact-birthday gate with a full date typed once (server UTC date); asserts only `blocked_at` is persisted | 1 | | |
+| Setup resume | `pnpm e2e:setup-resume` | Kill the app mid-step in Training, Food and Sleep; reopen at the same step (**replaces `e2e:onboarding-resume`**) | 2, 6 | | |
+| Training setup → reveal | `pnpm e2e:training-setup` | Health check once, goal, place, inventory, days offered, reveal | 2 | | |
+| Strength locked until setup | `pnpm e2e:strength-locked` | QA-G-01…03 | 2 | | |
+| Walk minutes and steps | `pnpm e2e:walk` | QA-W-01…03 | 3 | | |
+| Guided session | `pnpm e2e:session` | "Can't", pain, substitution, partial | 4 | | |
+| Closing and place change | `pnpm e2e:closing`, `pnpm e2e:place-change` | QA-C, QA-L | 5 | | |
+| Emergency copy by region | `pnpm e2e:emergency-copy` | QA-R-01…03 | 4 | | |
+| Index happy path | `pnpm e2e` | Logging / Today baseline | all | | |
 
 Maestro config: `.maestro/config.yaml`. Requires dev client / emulator with app pointed at local API.
 
@@ -84,21 +84,21 @@ Mark each case Pass / Fail with the build and `FLAGS_VERSION`. "Slice" is the sl
 
 ### 4.1 Minimal onboarding (replaces the v2 "6 screens → reveal" acceptance)
 
-| ID | Persona | Steps | Expected | Slice |
-| -- | ------- | ----- | -------- | ----- |
-| QA-O-01 | P-cleared-metric | New identifier → code → consent → data screen (sex, date of birth, weight, height, unit toggle) | Lands on **Today** after **two screens**; there is no plan reveal and no goal / experience / equipment / sleep question in onboarding | 1 |
-| QA-O-02 | P-cleared-metric | Reinstall or second device, sign in | Lands on **Today** (server onboarding state), not on the data screen | 1 |
-| QA-O-03 | P-minor-edge | Enter a full date of birth one day short of the 18th birthday (server UTC date) | **Blocked** screen; the server wrote **only `blocked_at`** (row diff: no weight, height, units, sex, `birth_year`, `age_confirmed_at`, consent rows); the typed values never reached the database (the gate runs before any write) | 1 |
-| QA-O-04 | New user | Enter a full date of birth exactly 18 years ago today (server UTC date) | Eligible; reaches Today; the server stored **only `birth_year` + `age_confirmed_at`** | 1 |
-| QA-O-09 | Any | After QA-O-04, inspect the database, export, server logs, a 422 response, a Sentry event fixture, device SQLite and SecureStore | **The full date appears nowhere**: no `birth_date` column exists; export shows the year only; a malformed date returns a 422 that does not echo the value | 1 |
-| QA-O-10 | P-age-approx | Stored `birth_year` where `age_min = Y − birth_year − 1 ≤ 50` (e.g. the user may be 50 or 51) and sex female, Q6 not Yes | The F4 **P1** (period) question **is shown**: a ±1 year error never hides it; shown exactly when `age_min ≤ 50` (fixtures at 49 / 50 / 51 and the year-start edge) | 6 |
-| QA-O-11 | P-age-approx | Stored `birth_year` where `age_max = Y − birth_year ≥ 45` (the user may be 44 or 45) | The **≥ 45 re-screening prompt is shown**; not shown when `age_max ≤ 44` (fixtures at 44 / 45 / 46) | 1–2 |
-| QA-O-12 | Any | Profile → edit the date of birth | The **full date is asked again**; the gate re-runs; under 18 asks for confirmation then blocks (only `blocked_at` kept); otherwise only `birth_year` changes | 1 |
-| QA-O-13 | Any | Submit the data screen offline with a date, kill the app, reconnect | The date is sent once from the outbox and the outbox entry is **wiped on ack** (and on Blocked); it was never in SQLite or SecureStore | 1 |
-| QA-O-05 | Any | Sex options on the data screen | Only **female / male** (no "prefer not to say") **unless** the founder enabled `sex_prefer_not_to_say`; Q-V3-12 recorded | 1 |
-| ~~QA-O-06~~ | P-v2-migrated | ~~"Complete your data" screen~~ — **removed by Option B** (no `birth_date`, no backfill). Replacement: open the app after the v3 update | **No forced screen**; Today is not blocked; the existing `birth_year` keeps working; the existing plan still runs; sex (if `unspecified`) is editable in Profile | 1 |
-| QA-O-07 | Any | Kill the app on the data screen and reopen | Returns to the data screen with typed values preserved, offline too | 1 |
-| QA-O-08 | Any | Today after onboarding | Training, Food and Sleep entries show "Set up" and lead to their own mini-onboarding; none asks anything at first launch | 1 |
+| ID | Persona | Steps | Expected | Slice | Pass | Notes |
+| -- | ------- | ----- | -------- | ----- | ---- | ----- |
+| QA-O-01 | P-cleared-metric | New identifier → code → consent → data screen (sex, date of birth, weight, height, unit toggle) | Lands on **Today** after **two screens**; there is no plan reveal and no goal / experience / equipment / sleep question in onboarding | 1 | **Partial** | E2E `05-onboarding-v3-minimal` (consent → About you → Today); imperial/metric toggle not asserted |
+| QA-O-02 | P-cleared-metric | Reinstall or second device, sign in | Lands on **Today** (server onboarding state), not on the data screen | 1 | | |
+| QA-O-03 | P-minor-edge | Enter a full date of birth one day short of the 18th birthday (server UTC date) | **Blocked** screen; the server wrote **only `blocked_at`** (row diff: no weight, height, units, sex, `birth_year`, `age_confirmed_at`, consent rows); the typed values never reached the database (the gate runs before any write) | 1 | | Use `pnpm e2e:under-18` |
+| QA-O-04 | New user | Enter a full date of birth exactly 18 years ago today (server UTC date) | Eligible; reaches Today; the server stored **only `birth_year` + `age_confirmed_at`** | 1 | | |
+| QA-O-09 | Any | After QA-O-04, inspect the database, export, server logs, a 422 response, a Sentry event fixture, device SQLite and SecureStore | **The full date appears nowhere**: no `birth_date` column exists; export shows the year only; a malformed date returns a 422 that does not echo the value | 1 | | |
+| QA-O-10 | P-age-approx | Stored `birth_year` where `age_min = Y − birth_year − 1 ≤ 50` (e.g. the user may be 50 or 51) and sex female, Q6 not Yes | The F4 **P1** (period) question **is shown**: a ±1 year error never hides it; shown exactly when `age_min ≤ 50` (fixtures at 49 / 50 / 51 and the year-start edge) | 6 | | |
+| QA-O-11 | P-age-approx | Stored `birth_year` where `age_max = Y − birth_year ≥ 45` (the user may be 44 or 45) | The **≥ 45 re-screening prompt is shown**; not shown when `age_max ≤ 44` (fixtures at 44 / 45 / 46) | 1–2 | | |
+| QA-O-12 | Any | Profile → edit the date of birth | The **full date is asked again**; the gate re-runs; under 18 asks for confirmation then blocks (only `blocked_at` kept); otherwise only `birth_year` changes | 1 | | |
+| QA-O-13 | Any | Submit the data screen offline with a date, kill the app, reconnect | The date is sent once from the outbox and the outbox entry is **wiped on ack** (and on Blocked); it was never in SQLite or SecureStore | 1 | | |
+| QA-O-05 | Any | Sex options on the data screen | Only **female / male** (no "prefer not to say") **unless** the founder enabled `sex_prefer_not_to_say`; Q-V3-12 recorded | 1 | **Partial** | E2E selects Female; options UI not fully exercised |
+| ~~QA-O-06~~ | P-v2-migrated | ~~"Complete your data" screen~~ — **removed by Option B** (no `birth_date`, no backfill). Replacement: open the app after the v3 update | **No forced screen**; Today is not blocked; the existing `birth_year` keeps working; the existing plan still runs; sex (if `unspecified`) is editable in Profile | 1 | | |
+| QA-O-07 | Any | Kill the app on the data screen and reopen | Returns to the data screen with typed values preserved, offline too | 1 | | |
+| QA-O-08 | Any | Today after onboarding | Training, Food and Sleep entries show "Set up" and lead to their own mini-onboarding; none asks anything at first launch | 1 | **Partial** | E2E asserts `tab-today`; setup CTAs not asserted in flow 05 |
 
 ### 4.2 Units and conversion
 

@@ -162,6 +162,8 @@ Override: `APP_ID=host.exp.exponent make e2e` for Expo Go; `TEST_EMAIL=you@examp
 | [`planing/back-schema.md`](planing/back-schema.md)                 | Backend schema & modules |
 | [`planing/app-flow.md`](planing/app-flow.md)                       | Navigation & flows       |
 | [`planing/ui-ux-brief.md`](planing/ui-ux-brief.md)                 | UI/UX constraints        |
+| [`docs/beta-gate-runbook.md`](docs/beta-gate-runbook.md)           | Beta gate QA order       |
+| [`planing/beta-gate-progress.md`](planing/beta-gate-progress.md)   | Beta gate Pass/Fail matrix |
 
 ## License
 
