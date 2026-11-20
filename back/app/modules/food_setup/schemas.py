@@ -6,7 +6,6 @@ from typing import Literal
 
 from app.modules.onboarding.schemas import StrictModel
 
-
 FoodStatusPublic = Literal["ok", "restricted", "pending"]
 
 

@@ -17,8 +17,8 @@ from app.db.models import (
 from app.modules.coach.domain.ports import LlmProvider
 from app.modules.coach.fake_llm import FakeLlmProvider
 from app.modules.coach.grounding import build_grounding_context
-from app.modules.safety.copy_substitution import substitute_safety_tokens
 from app.modules.coach.prompts import CAP_MESSAGES, SYSTEM_PROMPT
+from app.modules.safety.copy_substitution import substitute_safety_tokens
 from app.shared.errors import AppError
 
 

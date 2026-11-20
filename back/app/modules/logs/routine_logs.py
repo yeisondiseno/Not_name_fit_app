@@ -11,7 +11,11 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import ComplementaryLog, PlanSession, PlanStatus, RestLog, TrainingPlan, WalkLog
-from app.modules.logs.sync_guards import assert_date_in_window, assert_day_quota, effective_client_updated_at
+from app.modules.logs.sync_guards import (
+    assert_date_in_window,
+    assert_day_quota,
+    effective_client_updated_at,
+)
 from app.modules.plan.domain.complementary_exercises import (
     COMPLEMENTARY_EXERCISE_IDS,
     MAX_COMPLEMENTARY_EXERCISE_ID_LEN,

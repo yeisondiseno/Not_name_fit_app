@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from tests.helpers import bearer, patch_onboarding, post_consent, start_and_verify
+from tests.helpers import patch_onboarding, post_consent, start_and_verify
 
 
 @pytest.fixture()

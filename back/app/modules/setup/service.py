@@ -257,12 +257,14 @@ async def patch_food_setup(
     client_updated_at: datetime,
 ) -> dict[str, Any]:
     from app.modules.food_setup.service import load_food_envelope, save_food_envelope
-    from app.modules.nutrition.domain.food_branches import derive_food_branches, f4_codes_for_storage
+    from app.modules.nutrition.domain.food_branches import (
+        derive_food_branches,
+        f4_codes_for_storage,
+    )
     from app.modules.nutrition.guardrails import apply_food_weight_lock
     from app.modules.onboarding.domain.state import effective_screening_status
     from app.modules.setup.domain.food_steps import (
         FOOD_STEP_DONE,
-        FOOD_STEP_HEALTH,
         FOOD_STEP_F1,
         FOOD_STEP_F2,
         FOOD_STEP_F3,
@@ -270,6 +272,7 @@ async def patch_food_setup(
         FOOD_STEP_F5,
         FOOD_STEP_F6,
         FOOD_STEP_GOAL,
+        FOOD_STEP_HEALTH,
     )
 
     profile = ctx.profile

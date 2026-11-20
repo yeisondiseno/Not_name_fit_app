@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-import pytest
-
-pytestmark = pytest.mark.usefixtures("v2_onboarding")
-
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +23,8 @@ from tests.helpers import (
     submit_screening,
     walk_onboarding,
 )
+
+pytestmark = pytest.mark.usefixtures("v2_onboarding")
 
 _PARQ_KEYS = {"answers", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "flagged", "identifier"}
 

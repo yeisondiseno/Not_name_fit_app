@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.db.models import HeightUnit, UserProfile, WeightUnit
+from app.db.models import HeightUnit, UserProfile
 from app.modules.units.domain.units import Quantity, convert_quantity
 
 

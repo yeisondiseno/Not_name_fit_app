@@ -6,12 +6,14 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import FoodSetup, UserProfile
 from app.modules.food_setup.schemas import FoodFlagsOwner, FoodStatusPublic
-from app.modules.nutrition.domain.food_branches import derive_food_branches, load_food_branches_ruleset
+from app.modules.nutrition.domain.food_branches import (
+    derive_food_branches,
+    load_food_branches_ruleset,
+)
 from app.modules.onboarding.domain.state import effective_screening_status
 from app.modules.plan.service import current_screening
 from app.shared.crypto import decrypt_json, encrypt_json, food_setups_aad

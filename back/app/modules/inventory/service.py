@@ -13,8 +13,8 @@ from app.db.models import (
     EquipmentInventory,
     EquipmentPackage,
     PlanStatus,
-    TrainingPlan,
     TrainingPlace,
+    TrainingPlan,
     UserProfile,
 )
 from app.modules.inventory.domain.documents import empty_home_items, validate_inventory_document

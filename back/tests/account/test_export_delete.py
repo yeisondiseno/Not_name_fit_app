@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import pytest
 from sqlalchemy import func, select
-
-pytestmark = pytest.mark.usefixtures("v2_onboarding")
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import HealthScreening, RecurringActivity, User
@@ -19,6 +17,8 @@ from tests.helpers import (
     start_and_verify,
     walk_onboarding,
 )
+
+pytestmark = pytest.mark.usefixtures("v2_onboarding")
 
 
 async def test_export_contains_decrypted_answers_and_no_store(client) -> None:

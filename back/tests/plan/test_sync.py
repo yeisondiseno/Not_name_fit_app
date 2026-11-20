@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-import pytest
-
-pytestmark = pytest.mark.usefixtures("v2_onboarding")
-
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import pytest
 import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +16,8 @@ from app.modules.plan.domain.engine import generate_plan
 from app.modules.plan.domain.hash import inputs_hash, output_hash
 from app.modules.plan.templates import load_plan_templates
 from tests.helpers import API, PARQ_CLEARED, bearer, iso_now, walk_onboarding
+
+pytestmark = pytest.mark.usefixtures("v2_onboarding")
 
 
 def _headers(tokens: dict) -> dict[str, str]:
