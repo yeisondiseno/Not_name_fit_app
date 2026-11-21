@@ -20,16 +20,19 @@ export const TodaySetupSection = () => {
   const v3 = useFlag("v3_onboarding_minimal");
   const v3Food = useFlag("v3_food_setup");
   const v3Sleep = useFlag("v3_sleep_setup");
-  const session = useSessionStore();
+  const onboardingComplete = useSessionStore((s) => s.onboardingComplete);
+  const onboardingVariant = useSessionStore((s) => s.onboardingVariant);
+  const foodSetupStep = useSessionStore((s) => s.foodSetupStep);
+  const sleepSetupStep = useSessionStore((s) => s.sleepSetupStep);
   const { redirectIfNeeded, trainingBlocked } = useBlockGate();
 
-  if (!v3 || !session.onboardingComplete) {
+  if (!v3 || !onboardingComplete) {
     return null;
   }
 
-  const foodPending = v3Food && (session.foodSetupStep ?? 0) < FOOD_STEP_DONE;
-  const sleepPending = v3Sleep && (session.sleepSetupStep ?? 0) < SLEEP_STEP_DONE;
-  const v2FinishFood = foodPending && session.onboardingVariant !== "v3";
+  const foodPending = v3Food && (foodSetupStep ?? 0) < FOOD_STEP_DONE;
+  const sleepPending = v3Sleep && (sleepSetupStep ?? 0) < SLEEP_STEP_DONE;
+  const v2FinishFood = foodPending && onboardingVariant !== "v3";
 
   const rows: { block: "training" | "food" | "sleep"; icon: typeof AppIcons.exercise; pending: boolean }[] = [
     { block: "training", icon: AppIcons.exercise, pending: trainingBlocked },

@@ -37,19 +37,22 @@ export const TrainingSetupExperienceScreen = () => {
       return;
     }
     setLoading(true);
-    await persistTrainingSetupWrite({
-      op: "setup_step",
-      payload: {
+    try {
+      goNext(TRAINING_STEP_EXPERIENCE);
+      await persistTrainingSetupWrite({
+        op: "setup_step",
+        payload: {
+          step: TRAINING_STEP_EXPERIENCE,
+          values: { training_experience: experience },
+          client_updated_at: isoNow(),
+        },
         step: TRAINING_STEP_EXPERIENCE,
-        values: { training_experience: experience },
-        client_updated_at: isoNow(),
-      },
-      step: TRAINING_STEP_EXPERIENCE,
-      profilePatch: { training_experience: experience },
-    });
-    trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_EXPERIENCE });
-    goNext(TRAINING_STEP_EXPERIENCE);
-    setLoading(false);
+        profilePatch: { training_experience: experience },
+      });
+      trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_EXPERIENCE });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

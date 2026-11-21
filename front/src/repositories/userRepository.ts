@@ -2,7 +2,7 @@
 import * as Crypto from "expo-crypto";
 
 // Utils
-import { getDatabase, isoNow, randomId } from "@/db/database";
+import { isoNow, randomId, withDatabase } from "@/db/database";
 
 // Types
 import {
@@ -86,7 +86,6 @@ export const createLocalUser = async (
     >
   > = {},
 ): Promise<LocalUser> => {
-  const db = await getDatabase();
   const id = randomId();
   const clientId = Crypto.randomUUID();
   const now = isoNow();
@@ -94,8 +93,9 @@ export const createLocalUser = async (
   const step = extras.onboardingStep ?? 0;
   const variant = extras.onboardingVariant ?? "full";
 
-  await db.runAsync(
-    `INSERT INTO users (
+  const row = await withDatabase(async (db) => {
+    await db.runAsync(
+      `INSERT INTO users (
       id, client_id, identifier, goal, training_days_per_week, target_sleep_hours,
       locale, theme_override, onboarding_complete, consent_granted_at, created_at, updated_at,
       account_state, onboarding_step, onboarding_completed_at, onboarding_variant,
@@ -120,20 +120,21 @@ export const createLocalUser = async (
       variant,
       extras.analyticsId ?? null,
       extras.trainingSetupStep ?? 0,
-    ],
-  );
+      ],
+    );
 
-  const row = await db.getFirstAsync<UserRow>("SELECT * FROM users WHERE id = ?;", [id]);
-  if (!row) {
-    throw new Error("Failed to create local user");
-  }
+    const created = await db.getFirstAsync<UserRow>("SELECT * FROM users WHERE id = ?;", [id]);
+    if (!created) {
+      throw new Error("Failed to create local user");
+    }
+    return created;
+  });
   return mapUser(row);
 };
 
 export const getActiveUser = async (): Promise<LocalUser | null> => {
-  const db = await getDatabase();
-  const row = await db.getFirstAsync<UserRow>(
-    "SELECT * FROM users ORDER BY created_at DESC LIMIT 1;",
+  const row = await withDatabase((db) =>
+    db.getFirstAsync<UserRow>("SELECT * FROM users ORDER BY created_at DESC LIMIT 1;"),
   );
   return row ? mapUser(row) : null;
 };
@@ -165,8 +166,8 @@ export type UserPatch = Partial<
   >
 >;
 
-export const updateUserProfile = async (userId: string, patch: UserPatch): Promise<LocalUser> => {
-  const db = await getDatabase();
+export const updateUserProfile = async (userId: string, patch: UserPatch): Promise<LocalUser> =>
+  withDatabase(async (db) => {
   const current = await db.getFirstAsync<UserRow>("SELECT * FROM users WHERE id = ?;", [userId]);
   if (!current) {
     throw new Error("User not found");
@@ -263,11 +264,11 @@ export const updateUserProfile = async (userId: string, patch: UserPatch): Promi
     throw new Error("User not found after update");
   }
   return mapUser(row);
-};
+  });
 
 export const deleteAllUsers = async (): Promise<void> => {
-  const db = await getDatabase();
-  await db.execAsync(`
+  await withDatabase((db) =>
+    db.execAsync(`
     DELETE FROM recovery_scores;
     DELETE FROM nutrition_checkins;
     DELETE FROM daily_checkins;
@@ -283,10 +284,10 @@ export const deleteAllUsers = async (): Promise<void> => {
     DELETE FROM equipment_inventory;
     DELETE FROM onboarding_outbox;
     DELETE FROM users;
-  `);
+  `),
+  );
 };
 
 export const clearSyncCursors = async (): Promise<void> => {
-  const db = await getDatabase();
-  await db.execAsync("DELETE FROM sync_metadata;");
+  await withDatabase((db) => db.execAsync("DELETE FROM sync_metadata;"));
 };

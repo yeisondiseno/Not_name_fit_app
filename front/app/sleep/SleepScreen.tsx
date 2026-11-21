@@ -186,11 +186,9 @@ const SleepScreenMain = () => {
 
 export const SleepScreen = () => {
   const v3Sleep = useFlag("v3_sleep_setup");
-  const session = useSessionStore();
-  const needsSetup =
-    v3Sleep &&
-    session.onboardingComplete &&
-    (session.sleepSetupStep ?? 0) < SLEEP_STEP_DONE;
+  const onboardingComplete = useSessionStore((s) => s.onboardingComplete);
+  const sleepSetupStep = useSessionStore((s) => s.sleepSetupStep ?? 0);
+  const needsSetup = v3Sleep && onboardingComplete && sleepSetupStep < SLEEP_STEP_DONE;
   if (needsSetup) {
     return <SleepSetupBaselineScreen />;
   }

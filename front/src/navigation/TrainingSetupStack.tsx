@@ -1,5 +1,5 @@
 // React
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 // Libraries
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
@@ -31,8 +31,9 @@ const Stack = createNativeStackNavigator<TrainingSetupStackParamList>();
 export const TrainingSetupStack = () => {
   const theme = useTheme();
   const { t } = useTranslation("onboarding");
-  const step = useSessionStore((state) => state.trainingSetupStep ?? 0);
-  const initialRouteName = routeForTrainingStep(step);
+  const [initialRouteName] = useState(() =>
+    routeForTrainingStep(useSessionStore.getState().trainingSetupStep ?? 0),
+  );
 
   useEffect(() => {
     trackEvent("setup_started", { block: "training" });

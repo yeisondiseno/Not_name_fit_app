@@ -51,14 +51,29 @@ export const persistTrainingSetupWrite = async (input: {
     goal:
       (input.profilePatch?.goal as import("@/domain/types").UserGoal | undefined) ?? user.goal,
   });
-  useSessionStore.getState().setSession({
-    trainingSetupStep: nextStep,
-    trainingSetupCompletedAt:
-      input.trainingSetupCompletedAt ?? useSessionStore.getState().trainingSetupCompletedAt,
-    accountState: input.accountState ?? useSessionStore.getState().accountState,
-  });
   await enqueueOutbox(input.op, input.payload);
-  void flushOutbox();
+  if (input.op === "setup_complete_training" || input.trainingSetupCompletedAt !== undefined) {
+    queueMicrotask(() => {
+      void flushOutbox().catch(() => undefined);
+    });
+  }
+  const session = useSessionStore.getState();
+  const patch: {
+    trainingSetupCompletedAt?: string | null;
+    accountState?: import("@/domain/types").AccountState;
+  } = {};
+  if (
+    input.trainingSetupCompletedAt !== undefined &&
+    input.trainingSetupCompletedAt !== session.trainingSetupCompletedAt
+  ) {
+    patch.trainingSetupCompletedAt = input.trainingSetupCompletedAt;
+  }
+  if (input.accountState !== undefined && input.accountState !== session.accountState) {
+    patch.accountState = input.accountState;
+  }
+  if (Object.keys(patch).length > 0) {
+    useSessionStore.getState().setSession(patch);
+  }
 };
 
 const readPlace = (profileJson: string | null): "gym" | "home" | null => {
@@ -76,8 +91,6 @@ const readPlace = (profileJson: string | null): "gym" | "home" | null => {
 export const useTrainingSetup = () => {
   const navigation =
     useNavigation<NativeStackNavigationProp<TrainingSetupStackParamList>>();
-  const step = useSessionStore((state) => state.trainingSetupStep ?? 0);
-
   const goNext = useCallback(
     (fromStep: number, trainingPlace?: "gym" | "home" | null) => {
       const next = advanceTrainingStep(fromStep, trainingPlace);
@@ -86,5 +99,5 @@ export const useTrainingSetup = () => {
     [navigation],
   );
 
-  return { step, goNext, persist: persistTrainingSetupWrite };
+  return { goNext, persist: persistTrainingSetupWrite };
 };

@@ -8,9 +8,9 @@ import { useSessionStore } from "@/stores/appStores";
 
 /** Food tab — v3 setup gate, then anchors. */
 export const NutritionScreen = () => {
-  const session = useSessionStore();
-  const inFoodSetup =
-    session.onboardingComplete && (session.foodSetupStep ?? 0) < FOOD_STEP_DONE;
+  const onboardingComplete = useSessionStore((s) => s.onboardingComplete);
+  const foodSetupStep = useSessionStore((s) => s.foodSetupStep ?? 0);
+  const inFoodSetup = onboardingComplete && foodSetupStep < FOOD_STEP_DONE;
   if (inFoodSetup) {
     return <FoodSetupStack />;
   }

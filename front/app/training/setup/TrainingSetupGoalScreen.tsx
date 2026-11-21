@@ -32,20 +32,24 @@ export const TrainingSetupGoalScreen = () => {
     });
   }, []);
 
-  const onContinue = async (): Promise<void> => {
+  const onContinue = (): void => {
     if (!goal) {
       return;
     }
     setLoading(true);
-    await persistTrainingSetupWrite({
+    goNext(TRAINING_STEP_GOAL);
+    void persistTrainingSetupWrite({
       op: "setup_step",
       payload: { step: TRAINING_STEP_GOAL, values: { goal }, client_updated_at: isoNow() },
       step: TRAINING_STEP_GOAL,
       profilePatch: { goal },
-    });
-    trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_GOAL });
-    goNext(TRAINING_STEP_GOAL);
-    setLoading(false);
+    })
+      .then(() => {
+        trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_GOAL });
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   };
 
   return (
@@ -53,7 +57,7 @@ export const TrainingSetupGoalScreen = () => {
       title={t("goalTitle")}
       continueLabel={t("common:continue")}
       continueTestID="training-setup-continue"
-      onContinue={() => void onContinue()}
+      onContinue={onContinue}
       continueDisabled={!goal}
       loading={loading}
     >

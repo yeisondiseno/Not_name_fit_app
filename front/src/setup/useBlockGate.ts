@@ -10,6 +10,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { readCachedProfile } from "@/onboarding/useOnboardingState";
 import { resolvedTrainingSetupRoute, type SetupGateInput } from "@/setup/gates";
 import { getCurrentScreening } from "@/screening/screeningStore";
+import { getActiveUser } from "@/repositories/userRepository";
 import { useFlag } from "@/flags/useFlag";
 import { FOOD_STEP_DONE } from "@/setup/foodSteps";
 import { SLEEP_STEP_DONE } from "@/setup/sleepSteps";
@@ -31,10 +32,15 @@ export const useBlockGate = () => {
   const v3Training = useFlag("v3_training_setup");
   const v3Food = useFlag("v3_food_setup");
   const v3Sleep = useFlag("v3_sleep_setup");
-  const session = useSessionStore();
+  const onboardingComplete = useSessionStore((s) => s.onboardingComplete);
+  const onboardingVariant = useSessionStore((s) => s.onboardingVariant);
+  const trainingSetupCompletedAt = useSessionStore((s) => s.trainingSetupCompletedAt);
+  const foodSetupStep = useSessionStore((s) => s.foodSetupStep);
+  const sleepSetupStep = useSessionStore((s) => s.sleepSetupStep);
 
   const redirectIfNeeded = useCallback(
     async (block: SetupBlock): Promise<boolean> => {
+      const session = useSessionStore.getState();
       if (!v3 || !session.onboardingComplete) {
         return false;
       }
@@ -52,18 +58,20 @@ export const useBlockGate = () => {
       if (session.trainingSetupCompletedAt !== null) {
         return false;
       }
-      const [profile, screening] = await Promise.all([
+      const [profile, screening, user] = await Promise.all([
         readCachedProfile(),
         getCurrentScreening(),
+        getActiveUser(),
       ]);
+      const trainingSetupStep = user?.trainingSetupStep ?? session.trainingSetupStep ?? 0;
       const input: SetupGateInput = {
         v3TrainingSetup: true,
         onboardingVariant: session.onboardingVariant,
         onboardingComplete: session.onboardingComplete,
         trainingSetupCompletedAt: session.trainingSetupCompletedAt,
-        trainingSetupStep: session.trainingSetupStep ?? 0,
+        trainingSetupStep,
         healthCheckAnswered: screening !== null,
-        goalSet: (session.trainingSetupStep ?? 0) >= 2 || Boolean(profile.goal),
+        goalSet: trainingSetupStep >= 2 || Boolean(profile.goal),
         accountState: session.accountState,
       };
       const route = resolvedTrainingSetupRoute(input, profile.training_place ?? null);
@@ -73,15 +81,15 @@ export const useBlockGate = () => {
       });
       return true;
     },
-    [navigation, session, v3, v3Training],
+    [navigation, v3, v3Food, v3Sleep, v3Training],
   );
 
   const trainingBlocked =
     v3 &&
     v3Training &&
-    session.onboardingVariant === "v3" &&
-    session.onboardingComplete &&
-    session.trainingSetupCompletedAt === null;
+    onboardingVariant === "v3" &&
+    onboardingComplete &&
+    trainingSetupCompletedAt === null;
 
   return { redirectIfNeeded, trainingBlocked };
 };

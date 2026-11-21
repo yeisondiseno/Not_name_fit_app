@@ -160,11 +160,27 @@ export const sendOutboxEntry = async (entry: OutboxEntry): Promise<void> => {
   }
 };
 
-export const flushOutbox = async (): Promise<FlushResult> =>
-  flushOutboxWith({
-    listEntries: listOutbox,
-    incrementAttempt: incrementOutboxAttempt,
-    deleteEntry: deleteOutboxEntry,
-    send: sendOutboxEntry,
-    sleep,
-  });
+let flushTail: Promise<FlushResult> = Promise.resolve("ok");
+
+export const flushOutbox = (): Promise<FlushResult> => {
+  const next = flushTail.then(
+    () =>
+      flushOutboxWith({
+        listEntries: listOutbox,
+        incrementAttempt: incrementOutboxAttempt,
+        deleteEntry: deleteOutboxEntry,
+        send: sendOutboxEntry,
+        sleep,
+      }),
+    () =>
+      flushOutboxWith({
+        listEntries: listOutbox,
+        incrementAttempt: incrementOutboxAttempt,
+        deleteEntry: deleteOutboxEntry,
+        send: sendOutboxEntry,
+        sleep,
+      }),
+  );
+  flushTail = next.catch((): FlushResult => "retrying");
+  return next;
+};

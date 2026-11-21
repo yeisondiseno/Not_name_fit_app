@@ -10,7 +10,7 @@ import { getAccessToken } from "@/api/tokenStore";
 import { registerPushTokenIfPossible } from "@/notifications/push";
 import { runFullSync } from "@/sync/engine";
 import { refreshRulesetIfNeeded } from "@/sync/rulesetSync";
-import { refreshFlags } from "@/flags/flags";
+import { getFlag, refreshFlags } from "@/flags/flags";
 import { flushOutbox } from "@/onboarding/outbox";
 import { reconcileOnboarding } from "@/onboarding/reconcile";
 import { useSyncStore } from "@/stores/syncStore";
@@ -36,12 +36,21 @@ export const useSyncLifecycle = (): { syncNow: () => Promise<void> } => {
     setStatus("syncing");
     try {
       await refreshFlags();
-      const accountState = useSessionStore.getState().accountState;
+      const session = useSessionStore.getState();
+      const accountState = session.accountState;
+      const trainingSetupInProgress =
+        getFlag("v3_training_setup") &&
+        session.onboardingComplete &&
+        session.trainingSetupCompletedAt === null;
       if (accountState === "onboarding" || accountState === "blocked") {
         await flushOutbox();
         await reconcileOnboarding();
       } else {
         await flushOutbox();
+      }
+      if (trainingSetupInProgress) {
+        setSynced(new Date().toISOString());
+        return;
       }
       await refreshRulesetIfNeeded();
       await runFullSync();

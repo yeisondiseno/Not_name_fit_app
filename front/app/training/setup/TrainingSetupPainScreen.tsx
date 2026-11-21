@@ -24,18 +24,21 @@ export const TrainingSetupPainScreen = () => {
       return;
     }
     setLoading(true);
-    await persistTrainingSetupWrite({
-      op: "setup_step",
-      payload: {
+    try {
+      goNext(TRAINING_STEP_PAIN);
+      await persistTrainingSetupWrite({
+        op: "setup_step",
+        payload: {
+          step: TRAINING_STEP_PAIN,
+          values: { has_pain: hasPain },
+          client_updated_at: isoNow(),
+        },
         step: TRAINING_STEP_PAIN,
-        values: { has_pain: hasPain },
-        client_updated_at: isoNow(),
-      },
-      step: TRAINING_STEP_PAIN,
-    });
-    trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_PAIN });
-    goNext(TRAINING_STEP_PAIN);
-    setLoading(false);
+      });
+      trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_PAIN });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

@@ -65,6 +65,7 @@ export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
     derived: ReturnType<typeof deriveStatus>,
   ): Promise<void> => {
     setLoading(true);
+    try {
     const clientId = Crypto.randomUUID();
     const answeredAt = isoNow();
     const answeredIn = answeredInForMode();
@@ -82,16 +83,21 @@ export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
     if (resolvedMode === "training_setup") {
       trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_HEALTH });
       const limited = derived.status === "limited";
-      await persistTrainingSetupWrite({
-        op: "health_screening",
-        payload: { client_id: clientId, answered_in: "training" },
-        step: TRAINING_STEP_HEALTH,
-        accountState: limited ? "active_limited" : undefined,
-      });
       if (limited) {
+        await persistTrainingSetupWrite({
+          op: "health_screening",
+          payload: { client_id: clientId, answered_in: "training" },
+          step: TRAINING_STEP_HEALTH,
+          accountState: "active_limited",
+        });
         navigation.navigate("TrainingSetupLimited" as never);
       } else {
         trainingSetup.goNext(TRAINING_STEP_HEALTH);
+        void persistTrainingSetupWrite({
+          op: "health_screening",
+          payload: { client_id: clientId, answered_in: "training" },
+          step: TRAINING_STEP_HEALTH,
+        });
       }
     } else if (resolvedMode === "food_setup") {
       trackEvent("setup_step_completed", { block: "food", step: "safety_screens_done" });
@@ -113,7 +119,9 @@ export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
         navigation.goBack();
       }
     }
-    setLoading(false);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

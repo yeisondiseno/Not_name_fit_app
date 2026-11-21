@@ -16,7 +16,6 @@ import {
 
 // Utils
 import { FOOD_STEP_DONE, foodAnalyticsStage, routeForFoodStep } from "@/setup/foodSteps";
-import { getActiveUser } from "@/repositories/userRepository";
 import { useSessionStore } from "@/stores/appStores";
 import { getCompactHeaderOptions } from "@/navigation/headerOptions";
 import { trackEvent } from "@/analytics/events";
@@ -29,12 +28,10 @@ const Stack = createNativeStackNavigator<FoodSetupStackParamList>();
 
 export const FoodSetupStack = () => {
   const theme = useTheme();
-  const step = useSessionStore((s) => s.foodSetupStep ?? 0);
-  const [goalSet, setGoalSet] = useState(false);
-  useEffect(() => {
-    void getActiveUser().then((user) => setGoalSet(Boolean(user?.goal)));
-  }, []);
-  const initialRouteName = routeForFoodStep(step, goalSet);
+  const [initialRouteName] = useState(() => {
+    const step = useSessionStore.getState().foodSetupStep ?? 0;
+    return routeForFoodStep(step, false);
+  });
 
   useEffect(() => {
     trackEvent("setup_started", { block: "food" });

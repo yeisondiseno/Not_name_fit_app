@@ -64,6 +64,7 @@ export const TrainingSetupInventoryScreen = () => {
       },
       step: TRAINING_STEP_INVENTORY,
     });
+    goNext(TRAINING_STEP_INVENTORY, "home");
     await persistTrainingSetupWrite({
       op: "setup_step",
       payload: {
@@ -76,7 +77,6 @@ export const TrainingSetupInventoryScreen = () => {
     });
     trackEvent("inventory_completed", { place: "home" });
     trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_INVENTORY });
-    goNext(TRAINING_STEP_INVENTORY, "home");
     setLoading(false);
   };
 

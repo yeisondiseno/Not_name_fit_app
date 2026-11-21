@@ -41,19 +41,22 @@ export const TrainingSetupDaysScreen = () => {
 
   const onContinue = async (): Promise<void> => {
     setLoading(true);
-    await persistTrainingSetupWrite({
-      op: "setup_step",
-      payload: {
+    try {
+      goNext(TRAINING_STEP_DAYS);
+      await persistTrainingSetupWrite({
+        op: "setup_step",
+        payload: {
+          step: TRAINING_STEP_DAYS,
+          values: { days_per_week: days, session_minutes: minutes },
+          client_updated_at: isoNow(),
+        },
         step: TRAINING_STEP_DAYS,
-        values: { days_per_week: days, session_minutes: minutes },
-        client_updated_at: isoNow(),
-      },
-      step: TRAINING_STEP_DAYS,
-      profilePatch: { days_per_week: days, session_minutes: minutes },
-    });
-    trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_DAYS });
-    goNext(TRAINING_STEP_DAYS);
-    setLoading(false);
+        profilePatch: { days_per_week: days, session_minutes: minutes },
+      });
+      trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_DAYS });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

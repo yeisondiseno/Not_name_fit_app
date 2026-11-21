@@ -40,6 +40,7 @@ export const TrainingSetupPlaceScreen = () => {
       });
       void flushOutbox();
     }
+    goNext(TRAINING_STEP_PLACE, place);
     await persistTrainingSetupWrite({
       op: "setup_step",
       payload: {
@@ -52,7 +53,6 @@ export const TrainingSetupPlaceScreen = () => {
       trainingPlace: place,
     });
     trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_PLACE });
-    goNext(TRAINING_STEP_PLACE, place);
     setLoading(false);
   };
 

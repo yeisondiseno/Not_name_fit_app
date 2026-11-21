@@ -1,5 +1,5 @@
 // Utils
-import { getDatabase, isoNow, randomId } from "@/db/database";
+import { isoNow, randomId, withDatabase } from "@/db/database";
 import { assertOutboxPayload } from "@/setup/outboxSchemas";
 
 export type OutboxOp =
@@ -47,9 +47,8 @@ const mapEntry = (row: OutboxRow): OutboxEntry => ({
 });
 
 export const listOutbox = async (): Promise<OutboxEntry[]> => {
-  const db = await getDatabase();
-  const rows = await db.getAllAsync<OutboxRow>(
-    "SELECT * FROM onboarding_outbox ORDER BY seq ASC;",
+  const rows = await withDatabase((db) =>
+    db.getAllAsync<OutboxRow>("SELECT * FROM onboarding_outbox ORDER BY seq ASC;"),
   );
   return rows.map(mapEntry);
 };
@@ -61,42 +60,43 @@ export const enqueueOutbox = async (
 ): Promise<OutboxEntry> => {
   const durable = preparedPayload ?? payload;
   assertOutboxPayload(op, durable);
-  const db = await getDatabase();
-  const last = await db.getFirstAsync<{ seq: number }>(
-    "SELECT seq FROM onboarding_outbox ORDER BY seq DESC LIMIT 1;",
-  );
-  const seq = (last?.seq ?? 0) + 1;
-  const entry: OutboxEntry = {
-    id: randomId(),
-    seq,
-    op,
-    payloadJson: JSON.stringify(durable),
-    attempts: 0,
-    lastErrorCode: null,
-    createdAt: isoNow(),
-  };
-  await db.runAsync(
-    `INSERT INTO onboarding_outbox (id, seq, op, payload_json, attempts, last_error_code, created_at)
-     VALUES (?, ?, ?, ?, 0, NULL, ?);`,
-    [entry.id, entry.seq, entry.op, entry.payloadJson, entry.createdAt],
-  );
-  return entry;
+  const createdAt = isoNow();
+  return withDatabase(async (db) => {
+    const last = await db.getFirstAsync<{ seq: number }>(
+      "SELECT seq FROM onboarding_outbox ORDER BY seq DESC LIMIT 1;",
+    );
+    const seq = (last?.seq ?? 0) + 1;
+    const entry: OutboxEntry = {
+      id: randomId(),
+      seq,
+      op,
+      payloadJson: JSON.stringify(durable),
+      attempts: 0,
+      lastErrorCode: null,
+      createdAt,
+    };
+    await db.runAsync(
+      `INSERT INTO onboarding_outbox (id, seq, op, payload_json, attempts, last_error_code, created_at)
+       VALUES (?, ?, ?, ?, 0, NULL, ?);`,
+      [entry.id, entry.seq, entry.op, entry.payloadJson, entry.createdAt],
+    );
+    return entry;
+  });
 };
 
 export const incrementOutboxAttempt = async (id: string, errorCode: string | null): Promise<void> => {
-  const db = await getDatabase();
-  await db.runAsync(
-    "UPDATE onboarding_outbox SET attempts = attempts + 1, last_error_code = ? WHERE id = ?;",
-    [errorCode, id],
+  await withDatabase((db) =>
+    db.runAsync(
+      "UPDATE onboarding_outbox SET attempts = attempts + 1, last_error_code = ? WHERE id = ?;",
+      [errorCode, id],
+    ),
   );
 };
 
 export const deleteOutboxEntry = async (id: string): Promise<void> => {
-  const db = await getDatabase();
-  await db.runAsync("DELETE FROM onboarding_outbox WHERE id = ?;", [id]);
+  await withDatabase((db) => db.runAsync("DELETE FROM onboarding_outbox WHERE id = ?;", [id]));
 };
 
 export const deleteAllOutbox = async (): Promise<void> => {
-  const db = await getDatabase();
-  await db.execAsync("DELETE FROM onboarding_outbox;");
+  await withDatabase((db) => db.execAsync("DELETE FROM onboarding_outbox;"));
 };
