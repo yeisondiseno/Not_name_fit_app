@@ -25,7 +25,7 @@ export const TrainingStack = () => {
   const theme = useTheme();
 
   return (
-    <Stack.Navigator screenOptions={{ ...getCompactHeaderOptions(theme), detachInactiveScreens: true }}>
+    <Stack.Navigator screenOptions={getCompactHeaderOptions(theme)}>
       <Stack.Screen name="TrainingHome" component={TrainingHomeScreen} options={{ title: t("title") }} />
       <Stack.Screen name="TrainingSession" component={TrainingSessionRoute} options={{ title: t("todayTitle") }} />
       <Stack.Screen name="TrainingWeek" component={TrainingWeekScreen} options={{ title: t("weekTitle") }} />

@@ -36,8 +36,6 @@ export const useBlockGate = () => {
   const onboardingComplete = useSessionStore((s) => s.onboardingComplete);
   const onboardingVariant = useSessionStore((s) => s.onboardingVariant);
   const trainingSetupCompletedAt = useSessionStore((s) => s.trainingSetupCompletedAt);
-  const foodSetupStep = useSessionStore((s) => s.foodSetupStep);
-  const sleepSetupStep = useSessionStore((s) => s.sleepSetupStep);
 
   const redirectIfNeeded = useCallback(
     async (block: SetupBlock): Promise<boolean> => {

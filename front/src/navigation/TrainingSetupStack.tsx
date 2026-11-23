@@ -55,7 +55,6 @@ export const TrainingSetupStack = () => {
       ...getCompactHeaderOptions(theme),
       headerTitle: hiddenHeaderTitle,
       contentStyle: { backgroundColor: theme.colors.background },
-      detachInactiveScreens: true as const,
     }),
     [theme],
   );
