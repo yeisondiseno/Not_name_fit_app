@@ -1,6 +1,5 @@
 // Libraries
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useTranslation } from "react-i18next";
 
 // Screens
 import { TrainingSetupStack } from "@/navigation/TrainingSetupStack";
@@ -11,40 +10,28 @@ import { TrainingHomeScreen } from "@/app/training/TrainingHomeScreen";
 import { TrainingPlanScreen } from "@/app/training/TrainingPlanScreen";
 import { TrainingWeekScreen } from "@/app/training/TrainingWeekScreen";
 
-// Utils
-import { getCompactHeaderOptions } from "@/navigation/headerOptions";
-import { useTheme } from "@/ui/theme/ThemeProvider";
-
 // Types
 import type { TrainingStackParamList } from "@/navigation/types";
+import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
 
 const Stack = createNativeStackNavigator<TrainingStackParamList>();
 
-export const TrainingStack = () => {
-  const { t } = useTranslation("training");
-  const theme = useTheme();
-
-  return (
-    <Stack.Navigator screenOptions={{ ...getCompactHeaderOptions(theme), detachInactiveScreens: true }}>
-      <Stack.Screen name="TrainingHome" component={TrainingHomeScreen} options={{ title: t("title") }} />
-      <Stack.Screen name="TrainingSession" component={TrainingSessionRoute} options={{ title: t("todayTitle") }} />
-      <Stack.Screen name="TrainingWeek" component={TrainingWeekScreen} options={{ title: t("weekTitle") }} />
-      <Stack.Screen name="TrainingPlan" component={TrainingPlanScreen} options={{ title: t("planTitle") }} />
-      <Stack.Screen
-        name="TrainingHistory"
-        component={TrainingHistoryScreen}
-        options={{ title: t("historyTitle") }}
-      />
-      <Stack.Screen
-        name="TrainingLogAnother"
-        component={LogAnotherScreen}
-        options={{ title: t("logAnother") }}
-      />
-      <Stack.Screen
-        name="TrainingSetup"
-        component={TrainingSetupStack}
-        options={{ headerShown: false }}
-      />
-    </Stack.Navigator>
-  );
+const screenOptions: NativeStackNavigationOptions = {
+  detachInactiveScreens: false,
+  headerShadowVisible: false,
+  headerBackTitleVisible: false,
 };
+
+const TRAINING_SETUP_OPTIONS: NativeStackNavigationOptions = { headerShown: false };
+
+export const TrainingStack = () => (
+  <Stack.Navigator screenOptions={screenOptions}>
+    <Stack.Screen name="TrainingHome" component={TrainingHomeScreen} />
+    <Stack.Screen name="TrainingSession" component={TrainingSessionRoute} />
+    <Stack.Screen name="TrainingWeek" component={TrainingWeekScreen} />
+    <Stack.Screen name="TrainingPlan" component={TrainingPlanScreen} />
+    <Stack.Screen name="TrainingHistory" component={TrainingHistoryScreen} />
+    <Stack.Screen name="TrainingLogAnother" component={LogAnotherScreen} />
+    <Stack.Screen name="TrainingSetup" component={TrainingSetupStack} options={TRAINING_SETUP_OPTIONS} />
+  </Stack.Navigator>
+);

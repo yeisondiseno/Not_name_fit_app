@@ -45,7 +45,11 @@ export const OnboardingScaffold = ({
 
   return (
     <View style={styles.root} testID={screenTestID}>
-      <ScreenScroll style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+      <ScreenScroll
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showSyncBanner={false}
+      >
         <Stack>
           {progressLabel ? (
             <OnboardingProgress label={progressLabel} testID="onboarding-progress" />
