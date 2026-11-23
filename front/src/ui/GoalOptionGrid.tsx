@@ -20,6 +20,7 @@ type GoalOption<T extends string> = {
   accessibilityHint?: string;
 };
 
+/** testID children use `${testID}-${value}` for Maestro (e.g. training-goal-health). */
 type GoalOptionGridProps<T extends string> = {
   options: GoalOption<T>[];
   value: T | null;
