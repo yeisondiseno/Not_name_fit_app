@@ -11,17 +11,24 @@ import type {
   UserGoal,
 } from "@/domain/types";
 
+export type Quantity = { value: number; unit: string };
+
 export type ProfileV2 = {
   birth_year: number | null;
   sex: Sex | null;
   weight_kg: number | null;
   height_cm: number | null;
+  unit_system?: "imperial" | "metric" | null;
+  weight?: Quantity | null;
+  height?: Quantity | null;
   goal: UserGoal | null;
   training_experience: TrainingExperience | null;
   days_per_week: number | null;
   training_weekdays: number[] | null;
   session_minutes: 30 | 45 | 60 | 75 | null;
   equipment: EquipmentAccess | null;
+  /** v3 training setup — home vs gym (TRD §7.14). */
+  training_place?: "gym" | "home" | null;
   other_activities: ActivityKind[] | null;
   sleep_baseline_hours: number | null;
   weight_tracking_enabled: boolean;

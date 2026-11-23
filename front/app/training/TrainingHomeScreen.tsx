@@ -42,7 +42,7 @@ export const TrainingHomeScreen = () => {
   const [painAreas, setPainAreas] = useState<string[]>([]);
   const home = useTrainingHome(locale, tick);
   const { run, loading } = useLogAction();
-  const coachProposals = useFlag("slice_e_coach_proposals");
+  const coachProposals = useFlag("v3_mesocycle_closing");
   const { proposal, reload: reloadProposal } = usePendingProposal(home.userId, tick);
   const [decisionBusy, setDecisionBusy] = useState(false);
 

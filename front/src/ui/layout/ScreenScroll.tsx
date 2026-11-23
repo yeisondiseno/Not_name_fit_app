@@ -17,6 +17,8 @@ type ScreenScrollProps = ScrollViewProps & {
   footerInset?: number;
   /** Screens with a nav header should omit top — default excludes top safe area. */
   safeAreaEdges?: Edge[];
+  /** Off for nested flows (e.g. training setup) where the banner retriggers layout loops. */
+  showSyncBanner?: boolean;
 };
 
 export const ScreenScroll = ({
@@ -24,6 +26,7 @@ export const ScreenScroll = ({
   header,
   footerInset = 0,
   safeAreaEdges = ["left", "right"],
+  showSyncBanner = true,
   contentContainerStyle,
   ...rest
 }: ScreenScrollProps) => {
@@ -36,7 +39,7 @@ export const ScreenScroll = ({
 
   return (
     <SafeAreaView style={styles.safe} edges={safeAreaEdges}>
-      <SyncStatusBanner />
+      {showSyncBanner ? <SyncStatusBanner /> : null}
       {header}
       <ScrollView
         contentContainerStyle={[styles.content, contentContainerStyle]}

@@ -17,8 +17,10 @@ if ! adb devices | grep -q "device$"; then
   exit 1
 fi
 
-export MAESTRO_APP_ID="${MAESTRO_APP_ID:-host.exp.exponent}"
-export MAESTRO_TEST_EMAIL="${MAESTRO_TEST_EMAIL:-e2e.test@notnamefit.app}"
+export APP_ID="${APP_ID:-${MAESTRO_APP_ID:-com.notnamefit.app}}"
+export TEST_EMAIL="${TEST_EMAIL:-${MAESTRO_TEST_EMAIL:-e2e.test@notnamefit.app}}"
+export MAESTRO_APP_ID="$APP_ID"
+export MAESTRO_TEST_EMAIL="$TEST_EMAIL"
 
-echo "Running Maestro flow: $FLOW (appId=$MAESTRO_APP_ID)"
-maestro test --config "$ROOT/.maestro/config.yaml" "$FLOWS_DIR/$FLOW"
+echo "Running Maestro flow: $FLOW (appId=$APP_ID)"
+bash "$ROOT/scripts/maestro-with-env.sh" "$FLOWS_DIR/$FLOW"

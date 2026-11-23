@@ -22,7 +22,7 @@ from app.modules.onboarding.domain.state import effective_screening_status
 from app.modules.plan.domain.engine import Plan, generate_plan
 from app.modules.plan.domain.hash import inputs_hash, output_hash
 from app.modules.plan.snapshot import allowlist_inputs_snapshot, snapshot_for_store
-from app.modules.plan.templates import load_plan_templates
+from app.modules.plan.templates import TemplateVersion, load_plan_templates
 
 
 def iso_monday(day: date) -> date:
@@ -62,9 +62,15 @@ async def server_effective_screening_status(
 
 async def plan_writes_allowed(session: AsyncSession, user_id: UUID) -> bool:
     """Onboarding complete AND server effective status is cleared (BSEC-B-001)."""
+    from app.modules.config.flags import get_flags
+    from app.modules.onboarding.domain.state import is_v3_flow, profile_onboarding_variant
+
     profile = await session.get(UserProfile, user_id)
     if profile is None or profile.onboarding_completed_at is None or profile.blocked_at is not None:
         return False
+    if get_flags()["v3_training_setup"] and is_v3_flow(profile_onboarding_variant(profile)):
+        if profile.training_setup_completed_at is None:
+            return False
     return await server_effective_screening_status(session, user_id) == "cleared"
 
 
@@ -133,8 +139,10 @@ async def persistable_snapshot(
             rebuilt["training_status"] = profile.training_experience.value
         if profile.session_minutes is not None:
             rebuilt["session_minutes"] = profile.session_minutes
-        if profile.equipment is not None:
-            rebuilt["equipment"] = profile.equipment.value
+        if profile.training_place is not None:
+            rebuilt["equipment"] = (
+                "full_gym" if profile.training_place.value == "gym" else "bodyweight"
+            )
         if effective_status is not None:
             rebuilt["effective_screening_status"] = effective_status
         return allowlist_inputs_snapshot(rebuilt)
@@ -158,12 +166,13 @@ async def insert_plan_rows(
     plan_client_id: UUID,
     activity_id_by_kind: dict[str, UUID],
     now: datetime,
+    version: int = 1,
 ) -> TrainingPlan:
     start, end = mesocycle_bounds(starts_on, int(plan["mesocycle_weeks"]))
     row = TrainingPlan(
         user_id=user_id,
         client_id=plan_client_id,
-        version=1,
+        version=version,
         status=PlanStatus.active,
         template_version=plan["template_version"],
         generator_version=plan["generator_version"],
@@ -216,8 +225,9 @@ async def create_initial_plan(
     activity_id_by_kind: dict[str, UUID],
     now: datetime | None = None,
     today: date | None = None,
+    template_version: TemplateVersion = "plan_templates.v1",
 ) -> TrainingPlan:
-    templates = load_plan_templates()
+    templates = load_plan_templates(template_version)
     plan = generate_plan(inputs, templates)
     stamp = now or datetime.now(UTC)
     start = iso_monday(today or stamp.date())

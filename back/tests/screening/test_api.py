@@ -13,7 +13,6 @@ from tests.helpers import (
     PARQ_CLEARED,
     PARQ_LIMITED_Q5,
     PARQ_OBSTETRIC,
-    adult_birth_year,
     bearer,
     iso_now,
     patch_onboarding,
@@ -23,12 +22,22 @@ from tests.helpers import (
 )
 
 
+async def _post_screening(
+    client,
+    tokens: dict[str, object],
+    answers: dict[str, bool],
+    **kwargs: object,
+) -> object:
+    kwargs.setdefault("answered_in", "training")
+    return await submit_screening(client, tokens, answers, **kwargs)
+
+
 async def _after_about_you(client) -> dict[str, object]:
     tokens = await start_and_verify(client)
     await post_consent(client, tokens)
-    about = await patch_onboarding(
-        client, tokens, 1, {"birth_year": adult_birth_year(), "sex": "female"}
-    )
+    from tests.helpers import v3_about_you_values
+
+    about = await patch_onboarding(client, tokens, 1, v3_about_you_values())
     assert about.status_code == 200
     return tokens
 
@@ -42,7 +51,7 @@ async def test_post_before_consent_is_409(client) -> None:
 
 async def test_response_has_only_status(client) -> None:
     tokens = await _after_about_you(client)
-    response = await submit_screening(client, tokens, PARQ_LIMITED_Q5)
+    response = await _post_screening(client, tokens, PARQ_LIMITED_Q5)
     assert response.status_code == 201
     assert response.json() == {"status": "limited"}
 
@@ -50,9 +59,9 @@ async def test_response_has_only_status(client) -> None:
 async def test_replay_same_client_id_200(client) -> None:
     tokens = await _after_about_you(client)
     client_id = str(uuid.uuid4())
-    first = await submit_screening(client, tokens, PARQ_CLEARED, client_id=client_id)
+    first = await _post_screening(client, tokens, PARQ_CLEARED, client_id=client_id)
     assert first.status_code == 201
-    replay = await submit_screening(client, tokens, PARQ_CLEARED, client_id=client_id)
+    replay = await _post_screening(client, tokens, PARQ_CLEARED, client_id=client_id)
     assert replay.status_code == 200
     assert replay.json() == {"status": "cleared"}
 
@@ -60,18 +69,18 @@ async def test_replay_same_client_id_200(client) -> None:
 async def test_same_id_different_answers_409(client) -> None:
     tokens = await _after_about_you(client)
     client_id = str(uuid.uuid4())
-    first = await submit_screening(client, tokens, PARQ_CLEARED, client_id=client_id)
+    first = await _post_screening(client, tokens, PARQ_CLEARED, client_id=client_id)
     assert first.status_code == 201
-    conflict = await submit_screening(client, tokens, PARQ_LIMITED_Q5, client_id=client_id)
+    conflict = await _post_screening(client, tokens, PARQ_LIMITED_Q5, client_id=client_id)
     assert conflict.status_code == 409
     assert conflict.json()["detail"]["code"] == "client_id_conflict"
 
 
 async def test_redo_supersedes_one_current_row(client, session: AsyncSession) -> None:
     tokens = await _after_about_you(client)
-    first = await submit_screening(client, tokens, PARQ_CLEARED)
+    first = await _post_screening(client, tokens, PARQ_CLEARED)
     assert first.status_code == 201
-    second = await submit_screening(client, tokens, PARQ_LIMITED_Q5)
+    second = await _post_screening(client, tokens, PARQ_LIMITED_Q5)
     assert second.status_code == 201
     user = await session.scalar(select(User).where(User.identifier == tokens["identifier"]))
     assert user is not None
@@ -88,7 +97,7 @@ async def test_redo_supersedes_one_current_row(client, session: AsyncSession) ->
 
 async def test_get_current_returns_ids_not_answers(client) -> None:
     tokens = await _after_about_you(client)
-    await submit_screening(client, tokens, PARQ_LIMITED_Q5)
+    await _post_screening(client, tokens, PARQ_LIMITED_Q5)
     response = await client.get(
         f"{API}/health-screenings/current", headers=bearer(tokens["access_token"])
     )
@@ -103,7 +112,7 @@ async def test_get_current_returns_ids_not_answers(client) -> None:
 
 async def test_clearance_kind_mismatch_422(client) -> None:
     tokens = await _after_about_you(client)
-    await submit_screening(client, tokens, PARQ_OBSTETRIC)
+    await _post_screening(client, tokens, PARQ_OBSTETRIC)
     response = await client.post(
         f"{API}/health-screenings/current/clearance",
         headers=bearer(tokens["access_token"]),
@@ -115,7 +124,7 @@ async def test_clearance_kind_mismatch_422(client) -> None:
 
 async def test_clearance_on_cleared_409(client) -> None:
     tokens = await _after_about_you(client)
-    await submit_screening(client, tokens, PARQ_CLEARED)
+    await _post_screening(client, tokens, PARQ_CLEARED)
     response = await client.post(
         f"{API}/health-screenings/current/clearance",
         headers=bearer(tokens["access_token"]),
@@ -127,7 +136,7 @@ async def test_clearance_on_cleared_409(client) -> None:
 
 async def test_effective_status_cleared_after_clearance(client) -> None:
     tokens = await _after_about_you(client)
-    await submit_screening(client, tokens, PARQ_LIMITED_Q5)
+    await _post_screening(client, tokens, PARQ_LIMITED_Q5)
     response = await client.post(
         f"{API}/health-screenings/current/clearance",
         headers=bearer(tokens["access_token"]),

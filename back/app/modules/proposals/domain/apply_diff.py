@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import copy
 import math
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, TypedDict, cast
 
 from app.modules.proposals.domain.validate import validate_diff_document
 
@@ -32,14 +32,14 @@ def _find_session(plan: dict[str, Any], day_index: int) -> dict[str, Any] | None
     for week in plan.get("weeks", []):
         for session in week.get("sessions", []):
             if session.get("day_index") == day_index:
-                return session
+                return cast(dict[str, Any], session)
     return None
 
 
 def _find_exercise(session: dict[str, Any], exercise_id: str) -> dict[str, Any] | None:
     for item in session.get("exercises", []):
         if item.get("id") == exercise_id:
-            return item
+            return cast(dict[str, Any], item)
     return None
 
 

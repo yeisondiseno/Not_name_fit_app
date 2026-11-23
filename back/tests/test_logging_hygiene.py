@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import json
 
+import pytest
 import structlog
 
 from tests.helpers import PARQ_LIMITED_Q5, walk_onboarding
+
+
+@pytest.mark.usefixtures("v2_onboarding")
 
 
 async def test_full_onboarding_logs_have_no_health_values(client) -> None:

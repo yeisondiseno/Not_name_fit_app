@@ -98,6 +98,9 @@ coaching_brief:
     training_times: "6-7 pm Mon/Wed/Fri"
     deload: "week 5"
     sleep_target_h: ">=7"
+    wake_anchor: "06:00"          # sleep-coaching §2.2
+    planned_bedtime: "22:30"      # wake_anchor - (target + onset buffer); nutrition derives caffeine times from it
+    sleep_7d_avg_h: 6.6           # read by nutrition's sleep gate
     review: {strength_trend: up|flat|down, rir_drift: "none",
              yellow_red_days_per_week: 1, deloads: []}
   nutrition:                      # owned by nutrition-coach
@@ -111,8 +114,10 @@ coaching_brief:
     tracking_tier: 0|1|2
     if_then_plans: ["..."]
     supplements: ["creatine 3-5 g/day"]
-    habits: {alcohol: "<=2 drinks/occasion", caffeine_cutoff: "8 h before bed",
-             late_meals: "last big meal >=2 h before bed"}
+    habits: {alcohol: "<=2 drinks/occasion",
+             caffeine: {last_coffee: "bedtime - 9 h", last_high_dose: "bedtime - 13 h",   # macros-timing §6
+                        pre_training: "none/decaf on evening sessions if sleep complaints"},
+             late_meals: "not very full or very hungry at bedtime"}
   monitoring: {weigh_ins: "daily, 7-day avg", waist: weekly, photos: 4-weekly,  # nutrition
                strength_markers: ["squat e1RM", "bench reps @ fixed load"]}     # training
   requests:                       # cross-agent requests
@@ -172,7 +177,7 @@ reads strength, RIR and recovery bands. Apply §8 together, then update the brie
 
 1. **Safety first.** Any red flag from either agent, or a guardrail, stops the conflicting element. Physio constraints are binding.
 2. **The more conservative choice wins** when evidence is equal: smaller deficit, slower rate. For training in a deficit, conservative means **holding** volume and loads (muscle is retained by keeping load and effort), never cutting below the maintenance dose (~1/3 of usual volume; `Bickel 2011` →05; `Spiering 2021` →05).
-3. **Energy versus volume** `[Heuristic]`. In a deficit above ~20%, or when the 7-day sleep average is under 7 h, training holds volume and keeps loads, adds no sets, and trims only on recovery triggers ([recovery-autoregulation §2 and §7](../../training-planning/references/recovery-autoregulation.md#2-daily-adjustment-by-recovery-band)), never below the maintenance dose. If the review window had ≥3 yellow/red days in any week, or a reactive deload, nutrition does not deepen the deficit at that review.
+3. **Energy versus volume** `[Heuristic]`. In a deficit above ~20%, or when the 7-day sleep average is under 7 h, training holds volume and keeps loads, adds no sets, and trims only on recovery triggers ([recovery-autoregulation §2 and §7](../../training-planning/references/recovery-autoregulation.md#2-daily-adjustment-by-recovery-band)), never below the maintenance dose. If the review window had ≥3 yellow/red days in any week, a reactive deload, or `sleep_7d_avg_h` below `max(7, sleep_target_h)`, nutrition does not deepen the deficit at that review ([macros-timing §7](macros-timing.md#7-sleep--diet), sleep gate).
 4. **Phase disagreement.** Default to the phase that best protects lean mass and adherence, usually recomposition or maintenance, and reassess at the next review with data.
 5. **Unresolved:** list it under `open_questions` and surface it to the user. Never silently pick one side.
 

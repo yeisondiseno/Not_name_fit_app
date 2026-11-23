@@ -14,6 +14,8 @@ type SleepRow = {
   date: string;
   hours: number;
   quality: number;
+  bed_time: string | null;
+  wake_time: string | null;
   updated_at: string;
   deleted_at: string | null;
 };
@@ -25,15 +27,23 @@ const mapRow = (row: SleepRow): SleepLog => ({
   date: row.date,
   hours: row.hours,
   quality: row.quality,
+  bedTime: row.bed_time ?? null,
+  wakeTime: row.wake_time ?? null,
   updatedAt: row.updated_at,
   deletedAt: row.deleted_at,
 });
 
+export type SleepLogInput = {
+  hours: number;
+  quality: number;
+  bedTime?: string | null;
+  wakeTime?: string | null;
+};
+
 export const upsertSleepLog = async (
   userId: string,
   date: string,
-  hours: number,
-  quality: number,
+  { hours, quality, bedTime = null, wakeTime = null }: SleepLogInput,
 ): Promise<SleepLog> => {
   const db = await getDatabase();
   const existing = await db.getFirstAsync<SleepRow>(
@@ -46,14 +56,14 @@ export const upsertSleepLog = async (
 
   if (existing) {
     await db.runAsync(
-      "UPDATE sleep_logs SET hours = ?, quality = ?, updated_at = ? WHERE id = ?;",
-      [hours, quality, now, id],
+      "UPDATE sleep_logs SET hours = ?, quality = ?, bed_time = ?, wake_time = ?, updated_at = ? WHERE id = ?;",
+      [hours, quality, bedTime, wakeTime, now, id],
     );
   } else {
     await db.runAsync(
-      `INSERT INTO sleep_logs (id, user_id, client_id, date, hours, quality, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NULL);`,
-      [id, userId, clientId, date, hours, quality, now],
+      `INSERT INTO sleep_logs (id, user_id, client_id, date, hours, quality, bed_time, wake_time, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL);`,
+      [id, userId, clientId, date, hours, quality, bedTime, wakeTime, now],
     );
   }
 
@@ -97,5 +107,6 @@ export const copySleepFromDate = async (
   if (!source) {
     return null;
   }
-  return upsertSleepLog(userId, targetDate, source.hours, source.quality);
+  // D2: "same as yesterday" copies times, hours and quality.
+  return upsertSleepLog(userId, targetDate, source);
 };

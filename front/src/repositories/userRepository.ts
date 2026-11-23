@@ -2,7 +2,8 @@
 import * as Crypto from "expo-crypto";
 
 // Utils
-import { getDatabase, isoNow, randomId } from "@/db/database";
+import { isoNow, randomId, withDatabase } from "@/db/database";
+import { clampTarget } from "@/domain/sleepSchedule";
 
 // Types
 import {
@@ -34,6 +35,12 @@ type UserRow = {
   analytics_id: string | null;
   profile_json: string | null;
   server_fetched_at: string | null;
+  training_setup_step: number;
+  training_setup_completed_at: string | null;
+  food_setup_step: number;
+  food_setup_completed_at: string | null;
+  sleep_setup_step: number;
+  sleep_setup_completed_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -57,6 +64,12 @@ const mapUser = (row: UserRow): LocalUser => ({
   analyticsId: row.analytics_id,
   profileJson: row.profile_json,
   serverFetchedAt: row.server_fetched_at,
+  trainingSetupStep: row.training_setup_step ?? 0,
+  trainingSetupCompletedAt: row.training_setup_completed_at,
+  foodSetupStep: row.food_setup_step ?? 0,
+  foodSetupCompletedAt: row.food_setup_completed_at,
+  sleepSetupStep: row.sleep_setup_step ?? 0,
+  sleepSetupCompletedAt: row.sleep_setup_completed_at,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -64,10 +77,16 @@ const mapUser = (row: UserRow): LocalUser => ({
 export const createLocalUser = async (
   identifier: string,
   extras: Partial<
-    Pick<LocalUser, "accountState" | "onboardingStep" | "analyticsId" | "onboardingVariant">
+    Pick<
+      LocalUser,
+      | "accountState"
+      | "onboardingStep"
+      | "analyticsId"
+      | "onboardingVariant"
+      | "trainingSetupStep"
+    >
   > = {},
 ): Promise<LocalUser> => {
-  const db = await getDatabase();
   const id = randomId();
   const clientId = Crypto.randomUUID();
   const now = isoNow();
@@ -75,13 +94,18 @@ export const createLocalUser = async (
   const step = extras.onboardingStep ?? 0;
   const variant = extras.onboardingVariant ?? "full";
 
-  await db.runAsync(
-    `INSERT INTO users (
+  const row = await withDatabase(async (db) => {
+    await db.runAsync(
+      `INSERT INTO users (
       id, client_id, identifier, goal, training_days_per_week, target_sleep_hours,
       locale, theme_override, onboarding_complete, consent_granted_at, created_at, updated_at,
       account_state, onboarding_step, onboarding_completed_at, onboarding_variant,
-      analytics_id, profile_json, server_fetched_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 'es', ?, 0, NULL, ?, ?, ?, ?, NULL, ?, ?, NULL, NULL);`,
+      analytics_id, profile_json, server_fetched_at,
+      training_setup_step, training_setup_completed_at,
+      food_setup_step, food_setup_completed_at,
+      sleep_setup_step, sleep_setup_completed_at
+    ) VALUES (?, ?, ?, ?, ?, ?, 'es', ?, 0, NULL, ?, ?, ?, ?, NULL, ?, ?, NULL, NULL,
+      ?, NULL, 0, NULL, 0, NULL);`,
     [
       id,
       clientId,
@@ -96,20 +120,22 @@ export const createLocalUser = async (
       step,
       variant,
       extras.analyticsId ?? null,
-    ],
-  );
+      extras.trainingSetupStep ?? 0,
+      ],
+    );
 
-  const row = await db.getFirstAsync<UserRow>("SELECT * FROM users WHERE id = ?;", [id]);
-  if (!row) {
-    throw new Error("Failed to create local user");
-  }
+    const created = await db.getFirstAsync<UserRow>("SELECT * FROM users WHERE id = ?;", [id]);
+    if (!created) {
+      throw new Error("Failed to create local user");
+    }
+    return created;
+  });
   return mapUser(row);
 };
 
 export const getActiveUser = async (): Promise<LocalUser | null> => {
-  const db = await getDatabase();
-  const row = await db.getFirstAsync<UserRow>(
-    "SELECT * FROM users ORDER BY created_at DESC LIMIT 1;",
+  const row = await withDatabase((db) =>
+    db.getFirstAsync<UserRow>("SELECT * FROM users ORDER BY created_at DESC LIMIT 1;"),
   );
   return row ? mapUser(row) : null;
 };
@@ -132,11 +158,17 @@ export type UserPatch = Partial<
     | "profileJson"
     | "serverFetchedAt"
     | "identifier"
+    | "trainingSetupStep"
+    | "trainingSetupCompletedAt"
+    | "foodSetupStep"
+    | "foodSetupCompletedAt"
+    | "sleepSetupStep"
+    | "sleepSetupCompletedAt"
   >
 >;
 
-export const updateUserProfile = async (userId: string, patch: UserPatch): Promise<LocalUser> => {
-  const db = await getDatabase();
+export const updateUserProfile = async (userId: string, patch: UserPatch): Promise<LocalUser> =>
+  withDatabase(async (db) => {
   const current = await db.getFirstAsync<UserRow>("SELECT * FROM users WHERE id = ?;", [userId]);
   if (!current) {
     throw new Error("User not found");
@@ -158,7 +190,9 @@ export const updateUserProfile = async (userId: string, patch: UserPatch): Promi
     identifier: patch.identifier ?? current.identifier,
     goal: patch.goal ?? current.goal,
     training_days_per_week: patch.trainingDaysPerWeek ?? current.training_days_per_week,
-    target_sleep_hours: patch.targetSleepHours ?? current.target_sleep_hours,
+    // D1: any written target (onboarding "usual hours", setup, server) stays inside 7–9 h.
+    target_sleep_hours:
+      patch.targetSleepHours !== undefined ? clampTarget(patch.targetSleepHours) : current.target_sleep_hours,
     locale: patch.locale ?? current.locale,
     theme_override: patch.themeOverride ?? current.theme_override,
     onboarding_complete: derivedComplete,
@@ -171,6 +205,21 @@ export const updateUserProfile = async (userId: string, patch: UserPatch): Promi
     profile_json: patch.profileJson !== undefined ? patch.profileJson : current.profile_json,
     server_fetched_at:
       patch.serverFetchedAt !== undefined ? patch.serverFetchedAt : current.server_fetched_at,
+    training_setup_step: patch.trainingSetupStep ?? current.training_setup_step ?? 0,
+    training_setup_completed_at:
+      patch.trainingSetupCompletedAt !== undefined
+        ? patch.trainingSetupCompletedAt
+        : current.training_setup_completed_at,
+    food_setup_step: patch.foodSetupStep ?? current.food_setup_step ?? 0,
+    food_setup_completed_at:
+      patch.foodSetupCompletedAt !== undefined
+        ? patch.foodSetupCompletedAt
+        : current.food_setup_completed_at,
+    sleep_setup_step: patch.sleepSetupStep ?? current.sleep_setup_step ?? 0,
+    sleep_setup_completed_at:
+      patch.sleepSetupCompletedAt !== undefined
+        ? patch.sleepSetupCompletedAt
+        : current.sleep_setup_completed_at,
     updated_at: isoNow(),
   };
 
@@ -180,7 +229,11 @@ export const updateUserProfile = async (userId: string, patch: UserPatch): Promi
       locale = ?, theme_override = ?, onboarding_complete = ?,
       consent_granted_at = ?, account_state = ?, onboarding_step = ?,
       onboarding_completed_at = ?, onboarding_variant = ?, analytics_id = ?,
-      profile_json = ?, server_fetched_at = ?, updated_at = ?
+      profile_json = ?, server_fetched_at = ?,
+      training_setup_step = ?, training_setup_completed_at = ?,
+      food_setup_step = ?, food_setup_completed_at = ?,
+      sleep_setup_step = ?, sleep_setup_completed_at = ?,
+      updated_at = ?
     WHERE id = ?;`,
     [
       next.identifier,
@@ -198,6 +251,12 @@ export const updateUserProfile = async (userId: string, patch: UserPatch): Promi
       next.analytics_id,
       next.profile_json,
       next.server_fetched_at,
+      next.training_setup_step,
+      next.training_setup_completed_at,
+      next.food_setup_step,
+      next.food_setup_completed_at,
+      next.sleep_setup_step,
+      next.sleep_setup_completed_at,
       next.updated_at,
       userId,
     ],
@@ -208,14 +267,15 @@ export const updateUserProfile = async (userId: string, patch: UserPatch): Promi
     throw new Error("User not found after update");
   }
   return mapUser(row);
-};
+  });
 
 export const deleteAllUsers = async (): Promise<void> => {
-  const db = await getDatabase();
-  await db.execAsync(`
+  await withDatabase((db) =>
+    db.execAsync(`
     DELETE FROM recovery_scores;
     DELETE FROM nutrition_checkins;
     DELETE FROM daily_checkins;
+    DELETE FROM session_drafts;
     DELETE FROM exercise_logs;
     DELETE FROM workout_logs;
     DELETE FROM body_weight_logs;
@@ -224,12 +284,13 @@ export const deleteAllUsers = async (): Promise<void> => {
     DELETE FROM training_plans;
     DELETE FROM pain_areas;
     DELETE FROM sleep_logs;
+    DELETE FROM equipment_inventory;
     DELETE FROM onboarding_outbox;
     DELETE FROM users;
-  `);
+  `),
+  );
 };
 
 export const clearSyncCursors = async (): Promise<void> => {
-  const db = await getDatabase();
-  await db.execAsync("DELETE FROM sync_metadata;");
+  await withDatabase((db) => db.execAsync("DELETE FROM sync_metadata;"));
 };

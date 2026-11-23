@@ -17,6 +17,7 @@ from app.modules.onboarding.domain.state import (
     SCREEN_HEALTH_CHECK,
     advance_step,
     effective_screening_status,
+    profile_onboarding_variant,
     screens_for,
 )
 from app.modules.plan.service import supersede_active_plans
@@ -68,6 +69,7 @@ async def submit_screening(
     questionnaire_version: str,
     answers: dict[str, Any],
     answered_at: datetime,
+    answered_in: str | None = None,
 ) -> SubmitResult:
     if questionnaire_version not in SUPPORTED_VERSIONS:
         raise UnprocessableError(
@@ -81,8 +83,25 @@ async def submit_screening(
 
     if profile.age_confirmed_at is None:
         raise ConflictError("Consent is required first", code="consent_required")
-    if profile.birth_year is None:
-        raise ConflictError("Complete 'About you' first", code="step_out_of_order")
+
+    if profile.onboarding_completed_at is not None:
+        if profile.blocked_at is not None:
+            raise ConflictError("Account is blocked", code="blocked")
+        if answered_in not in ("training", "food"):
+            raise UnprocessableError(
+                "answered_in is required after onboarding",
+                fields=["answered_in"],
+            )
+        store_answered_in = answered_in
+    else:
+        if profile.birth_year is None:
+            raise ConflictError("Complete 'About you' first", code="step_out_of_order")
+        if answered_in is not None:
+            raise UnprocessableError(
+                "answered_in is not accepted during onboarding",
+                fields=["answered_in"],
+            )
+        store_answered_in = "onboarding_v2"
 
     user_id = profile.user_id
     existing = await session.scalar(
@@ -112,6 +131,7 @@ async def submit_screening(
         questionnaire_version=questionnaire_version,
         status=ScreeningStatus(outcome.status),
         answered_at=answered_at if answered_at.tzinfo else answered_at.replace(tzinfo=UTC),
+        answered_in=store_answered_in,
     )
     _write_envelope(
         row,
@@ -127,10 +147,18 @@ async def submit_screening(
 
     if profile.onboarding_completed_at is None:
         profile.onboarding_step = advance_step(
-            profile.onboarding_step, SCREEN_HEALTH_CHECK, screens_for(profile.onboarding_variant)
+            profile.onboarding_step,
+            SCREEN_HEALTH_CHECK,
+            screens_for(profile_onboarding_variant(profile)),
         )
         profile.updated_at = now
-    elif outcome.status == "limited":
+    else:
+        if store_answered_in == "training":
+            profile.training_setup_step = max(profile.training_setup_step, 1)
+        elif store_answered_in == "food":
+            profile.food_setup_step = max(profile.food_setup_step, 1)
+        profile.updated_at = now
+    if outcome.status == "limited":
         await supersede_active_plans(session, user_id, now)
     if outcome.requires_obstetric_clearance:
         from app.modules.nutrition.guardrails import apply_obstetric_weight_lock

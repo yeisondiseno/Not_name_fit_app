@@ -18,7 +18,6 @@ import { persistGeneratedPlan } from "@/plan/persist";
 import { buildPlanSummary, defaultWeekdaysFor, summaryFromGeneratedPlan } from "@/plan/summary";
 import { getCurrentScreening } from "@/screening/screeningStore";
 import { getActiveUser } from "@/repositories/userRepository";
-import { getFlag } from "@/flags/flags";
 import { trackEvent } from "@/analytics/events";
 import { DEFAULT_TRAINING_DAYS } from "@/domain/types";
 import type { RecurringPlanInput } from "@/plan/types";
@@ -57,12 +56,7 @@ export const PlanRevealScreen = () => {
     if (!summaryReady) {
       return null;
     }
-    if (
-      getFlag("slice_b_guided_plan") &&
-      profile.goal &&
-      profile.training_experience &&
-      profile.equipment
-    ) {
+    if (profile.goal && profile.training_experience && profile.equipment) {
       const generated = generatePlan({
         goal: profile.goal,
         training_status: profile.training_experience,
@@ -98,7 +92,7 @@ export const PlanRevealScreen = () => {
     setLoading(true);
     const completedAt = isoNow();
     const accountState = limited ? "active_limited" : "active";
-    if (getFlag("slice_b_guided_plan") && profile.goal && profile.training_experience && profile.equipment) {
+    if (profile.goal && profile.training_experience && profile.equipment) {
       const user = await getActiveUser();
       if (user) {
         const inputs = {

@@ -1,0 +1,37 @@
+# Food setup through F4 (requires v3_food_setup + completed onboarding + screening).
+appId: ${APP_ID}
+---
+- runFlow: 05-onboarding-v3-minimal.yaml
+- tapOn:
+    id: today-setup-food
+    optional: true
+- tapOn:
+    id: tab-nutrition
+- scrollUntilVisible:
+    element:
+      id: food-setup-continue
+    direction: DOWN
+    timeout: 25000
+- tapOn:
+    id: food-setup-continue
+- tapOn:
+    id: food-setup-continue
+- tapOn: "3"
+- tapOn:
+    id: food-setup-continue
+- tapOn:
+    id: food-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: food-setup-f4-no-E1
+    timeout: 25000
+- tapOn:
+    id: food-setup-f4-no-E1
+- tapOn:
+    id: food-setup-f4-no-E2
+- tapOn:
+    id: food-setup-f4-no-E3
+- tapOn:
+    id: food-setup-f4-no-E4
+- tapOn:
+    id: food-setup-continue

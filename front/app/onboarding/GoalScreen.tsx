@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 // Components
 import { OnboardingScaffold } from "@/onboarding/OnboardingScaffold";
+import { GoalOptionGrid } from "@/ui/GoalOptionGrid";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Text } from "@/ui/Text";
 
@@ -89,11 +90,12 @@ export const GoalScreen = ({ mode = "onboarding" }: GoalScreenProps) => {
       continueTestID="goal-continue"
     >
       <Text variant="labelLg">{t("goalLabel")}</Text>
-      <SegmentedControl
+      <GoalOptionGrid
         options={GOAL_OPTIONS.map((value) => ({ value, label: t(`goal.${value}`) }))}
         value={goal}
         onChange={setGoal}
-        vertical
+        label={t("goalLabel")}
+        testID="onboarding-goal"
       />
       <Text variant="labelLg">{t("experienceLabel")}</Text>
       <SegmentedControl

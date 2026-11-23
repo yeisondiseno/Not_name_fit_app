@@ -36,6 +36,12 @@ export type SessionState = {
   onboardingStep: number;
   onboardingVariant: OnboardingVariant;
   analyticsId: string | null;
+  trainingSetupStep: number;
+  trainingSetupCompletedAt: string | null;
+  foodSetupStep: number;
+  foodSetupCompletedAt: string | null;
+  sleepSetupStep: number;
+  sleepSetupCompletedAt: string | null;
   setSession: (payload: Partial<Omit<SessionState, "setSession" | "clearSession">>) => void;
   clearSession: () => void;
 };
@@ -50,6 +56,12 @@ const emptySession = {
   onboardingStep: 0,
   onboardingVariant: "full" as const,
   analyticsId: null,
+  trainingSetupStep: 0,
+  trainingSetupCompletedAt: null,
+  foodSetupStep: 0,
+  foodSetupCompletedAt: null,
+  sleepSetupStep: 0,
+  sleepSetupCompletedAt: null,
 };
 
 export const useSessionStore = create<SessionState>((set) => ({

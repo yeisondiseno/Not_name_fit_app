@@ -5,8 +5,12 @@ export type PendingHealth = {
 };
 
 export type HealthSendDeps = {
-  getPending: (clientId: string) => Promise<PendingHealth | null>;
-  post: (body: PendingHealth & { client_id: string }) => Promise<void>;
+  getPending: (
+    clientId: string,
+  ) => Promise<(PendingHealth & { answered_in?: "training" | "food" }) | null>;
+  post: (
+    body: PendingHealth & { client_id: string; answered_in?: "training" | "food" },
+  ) => Promise<void>;
   deletePending: (clientId: string) => Promise<void>;
 };
 
@@ -25,6 +29,7 @@ export const sendHealthScreeningWith = async (
     questionnaire_version: pending.questionnaire_version,
     answers: pending.answers,
     answered_at: pending.answered_at,
+    answered_in: pending.answered_in,
   });
   await deps.deletePending(clientId);
 };

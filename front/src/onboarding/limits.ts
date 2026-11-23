@@ -23,6 +23,8 @@ export const TRAINING_EXPERIENCE_OPTIONS = ["novice", "intermediate", "advanced"
 
 export const DAYS_PER_WEEK_MIN = 2;
 export const DAYS_PER_WEEK_MAX = 6;
+/** Test / v3 training setup cap (TRD §7.17). */
+export const DAYS_PER_WEEK_MAX_V3_TEST = 4;
 export const SESSION_MINUTES_OPTIONS = [30, 45, 60, 75] as const;
 export const EQUIPMENT_OPTIONS = ["full_gym", "home_dumbbells", "bodyweight"] as const;
 

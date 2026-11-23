@@ -78,3 +78,6 @@ coverage/
 # this only guards against an accidental copy.
 lean/concierge/participants/
 lean/Not_name_Fit_app.csv
+
+# Claude
+.claude/worktrees/

@@ -306,6 +306,12 @@ When a file crosses ~250 lines, split before merge:
 
 **Rule:** [code-patterns.md § Component body order](../../rules/code-patterns.md#component-body-order)
 
+**`useEffect` placement (mandatory):**
+
+- Declare every `useEffect` **after** `// Actions` and **immediately before** the component’s `return` (step 8 → step 9).
+- Do not place effects below JSX, inside event handlers, loops, or conditionals, or interleave them between `// Values` and `// Actions`.
+- If the file has multiple effects, keep them together in one block right above `return`, in dependency/logical order.
+
 ```typescript
 export const MyComponent = (props: Props) => {
   // Props
@@ -352,7 +358,7 @@ export const MyComponent = (props: Props) => {
 };
 ```
 
-**Why:** Predictable scan order; reviewers find hooks, effects, and JSX in the same place in every file.
+**Why:** Predictable scan order; reviewers find hooks, effects, and JSX in the same place in every file. Effects above `return` make the render path obvious and avoid “hidden” side effects after JSX.
 
 ---
 
@@ -406,13 +412,17 @@ const threadSection = useMemo(() => {
 
 **Rule:** [code-patterns.md § State management](../../rules/code-patterns.md#state-management)
 
+**Performance-first:** Treat `useEffect` as a last resort. Each effect runs after paint, can trigger extra renders, and is easy to get wrong with stale deps. Prefer alternatives that stay on the render or event path unless you are integrating an **external** system.
+
 | Situation | Prefer |
 |-----------|--------|
 | Value computable from props/state | Derive during render |
 | User clicked / submitted | Event handler |
 | Server data | React Query / SWR (or `await` in Server Component) |
 | Expensive derivation | `useMemo` |
-| WebSocket, map SDK, `document`, interval | `useEffect` + cleanup |
+| Reset UI when a key prop changes | Remount via `key` on a child, or derive — not `useEffect` + `setState` |
+| Fetch on user action | Handler or mutation — not “run on mount” effect unless truly required |
+| WebSocket, map SDK, `document`, interval | `useEffect` + cleanup (see [component body order](#component-body-order) — above `return`) |
 
 **Anti-pattern:**
 
@@ -426,4 +436,6 @@ useEffect(() => {
 const label = props.label;
 ```
 
-If you add `useEffect`, state in the PR why render or handlers cannot cover the case.
+If you add `useEffect`, state in the PR why render, handlers, `useMemo`, or data-fetching hooks cannot cover the case — and why the effect will not cause redundant updates or double-fetching.
+
+**Why:** Fewer effects mean fewer commit phases and simpler mental models; reviewers should see external integration only where truly needed.

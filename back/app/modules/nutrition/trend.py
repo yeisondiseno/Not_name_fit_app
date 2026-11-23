@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from typing import Literal
-
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import BodyWeightLog
+from app.modules.logs.body_weight import log_weight_kg
 
 TrendLabel = Literal["insufficient_data", "stable", "down", "up"]
 
@@ -45,7 +45,7 @@ async def summarize_weight_trend(
 
     buckets: dict[date, list[float]] = {}
     for row in rows:
-        buckets.setdefault(_week_start(row.measured_on), []).append(float(row.weight_kg))
+        buckets.setdefault(_week_start(row.measured_on), []).append(log_weight_kg(row))
 
     weeks = sorted(buckets.keys())
     if len(weeks) < 2:

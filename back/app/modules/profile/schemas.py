@@ -25,11 +25,19 @@ from app.modules.onboarding.schemas import (
 )
 
 
+class QuantityOut(BaseModel):
+    value: float
+    unit: str
+
+
 class ProfileV2(BaseModel):
     birth_year: int | None
     sex: str | None
     weight_kg: float | None
     height_cm: int | None
+    unit_system: str | None = None
+    weight: QuantityOut | None = None
+    height: QuantityOut | None = None
     goal: str
     training_experience: str | None
     days_per_week: int
@@ -40,7 +48,7 @@ class ProfileV2(BaseModel):
     sleep_baseline_hours: float
     weight_tracking_enabled: bool
     locale: str
-    country: str
+    country: str | None
     training_status: str | None
     mesocycle_weeks: int | None
     # Deprecated v1 aliases, removed after the front migrates.

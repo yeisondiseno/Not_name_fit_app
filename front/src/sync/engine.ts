@@ -7,6 +7,8 @@ import { upsertRecoveryScore } from "@/repositories/recoveryScoreRepository";
 import { applyPlanPull, collectPlanPush } from "@/sync/planSync";
 import { applyPainAreasPull, collectPainAreasPush } from "@/pain/painStore";
 import { collectBodyWeightPush } from "@/repositories/bodyWeightRepository";
+import { collectRoutineLogsPush } from "@/repositories/routineLogRepository";
+import { applyRoutineLogsPull } from "@/sync/routineLogSync";
 import { getSyncCursor, setSyncCursor } from "@/sync/syncMetadata";
 import type { ScoreOutput } from "@/recovery/types";
 
@@ -18,11 +20,12 @@ export { getSyncCursor, setSyncCursor } from "@/sync/syncMetadata";
 export const collectPushPayload = async (userId: string) => {
   const from = "1970-01-01";
   const to = "2999-12-31";
-  const [sleep, planPush, painPush, bodyWeight] = await Promise.all([
+  const [sleep, planPush, painPush, bodyWeight, routinePush] = await Promise.all([
     getSleepLogsRange(userId, from, to),
     collectPlanPush(userId),
     collectPainAreasPush(userId),
     collectBodyWeightPush(userId),
+    collectRoutineLogsPush(userId),
   ]);
 
   const db = await getDatabase();
@@ -47,6 +50,8 @@ export const collectPushPayload = async (userId: string) => {
       date: row.date,
       hours: row.hours,
       quality: row.quality,
+      bed_time: row.bedTime,
+      wake_time: row.wakeTime,
       updated_at: row.updatedAt,
       deleted_at: row.deletedAt,
     })),
@@ -74,6 +79,9 @@ export const collectPushPayload = async (userId: string) => {
       deleted_at: row.deletedAt,
     })),
     body_weight_logs: bodyWeight,
+    walk_logs: routinePush.walk_logs,
+    complementary_logs: routinePush.complementary_logs,
+    rest_logs: routinePush.rest_logs,
   };
 };
 
@@ -92,10 +100,11 @@ export const applyPullPayload = async (userId: string, payload: Record<string, u
       continue;
     }
     await db.runAsync(
-      `INSERT INTO sleep_logs (id, user_id, client_id, date, hours, quality, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+      `INSERT INTO sleep_logs (id, user_id, client_id, date, hours, quality, bed_time, wake_time, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
        ON CONFLICT(user_id, date) DO UPDATE SET
-         hours = excluded.hours, quality = excluded.quality, updated_at = excluded.updated_at, client_id = excluded.client_id;`,
+         hours = excluded.hours, quality = excluded.quality, bed_time = excluded.bed_time,
+         wake_time = excluded.wake_time, updated_at = excluded.updated_at, client_id = excluded.client_id;`,
       [
         `${str(record.client_id)}-sleep`,
         userId,
@@ -103,12 +112,15 @@ export const applyPullPayload = async (userId: string, payload: Record<string, u
         str(record.date),
         num(record.hours),
         num(record.quality),
+        typeof record.bed_time === "string" ? record.bed_time : null,
+        typeof record.wake_time === "string" ? record.wake_time : null,
         str(record.updated_at),
       ],
     );
   }
 
   await applyPlanPull(userId, payload);
+  await applyRoutineLogsPull(userId, payload);
 
   const checkinRecords = (payload.daily_checkins as PullRecord[]) ?? [];
   for (const record of checkinRecords) {

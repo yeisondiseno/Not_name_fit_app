@@ -44,10 +44,22 @@ async def ensure_active_ruleset(session: AsyncSession) -> RulesetVersion:
     row = await session.scalar(
         select(RulesetVersion).where(RulesetVersion.status == RulesetStatus.active)
     )
-    if row is not None:
-        return row
-
     payload = load_ruleset_json()
+    version = str(payload["version"])
+    if row is not None and row.version == version:
+        return row
+    # A newer bundled ruleset ships with the code: archive the old one so scores
+    # computed from now on use it; past scores keep their own ruleset_version.
+    if row is not None:
+        row.status = RulesetStatus.archived
+        await session.flush()
+    existing = await session.get(RulesetVersion, version)
+    if existing is not None:
+        existing.status = RulesetStatus.active
+        existing.activated_at = datetime.now(UTC)
+        await session.flush()
+        return existing
+
     checksum = ruleset_checksum(payload)
     row = RulesetVersion(
         version=str(payload["version"]),
@@ -124,7 +136,7 @@ async def recompute_score_for_date(
             "date": target.isoformat(),
             "locale": locale,
             "baseline": {
-                "target_sleep_hours": float(profile.target_sleep_hours if profile else Decimal("8")),
+                "target_sleep_hours": float(profile.target_sleep_hours if profile else Decimal("7")),
                 "training_days_per_week": profile.training_days_per_week if profile else 4,
             },
             "sleep": {"hours": float(sleep.hours), "quality": sleep.quality} if sleep else None,

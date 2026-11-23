@@ -1,0 +1,24 @@
+{
+  "inputs": {
+    "place": "home",
+    "package": null,
+    "items": {
+      "schema": "equipment_inventory.v1",
+      "bodyweight": true,
+      "bands": ["light", "medium"],
+      "dumbbells": null,
+      "kettlebells": null,
+      "barbell": null,
+      "bench": false,
+      "pull_up_bar": false,
+      "chair_or_step": true,
+      "sturdy_table": true
+    },
+    "days_asked": 4
+  },
+  "expected": {
+    "offered_days": [2, 3],
+    "low_stimulus": false,
+    "reason_keys": ["plan.feasibility.cappedDays"]
+  }
+}

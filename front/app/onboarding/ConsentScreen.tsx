@@ -18,12 +18,14 @@ import { Text } from "@/ui/Text";
 
 // Utils
 import { isoNow } from "@/db/database";
+import { postConsent } from "@/api/onboardingApi";
+import { applyOnboardingState } from "@/onboarding/reconcile";
 import { persistOnboardingWrite } from "@/onboarding/useOnboardingState";
 import { policyUrlFor } from "@/onboarding/policy";
 import { POLICY_VERSION } from "@/onboarding/limits";
 import { variantForFlag } from "@/onboarding/screens";
-import { getFlag } from "@/flags/flags";
-import { trackEvent, markBlocked } from "@/analytics/events";
+import { trackEvent } from "@/analytics/events";
+import { wipeOnboardingBlock } from "@/onboarding/wipeOnBlock";
 import { useSessionStore } from "@/stores/appStores";
 import { getActiveUser, updateUserProfile } from "@/repositories/userRepository";
 
@@ -50,7 +52,7 @@ export const ConsentScreen = () => {
       return;
     }
     setLoading(true);
-    const pinVariant = variantForFlag(getFlag("onboarding_body_sleep"));
+    const pinVariant = variantForFlag();
     const user = await getActiveUser();
     if (user) {
       await updateUserProfile(user.id, {
@@ -71,6 +73,7 @@ export const ConsentScreen = () => {
       onboardingStep: 1,
       consentGrantedAt: isoNow(),
     });
+    trackEvent("consent_accepted");
     trackEvent("onboarding_screen_completed", { screen_index: 0, variant: pinVariant });
     setLoading(false);
     navigation.navigate("AboutYou");
@@ -78,18 +81,25 @@ export const ConsentScreen = () => {
 
   const handleUnder18 = async (): Promise<void> => {
     setLoading(true);
-    markBlocked();
+    await wipeOnboardingBlock();
     await persistOnboardingWrite({
       op: "consent",
-      payload: {
+      payload: {},
+      accountState: "blocked",
+      onboardingStep: 0,
+      skipOutbox: true,
+    });
+    try {
+      const state = await postConsent({
         client_id: Crypto.randomUUID(),
         policy_version: POLICY_VERSION,
         policy_locale: locale,
         age_confirmed: false,
-      },
-      accountState: "blocked",
-      onboardingStep: 0,
-    });
+      });
+      await applyOnboardingState(state);
+    } catch {
+      /* Offline: local blocked state stands; server block syncs on next online session. */
+    }
     setLoading(false);
   };
 

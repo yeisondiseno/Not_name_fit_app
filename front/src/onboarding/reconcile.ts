@@ -59,7 +59,7 @@ export const applyOnboardingState = async (state: OnboardingState): Promise<void
   if (state.account_state === "blocked") {
     markBlocked();
   } else if (state.analytics_id) {
-    markAnalyticsReady(state.analytics_id, updated.locale);
+    markAnalyticsReady(state.analytics_id, updated.locale, state.onboarding.flow_version);
   }
 
   if (

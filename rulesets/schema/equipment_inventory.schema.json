@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "equipment_inventory.v1",
+  "title": "Home training equipment inventory",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "bodyweight",
+    "bands",
+    "dumbbells",
+    "kettlebells",
+    "barbell",
+    "bench",
+    "pull_up_bar",
+    "chair_or_step",
+    "sturdy_table"
+  ],
+  "properties": {
+    "schema": { "const": "equipment_inventory.v1" },
+    "bodyweight": { "type": "boolean" },
+    "bands": {
+      "type": "array",
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": { "type": "string", "enum": ["light", "medium", "heavy"] }
+    },
+    "dumbbells": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["weights", "pairs"],
+      "properties": {
+        "weights": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/weight" }
+        },
+        "pairs": { "type": "boolean" }
+      }
+    },
+    "kettlebells": {
+      "type": ["array", "null"],
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/weight" }
+    },
+    "barbell": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["bar", "plates"],
+      "properties": {
+        "bar": { "$ref": "#/$defs/weight" },
+        "plates": {
+          "type": "array",
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/weight" }
+        }
+      }
+    },
+    "bench": { "type": "boolean" },
+    "pull_up_bar": { "type": "boolean" },
+    "chair_or_step": { "type": "boolean" },
+    "sturdy_table": { "type": "boolean" }
+  },
+  "$defs": {
+    "weight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "u"],
+      "properties": {
+        "v": { "type": "number", "minimum": 0.5, "maximum": 500, "multipleOf": 0.01 },
+        "u": { "type": "string", "enum": ["kg", "lb"] }
+      }
+    }
+  }
+}

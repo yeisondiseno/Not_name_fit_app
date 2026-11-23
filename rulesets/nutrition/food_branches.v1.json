@@ -1,0 +1,56 @@
+{
+  "version": "food_branches.v1",
+  "schema_version": "1.0.0",
+  "question_set_version": "1.0.0",
+  "referral_priority": [
+    "ed",
+    "low_ea",
+    "clinical",
+    "obstetric",
+    "limited_screening"
+  ],
+  "f4_positive_values": ["yes", "prefer_not_to_say"],
+  "ed_trigger_codes": ["E1", "E2", "E3", "E4"],
+  "low_ea_trigger_code": "P1",
+  "clinical_condition_kinds": [
+    "diabetes",
+    "kidney",
+    "heart",
+    "lung",
+    "digestive",
+    "cancer",
+    "other"
+  ],
+  "branches": {
+    "ed": {
+      "referral_key": "nutrition.referral.disorderedEating",
+      "lock_sources": ["food_ed"],
+      "training_flags": { "ed_signals": true },
+      "anchor_mode": "ed"
+    },
+    "low_ea": {
+      "referral_key": "nutrition.referral.lowEnergyAvailability",
+      "lock_sources": ["food_lowea"],
+      "training_flags": { "low_ea_signals": true },
+      "anchor_mode": "low_ea"
+    },
+    "clinical": {
+      "referral_key": "nutrition.referral.clinicalExclusion",
+      "lock_sources": ["food_clinical"],
+      "training_flags": { "clinical_exclusion": true },
+      "anchor_mode": "clinical"
+    },
+    "obstetric": {
+      "referral_key": "nutrition.referral.obstetric",
+      "lock_sources": ["screening_obstetric", "food_breastfeeding"],
+      "training_flags": { "obstetric_or_lactation": true },
+      "anchor_mode": "obstetric"
+    },
+    "limited_screening": {
+      "referral_key": "nutrition.referral.limitedScreening",
+      "lock_sources": [],
+      "training_flags": {},
+      "anchor_mode": "limited_screening"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+# Slice 3 — walk form: minutes save, then steps mode + estimate (same sheet session).
+# Prerequisites: v3 flags, onboarding + training setup (06), and today is a walk day.
+appId: ${APP_ID}
+tags:
+  - slice3
+  - v3_today_routine
+---
+- runFlow: 06-training-setup-to-reveal.yaml
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-routine-list
+    timeout: 45000
+- tapOn:
+    id: routine-item-walk-full
+    optional: true
+- tapOn:
+    id: routine-item-walk-short
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: walk-form-value
+    timeout: 15000
+- tapOn:
+    id: walk-form-mode-minutes
+- tapOn:
+    id: walk-form-value
+- inputText: "22"
+- hideKeyboard
+- tapOn:
+    id: walk-form-save
+- extendedWaitUntil:
+    notVisible:
+      id: walk-form-value
+    timeout: 10000
+- assertVisible:
+    id: today-routine-list
+- tapOn:
+    id: routine-item-walk-full
+    optional: true
+- tapOn:
+    id: routine-item-walk-short
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: walk-form-value
+    commands:
+      - tapOn:
+          id: walk-form-mode-steps
+      - tapOn:
+          id: walk-form-value
+      - inputText: "2500"
+      - hideKeyboard

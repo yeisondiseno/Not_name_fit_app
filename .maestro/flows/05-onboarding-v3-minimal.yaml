@@ -1,0 +1,53 @@
+# v3 minimal onboarding (requires v3_onboarding_minimal=true on server + client flags).
+# Prereqs: Metro (`cd front && pnpm start:dev`), backend up, APP_ID=com.notnamefit.app (not Expo Go).
+appId: ${APP_ID}
+---
+- runFlow: _cold-launch-welcome.yaml
+- runFlow:
+    when:
+      visible:
+        id: welcome-start
+    commands:
+      - tapOn:
+          id: welcome-start
+- tapOn:
+    id: identify-identifier
+- inputText: ${TEST_EMAIL}
+- hideKeyboard
+- tapOn:
+    id: identify-continue
+- extendedWaitUntil:
+    visible:
+      id: verify-code
+    timeout: 15000
+- tapOn:
+    id: verify-code
+- inputText: "123456"
+- hideKeyboard
+- tapOn:
+    id: verify-continue
+- extendedWaitUntil:
+    notVisible:
+      id: verify-continue
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: consent-accept
+    timeout: 30000
+- tapOn:
+    id: consent-health
+- tapOn:
+    id: consent-age
+- tapOn:
+    id: consent-accept
+- extendedWaitUntil:
+    visible:
+      id: aboutyou-continue
+    timeout: 10000
+- tapOn: "Female"
+- tapOn:
+    id: aboutyou-continue
+- extendedWaitUntil:
+    visible:
+      id: tab-today
+    timeout: 20000

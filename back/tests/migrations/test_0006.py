@@ -80,16 +80,17 @@ def _insert_proposal(
     sql(
         """
         INSERT INTO plan_proposals (
-          user_id, plan_id, base_plan_version, diff, reason_key, reason_params,
-          status, validator_version
+          user_id, client_id, plan_id, base_plan_version, diff, reason_key, reason_params,
+          status, validator_version, origin
         ) VALUES (
-          CAST(:user_id AS uuid), CAST(:plan_id AS uuid), 1,
+          CAST(:user_id AS uuid), CAST(:client_id AS uuid), CAST(:plan_id AS uuid), 1,
           CAST(:diff AS jsonb), 'weekly_review', '{}'::jsonb,
-          CAST(:status AS proposal_status), 'validate.v1'
+          CAST(:status AS proposal_status), 'validate.v1', 'coach'
         )
         """,
         {
             "user_id": user_id,
+            "client_id": str(uuid.uuid4()),
             "plan_id": plan_id,
             "status": status,
             "diff": diff,
@@ -148,15 +149,19 @@ def test_proposal_status_enum_rejects_unknown() -> None:
             sql(
                 """
                 INSERT INTO plan_proposals (
-                  user_id, plan_id, base_plan_version, diff, reason_key, reason_params,
-                  status, validator_version
+                  user_id, client_id, plan_id, base_plan_version, diff, reason_key, reason_params,
+                  status, validator_version, origin
                 ) VALUES (
-                  CAST(:user_id AS uuid), CAST(:plan_id AS uuid), 1,
+                  CAST(:user_id AS uuid), CAST(:client_id AS uuid), CAST(:plan_id AS uuid), 1,
                   '[]'::jsonb, 'weekly_review', '{}'::jsonb,
-                  'invalid_status', 'validate.v1'
+                  'invalid_status', 'validate.v1', 'coach'
                 )
                 """,
-                {"user_id": user_id, "plan_id": plan_id},
+                {
+                    "user_id": user_id,
+                    "client_id": str(uuid.uuid4()),
+                    "plan_id": plan_id,
+                },
             )
     finally:
         _cleanup([user_id])

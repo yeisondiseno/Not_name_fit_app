@@ -54,13 +54,17 @@ export const getPosthog = (): PostHog | null => {
 
 export const isAnalyticsIdentified = (): boolean => identified;
 
-export const identifyWithAnalyticsId = (analyticsId: string, locale: "es" | "en"): void => {
+export const identifyWithAnalyticsId = (
+  analyticsId: string,
+  locale: "es" | "en",
+  flowVersion = "v2",
+): void => {
   const posthog = getPosthog();
   if (!posthog) {
     return;
   }
   posthog.identify(analyticsId);
-  posthog.register({ app_locale: locale, flow_version: "v2" });
+  posthog.register({ app_locale: locale, flow_version: flowVersion });
   posthog.optIn();
   identified = true;
 };

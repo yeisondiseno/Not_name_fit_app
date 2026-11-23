@@ -32,6 +32,8 @@ export const mapRemoteProposal = (userId: string, remote: RemoteProposal): Local
   reasonParamsJson: JSON.stringify(remote.reason_params ?? {}),
   status: remote.status,
   validatorVersion: remote.validator_version,
+  origin: remote.origin ?? "coach",
+  reviewId: remote.review_id ?? null,
   createdAt: remote.created_at,
   decidedAt: remote.decided_at,
   decisionClientId: remote.decision_client_id,

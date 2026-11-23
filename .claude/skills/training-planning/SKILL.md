@@ -20,6 +20,8 @@ description: >
 
 This skill turns the evidence library in
 [investigation/05_natural_training_evidence.md](../../../investigation/05_natural_training_evidence.md)
+(and, for sleep,
+[investigation/08_sleep_hygiene_recovery_evidence.md](../../../investigation/08_sleep_hygiene_recovery_evidence.md))
 into plans and day-to-day decisions. It serves drug-free adults (18+), from beginners to
 advanced lifters. The app's core user is 25–45, trains ≥3×/week, lives in Latin
 America and has often hit a plateau, injury or burnout (see [PRODUCT.md](../../../PRODUCT.md)).
@@ -80,7 +82,7 @@ state it as an assumption.
 | Equipment (full gym, home, dumbbells only) | Exercise selection | Commercial gym |
 | Injuries, pain, medical conditions, medications | Screening (step 2) | Ask; never assume none |
 | Other activity (sport, running, CrossFit, physical job) | Total load and recovery | Count it in load |
-| Sleep (hours, quality) and life stress | Recovery capacity | 7 h, moderate stress |
+| Sleep (hours, quality, usual wake time) and life stress | Recovery capacity | 7 h, moderate stress |
 | Body weight, trend and rough protein intake | Nutrition targets | Ask before giving g/kg numbers |
 | Age and sex | Older-adult and female-specific notes only; core programming is the same | — |
 | Exercise likes and dislikes | Adherence | — |
@@ -188,6 +190,7 @@ Review every 1–2 weeks and at the end of each mesocycle:
 |---|---|
 | [programming.md](references/programming.md) | Building or reviewing any program: volume, frequency, load, RIR, rest, ROM, exercise choice, progression, splits, cardio, populations |
 | [recovery-autoregulation.md](references/recovery-autoregulation.md) | Daily readiness, recovery band, soreness, sleep, stress, deloads, overreaching |
+| [sleep-coaching.md](references/sleep-coaching.md) | Sleep schedule (target, bedtime, wake anchor, alarm), what "sleep cycles" can honestly show, *desgaste físico*, known Sleep-section gaps, sleep copy (es / en) |
 | [nutrition-body-composition.md](references/nutrition-body-composition.md) | Training-side summary of the nutrition side: ownership, phase, key numbers, training implications by phase, provisional anchors, floors |
 | [nutrition-planning](../nutrition-planning/SKILL.md) | Any nutrition detail or prescription (owned by `nutrition-coach`): energy, macros, food, supplements, adherence, monitoring |
 | [coach-handoff.md](../nutrition-planning/references/coach-handoff.md) | Every joint task: shared intake, `coaching_brief`, ownership matrix, sequence, conflict rules, handoff requests, joint decision matrix |
@@ -196,6 +199,7 @@ Review every 1–2 weeks and at the end of each mesocycle:
 | [client-mode.md](references/client-mode.md) | Answering as the in-app coach, writing coach prompts or content, mapping app data |
 | [investigation/05_natural_training_evidence.md](../../../investigation/05_natural_training_evidence.md) | You need a full citation or link, or you want to check a claim |
 | [investigation/07_nutrition_adherence_evidence.md](../../../investigation/07_nutrition_adherence_evidence.md) | A nutrition or adherence citation (keys such as `Refalo 2025`, `Trexler 2026`) |
+| [investigation/08_sleep_hygiene_recovery_evidence.md](../../../investigation/08_sleep_hygiene_recovery_evidence.md) | A sleep citation (keys such as `Kitamura 2016`, `Craven 2022`), sleep measurement, red flags, or claims to avoid |
 
 ## Boundaries
 

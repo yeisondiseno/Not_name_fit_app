@@ -12,12 +12,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import (
     PainArea,
     PlanProposal,
+    PlanReview,
     PlanSession,
     PlanStatus,
+    ProposalOrigin,
     ProposalStatus,
+    ReviewKind,
     SessionKind,
     TrainingPlan,
 )
+from app.modules.config.flags import get_flags
 from app.modules.pain.sync import decrypt_area
 from app.modules.plan.domain.hash import inputs_hash, output_hash
 from app.modules.plan.service import (
@@ -28,12 +32,22 @@ from app.modules.plan.service import (
 from app.modules.plan.templates import load_plan_templates
 from app.modules.proposals.domain.apply_diff import apply_diff
 from app.modules.proposals.domain.safety import validate_applied_plan
+from app.modules.proposals.domain.system_diff import build_diff_for_decision
 from app.modules.proposals.domain.validate import validate_diff_document
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
 
 VALIDATOR_VERSION = "1.1.0"
+SYSTEM_VALIDATOR_VERSION = "2.0.0"
 REASON_PROGRESSION = "weekly_review.progression_stalled"
 REASON_RECOVERY = "weekly_review.recovery_deload"
+
+SYSTEM_ORIGINS = frozenset(
+    {
+        ProposalOrigin.system_closing,
+        ProposalOrigin.system_review,
+        ProposalOrigin.system_place_change,
+    }
+)
 
 SUPPORTED_REASONS = frozenset({REASON_PROGRESSION, REASON_RECOVERY})
 
@@ -160,22 +174,31 @@ async def _plan_sessions(session: AsyncSession, user_id: UUID, plan_id: UUID) ->
     )
 
 
-async def _pending_proposal(session: AsyncSession, user_id: UUID) -> PlanProposal | None:
-    return cast(
-        PlanProposal | None,
-        await session.scalar(
-            select(PlanProposal).where(
-                PlanProposal.user_id == user_id,
-                PlanProposal.status == ProposalStatus.pending,
-            )
-        ),
+async def _pending_proposal(
+    session: AsyncSession,
+    user_id: UUID,
+    *,
+    origin: ProposalOrigin | None = None,
+    coach_only: bool = False,
+) -> PlanProposal | None:
+    stmt = select(PlanProposal).where(
+        PlanProposal.user_id == user_id,
+        PlanProposal.status == ProposalStatus.pending,
     )
+    if coach_only:
+        stmt = stmt.where(PlanProposal.origin == ProposalOrigin.coach)
+    elif origin is not None:
+        stmt = stmt.where(PlanProposal.origin == origin)
+    return cast(PlanProposal | None, await session.scalar(stmt))
 
 
 def proposal_to_dict(row: PlanProposal) -> dict[str, Any]:
     return {
         "id": str(row.id),
+        "client_id": str(row.client_id),
         "plan_id": str(row.plan_id),
+        "origin": row.origin.value,
+        "review_id": str(row.review_id) if row.review_id else None,
         "base_plan_version": row.base_plan_version,
         "diff": row.diff,
         "reason_key": row.reason_key,
@@ -216,6 +239,7 @@ def _reject_invalid_proposal(
 ) -> None:
     row = PlanProposal(
         user_id=user_id,
+        client_id=uuid4(),
         plan_id=plan.id,
         base_plan_version=plan.version,
         diff=diff,
@@ -274,7 +298,8 @@ async def create_proposal_request(
     if reason_key not in SUPPORTED_REASONS:
         raise UnprocessableError("Unknown reason_key", fields=["reason_key"])
 
-    if await _pending_proposal(session, user_id) is not None:
+    coach_only = bool(get_flags().get("v3_mesocycle_closing"))
+    if await _pending_proposal(session, user_id, coach_only=coach_only) is not None:
         raise ConflictError("A proposal is already pending", code="proposal_pending")
 
     plan = await _active_plan(session, user_id)
@@ -285,6 +310,7 @@ async def create_proposal_request(
     if not validation["valid"]:
         row = PlanProposal(
             user_id=user_id,
+            client_id=uuid4(),
             plan_id=plan.id,
             base_plan_version=plan.version,
             diff=diff,
@@ -311,7 +337,7 @@ async def create_proposal_request(
         await session.commit()
         raise UnprocessableError("Proposal diff invalid", code="proposal_invalid")
 
-    modified = cast(dict[str, Any], applied["plan"])
+    modified = applied["plan"]
     await _validate_safety_or_reject(
         session,
         user_id,
@@ -325,6 +351,7 @@ async def create_proposal_request(
 
     row = PlanProposal(
         user_id=user_id,
+        client_id=uuid4(),
         plan_id=plan.id,
         base_plan_version=plan.version,
         diff=diff,
@@ -334,6 +361,152 @@ async def create_proposal_request(
         validator_version=VALIDATOR_VERSION,
     )
     session.add(row)
+    await session.commit()
+    await session.refresh(row)
+    return proposal_to_dict(row)
+
+
+def _reason_for_review(review: PlanReview, decision: str) -> tuple[str, dict[str, Any]]:
+    reason_key = f"mesocycle_closing.{decision}"
+    params = dict(review.inputs_summary or {})
+    params["decision_code"] = decision
+    params["review_kind"] = review.kind.value
+    return reason_key, params
+
+
+def _origin_for_review(review: PlanReview) -> ProposalOrigin:
+    if review.kind == ReviewKind.week2:
+        return ProposalOrigin.system_review
+    return ProposalOrigin.system_closing
+
+
+async def create_system_proposal(
+    session: AsyncSession,
+    user_id: UUID,
+    *,
+    client_id: UUID,
+    origin: ProposalOrigin,
+    plan_id: UUID,
+    review_id: UUID | None,
+) -> dict[str, Any]:
+    if not get_flags().get("v3_mesocycle_closing"):
+        raise ForbiddenError("Mesocycle closing is disabled", code="feature_disabled")
+    if origin == ProposalOrigin.coach or origin not in SYSTEM_ORIGINS:
+        raise UnprocessableError("Invalid origin", fields=["origin"])
+    if not await plan_writes_allowed(session, user_id):
+        raise ForbiddenError("Not available for this account", code="account_state_not_allowed")
+
+    existing_client = cast(
+        PlanProposal | None,
+        await session.scalar(
+            select(PlanProposal).where(
+                PlanProposal.user_id == user_id,
+                PlanProposal.client_id == client_id,
+            )
+        ),
+    )
+    if existing_client is not None:
+        return proposal_to_dict(existing_client)
+
+    if await _pending_proposal(session, user_id, origin=origin) is not None:
+        raise ConflictError("A proposal is already pending", code="proposal_pending")
+
+    review: PlanReview | None = None
+    decision = "change_equipment"
+
+    if origin in (ProposalOrigin.system_closing, ProposalOrigin.system_review):
+        if review_id is None:
+            raise UnprocessableError("review_id required", fields=["review_id"])
+        review = cast(
+            PlanReview | None,
+            await session.scalar(
+                select(PlanReview).where(
+                    PlanReview.id == review_id,
+                    PlanReview.user_id == user_id,
+                    PlanReview.plan_id == plan_id,
+                )
+            ),
+        )
+        if review is None:
+            raise NotFoundError("Review not found")
+        if _origin_for_review(review) != origin:
+            raise UnprocessableError("Origin does not match review", fields=["origin"])
+        if review.proposal_id is not None:
+            raise ConflictError("Review already has a proposal", code="review_has_proposal")
+        decision = (review.server_decision_code or review.decision_code).value
+    elif origin == ProposalOrigin.system_place_change:
+        review = None
+
+    plan = await session.get(TrainingPlan, plan_id)
+    if plan is None or plan.user_id != user_id or plan.deleted_at is not None:
+        raise NotFoundError("Plan not found")
+
+    sessions = await _plan_sessions(session, user_id, plan.id)
+    snapshot = plan.inputs_snapshot or {}
+    params = dict(review.inputs_summary if review else {})
+    if origin == ProposalOrigin.system_place_change:
+        params.setdefault("place", (plan.place.value if plan.place else None) or snapshot.get("place", "gym"))
+        params.setdefault("inventory_hash", snapshot.get("inventory_hash", "unknown"))
+    diff = build_diff_for_decision(decision, plan, sessions, params)
+
+    validation = validate_diff_document(diff, day_kinds=plan.day_kinds)
+    if not validation["valid"]:
+        raise UnprocessableError("Proposal diff invalid", code=validation["code"])
+
+    if review is not None and review.handoff_required:
+        from app.modules.proposals.domain.nutrition_handoff import nutrition_handoff_allowed
+
+        allowed = await nutrition_handoff_allowed(
+            session,
+            user_id,
+            decision=decision,
+            plan=plan,
+            diff=diff,
+        )
+        if not allowed:
+            raise ConflictError("Nutrition handoff unresolved", code="handoff_unresolved")
+
+    reason_key, reason_params = (
+        _reason_for_review(review, decision) if review else ("system_place_change", {})
+    )
+
+    apply_ops = frozenset({"add_sets", "remove_sets", "swap_exercise", "deload_week", "move_session"})
+    needs_apply = all(isinstance(op, dict) and op.get("op") in apply_ops for op in diff.get("ops", []))
+
+    if needs_apply:
+        plan_v0 = _plan_v0_from_sessions(plan, sessions)
+        applied = apply_diff(plan_v0, diff)
+        if not applied["ok"]:
+            raise UnprocessableError("Proposal diff invalid", code="proposal_invalid")
+        modified = applied["plan"]
+        await _validate_safety_or_reject(
+            session,
+            user_id,
+            plan,
+            plan_v0,
+            modified,
+            diff,
+            reason_key,
+            reason_params,
+        )
+
+    row = PlanProposal(
+        user_id=user_id,
+        client_id=client_id,
+        plan_id=plan.id,
+        origin=origin,
+        review_id=review.id if review else None,
+        base_plan_version=plan.version,
+        diff=diff,
+        reason_key=reason_key,
+        reason_params=reason_params,
+        status=ProposalStatus.pending,
+        validator_version=SYSTEM_VALIDATOR_VERSION,
+    )
+    session.add(row)
+    await session.flush()
+    if review is not None:
+        review.proposal_id = row.id
     await session.commit()
     await session.refresh(row)
     return proposal_to_dict(row)
@@ -368,11 +541,12 @@ async def _apply_accepted_plan(
     if not result["ok"]:
         raise UnprocessableError("Proposal no longer applies", code="proposal_invalid")
 
-    modified = cast(dict[str, Any], result["plan"])
+    modified = result["plan"]
     await supersede_active_plans(session, user_id, now)
 
     inputs = dict(plan.inputs_snapshot)
     inputs["starts_on"] = plan.starts_on.isoformat()
+    next_version = plan.version + 1
     new_plan = await insert_plan_rows(
         session,
         user_id=user_id,
@@ -382,8 +556,8 @@ async def _apply_accepted_plan(
         plan_client_id=uuid4(),
         activity_id_by_kind={},
         now=now,
+        version=next_version,
     )
-    new_plan.version = plan.version + 1
     new_plan.inputs_hash = inputs_hash(inputs)
     new_plan.output_hash = output_hash(modified)
     await session.flush()
@@ -442,7 +616,7 @@ async def decide_proposal(
         user_id,
         plan,
         plan_v0,
-        cast(dict[str, Any], preview["plan"]),
+        preview["plan"],
         row.diff,
         row.reason_key,
         dict(row.reason_params or {}),

@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 import math
 from collections.abc import Mapping, Sequence
-from typing import Any, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 
 PLAN_SCHEMA = "training_plan.v0"
 
@@ -63,6 +63,8 @@ class Plan(TypedDict):
     mesocycle_weeks: int
     screening: Screening
     weeks: list[Week]
+    walk_level: NotRequired[int]
+    day_kinds: NotRequired[dict[str, Any]]
 
 
 class Prescription(TypedDict):
@@ -317,6 +319,8 @@ def _light_activity_plan(inputs: Mapping[str, Any], templates: Mapping[str, Any]
 
 def generate_plan(inputs: Mapping[str, Any], templates: Mapping[str, Any]) -> Plan:
     """Build a `training_plan.v0` object. No ids or dates (those are persist-time)."""
+    from app.modules.plan.domain.day_kinds import compute_day_kinds
+
     if str(inputs["effective_screening_status"]) != "cleared":
         return _light_activity_plan(inputs, templates)
 
@@ -397,9 +401,16 @@ def generate_plan(inputs: Mapping[str, Any], templates: Mapping[str, Any]) -> Pl
             session["day_index"] = index
         weeks.append({"week_index": week_index, "is_deload": is_deload, "sessions": built})
 
-    return {
+    template_version = str(templates["version"])
+    day_kinds = None
+    walk_level = None
+    if template_version == "plan_templates.v2" and days in (2, 3, 4):
+        day_kinds = compute_day_kinds(weekdays, days)  # type: ignore[arg-type]
+        walk_level = 2
+
+    payload: Plan = {
         "schema": PLAN_SCHEMA,
-        "template_version": str(templates["version"]),
+        "template_version": template_version,
         "generator_version": str(templates["generator_version"]),
         "plan_name_key": str(split["plan_name_key"]),
         "why_key": str(split["why_key"]),
@@ -413,6 +424,11 @@ def generate_plan(inputs: Mapping[str, Any], templates: Mapping[str, Any]) -> Pl
         "screening": {"status": str(inputs["effective_screening_status"])},
         "weeks": weeks,
     }
+    if walk_level is not None:
+        payload["walk_level"] = walk_level
+    if day_kinds is not None:
+        payload["day_kinds"] = day_kinds
+    return payload
 
 
 def _swap_pain(

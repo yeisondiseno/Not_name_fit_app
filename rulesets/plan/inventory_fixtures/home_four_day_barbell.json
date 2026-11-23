@@ -1,0 +1,27 @@
+{
+  "inputs": {
+    "place": "home",
+    "package": null,
+    "items": {
+      "schema": "equipment_inventory.v1",
+      "bodyweight": true,
+      "bands": [],
+      "dumbbells": null,
+      "kettlebells": null,
+      "barbell": {
+        "bar": { "v": 20, "u": "kg" },
+        "plates": [{ "v": 10, "u": "kg" }, { "v": 5, "u": "kg" }]
+      },
+      "bench": true,
+      "pull_up_bar": true,
+      "chair_or_step": false,
+      "sturdy_table": false
+    },
+    "days_asked": 4
+  },
+  "expected": {
+    "offered_days": [2, 3, 4],
+    "low_stimulus": false,
+    "reason_keys": []
+  }
+}

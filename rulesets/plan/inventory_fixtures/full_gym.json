@@ -1,0 +1,24 @@
+{
+  "inputs": {
+    "place": "gym",
+    "package": "full_gym",
+    "items": {
+      "schema": "equipment_inventory.v1",
+      "bodyweight": true,
+      "bands": [],
+      "dumbbells": null,
+      "kettlebells": null,
+      "barbell": null,
+      "bench": false,
+      "pull_up_bar": false,
+      "chair_or_step": false,
+      "sturdy_table": false
+    },
+    "days_asked": 4
+  },
+  "expected": {
+    "offered_days": [2, 3, 4],
+    "low_stimulus": false,
+    "reason_keys": ["plan.feasibility.fullGym"]
+  }
+}

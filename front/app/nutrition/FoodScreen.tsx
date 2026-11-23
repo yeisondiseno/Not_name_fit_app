@@ -23,7 +23,9 @@ import { useLogAction } from "@/hooks/useLogAction";
 // Utils
 import { patchProfile } from "@/api/profileApi";
 import { offsetIsoDate, todayIsoDate } from "@/db/database";
+import { bundledAnchorsRulesetV2 } from "@/nutrition/anchorsRuleset";
 import { computeAnchors } from "@/nutrition/computeAnchors";
+import { useFlag } from "@/flags/useFlag";
 import {
   loadFoodProfileContext,
   mergeProfileWeightTracking,
@@ -46,6 +48,7 @@ import { runFullSync } from "@/sync/engine";
 /** Slice D — Food tab with anchors, optional weight tracking, guardrails. */
 export const FoodScreen = () => {
   const { t } = useTranslation("nutrition");
+  const v3Food = useFlag("v3_food_setup");
   const { run, loading, userId } = useLogAction();
   const date = todayIsoDate();
   const [foodCtx, setFoodCtx] = useState<FoodProfileContext | null>(null);
@@ -63,12 +66,16 @@ export const FoodScreen = () => {
     if (!foodCtx?.profile) {
       return null;
     }
+    const ruleset = v3Food ? bundledAnchorsRulesetV2 : undefined;
     return computeAnchors({
       profile: foodCtx.profile,
       effectiveScreeningStatus: foodCtx.effectiveScreeningStatus,
       obstetricFlag: foodCtx.obstetricFlag,
+      ruleset,
+      foodSetupCompleted: foodCtx.foodSetupCompleted,
+      foodFlags: foodCtx.foodFlags,
     });
-  }, [foodCtx]);
+  }, [foodCtx, v3Food]);
 
   const loadTrend = useCallback(
     async (uid: string): Promise<void> => {
@@ -205,14 +212,18 @@ export const FoodScreen = () => {
           />
         </Card>
 
-        {anchors && foodCtx?.profile ? (
+        {anchors && foodCtx?.profile && !anchors.guardrails.anchors_hidden ? (
           <Card>
             <Text variant="labelLg" accessibilityRole="header">
               {t("nutrition.anchorsTitle", { phase: t(anchors.phase_key) })}
             </Text>
-            <Text style={styles.block}>
-              {t(anchors.protein.context_key, { grams: anchors.protein.display_grams_per_meal })}
-            </Text>
+            {!anchors.protein.hidden ? (
+              <Text style={styles.block}>
+                {t(anchors.protein.context_key, { grams: anchors.protein.display_grams_per_meal })}
+              </Text>
+            ) : (
+              <Text style={styles.block}>{t(anchors.protein.context_key)}</Text>
+            )}
             <Text muted style={styles.block}>
               {t(anchors.protein.examples_key)}
             </Text>
@@ -231,6 +242,10 @@ export const FoodScreen = () => {
                 })}
               </Text>
             ) : null}
+          </Card>
+        ) : foodCtx?.profile && anchors?.guardrails.referral_copy_key ? (
+          <Card>
+            <Text muted>{t(anchors.guardrails.referral_copy_key)}</Text>
           </Card>
         ) : (
           <Card>

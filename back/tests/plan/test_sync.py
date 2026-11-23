@@ -6,6 +6,7 @@ import json
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import pytest
 import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,6 +16,8 @@ from app.modules.plan.domain.engine import generate_plan
 from app.modules.plan.domain.hash import inputs_hash, output_hash
 from app.modules.plan.templates import load_plan_templates
 from tests.helpers import API, PARQ_CLEARED, bearer, iso_now, walk_onboarding
+
+pytestmark = pytest.mark.usefixtures("v2_onboarding")
 
 
 def _headers(tokens: dict) -> dict[str, str]:
@@ -52,7 +55,7 @@ async def test_push_pull_plans_sessions_exercise_logs(client, session: AsyncSess
             "training_plans": [
                 {
                     "client_id": plan_client_id,
-                    "version": 1,
+                    "version": 2,
                     "status": "active",
                     "template_version": plan["template_version"],
                     "generator_version": plan["generator_version"],
@@ -167,7 +170,7 @@ async def test_parity_mismatch_server_wins_log_has_no_snapshot(
                 "training_plans": [
                     {
                         "client_id": foreign_client_id,
-                        "version": 1,
+                        "version": 2,
                         "status": "active",
                         "template_version": server_plan.template_version,
                         "generator_version": server_plan.generator_version,
@@ -324,3 +327,33 @@ async def test_skipped_workout_excluded_from_load(client, session: AsyncSession)
     # After both remaining logs are skipped/replaced, load is the empty-window path
     # if no other workouts exist in the chronic window. Score must still compute.
     assert only_skipped.json()["recovery_scores"]
+
+
+async def test_sleep_log_bed_and_wake_times_round_trip(client, session: AsyncSession) -> None:
+    tokens = await walk_onboarding(client, answers=PARQ_CLEARED, weekdays=[1, 3, 5])
+    headers = _headers(tokens)
+    day = datetime.now(UTC).date().isoformat()
+    client_id = str(uuid.uuid4())
+    record = {
+        "client_id": client_id,
+        "date": day,
+        "hours": 7.0,
+        "quality": 4,
+        "bed_time": "22:45",
+        "wake_time": "06:15",
+        "updated_at": iso_now(),
+    }
+    pushed = await client.post(f"{API}/sync/push", headers=headers, json={"sleep_logs": [record]})
+    assert pushed.status_code == 200, pushed.text
+
+    pulled = await client.get(f"{API}/sync/pull", headers=headers)
+    assert pulled.status_code == 200, pulled.text
+    row = next(r for r in pulled.json()["sleep_logs"] if r["client_id"] == client_id)
+    assert (row["bed_time"], row["wake_time"]) == ("22:45", "06:15")
+
+    bad = await client.post(
+        f"{API}/sync/push",
+        headers=headers,
+        json={"sleep_logs": [{**record, "bed_time": "10pm", "updated_at": iso_now()}]},
+    )
+    assert bad.status_code == 422

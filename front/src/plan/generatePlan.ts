@@ -1,4 +1,5 @@
 // Utils
+import { computeDayKinds } from "@/plan/dayKinds";
 import { weekdayBefore } from "@/plan/dates";
 import { fillExercises } from "@/plan/fillSession";
 import { bundledPlanTemplates, type PlanTemplates } from "@/plan/templates";
@@ -22,6 +23,7 @@ const FULL_BODY_KEYS = [
 const KIND_ORDER: Record<SessionKind, number> = {
   strength: 0,
   deload: 0,
+  complementary: 1,
   recovery: 1,
   cardio: 2,
   recurring_block: 3,
@@ -43,6 +45,8 @@ const lightPlan = (inputs: GeneratePlanInputs, templates: PlanTemplates): Traini
     equipment: inputs.equipment,
     mesocycle_weeks: templates.mesocycle_weeks_by_status[inputs.training_status],
     screening: { status: inputs.effective_screening_status },
+    walk_level: undefined,
+    day_kinds: null,
     weeks: [
       {
         week_index: 1,
@@ -187,6 +191,12 @@ export const generatePlan = (
     weeks.push(buildWeek(weekIndex, weekIndex === mesocycleWeeks, inputs, templates, blockedDays));
   }
 
+  const strengthDays = inputs.days_per_week as 2 | 3 | 4;
+  const dayKinds =
+    templates.version === "plan_templates.v2"
+      ? computeDayKinds(inputs.training_weekdays, strengthDays)
+      : null;
+
   return {
     schema: "training_plan.v0",
     template_version: templates.version,
@@ -202,5 +212,7 @@ export const generatePlan = (
     mesocycle_weeks: mesocycleWeeks,
     screening: { status: inputs.effective_screening_status },
     weeks,
+    walk_level: templates.version === "plan_templates.v2" ? 2 : undefined,
+    day_kinds: dayKinds,
   };
 };

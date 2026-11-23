@@ -165,26 +165,50 @@ async def build_grounding_context(session: AsyncSession, user_id: UUID, locale: 
             avg = sum(float(s.hours) for s in sleep_week) / len(sleep_week)
             lines.append(f"- 7d sleep average: {avg:.1f}h")
 
-    if profile and profile.weight_kg is not None and profile.height_cm is not None:
-        anchors = compute_anchors(
-            {
-                "goal": profile.goal.value,
-                "weight_kg": float(profile.weight_kg),
-                "height_cm": int(profile.height_cm),
-            },
-            screening_status or "cleared",
-            obstetric_flag,
-        )
-        if lang == "es":
-            lines.append(
-                f"- Anclas de comida: fase {anchors['phase_key']}; "
-                f"proteína ~{anchors['protein']['display_grams_per_meal']} g/comida"
-            )
-        else:
-            lines.append(
-                f"- Food anchors: phase {anchors['phase_key']}; "
-                f"protein ~{anchors['protein']['display_grams_per_meal']} g/meal"
-            )
+    from app.modules.food_setup.service import build_food_flags_owner
+
+    if profile is not None:
+        food = await build_food_flags_owner(session, profile)
+        food_line = {
+            "es": f"- Comida: {'restringida' if food.status == 'restricted' else 'ok' if food.status == 'ok' else 'pendiente'}",
+            "en": f"- Food: {food.status}",
+        }
+        lines.append(food_line[lang])
+
+    if (
+        profile
+        and profile.food_setup_completed_at is not None
+        and profile.weight_value is not None
+        and profile.height_value is not None
+    ):
+        food = await build_food_flags_owner(session, profile)
+        if food.status == "ok":
+            from app.modules.profile.quantities import profile_height_cm, profile_weight_kg
+
+            w_kg = profile_weight_kg(profile)
+            h_cm = profile_height_cm(profile)
+            if w_kg is not None and h_cm is not None:
+                anchors = compute_anchors(
+                    {
+                        "goal": profile.goal.value,
+                        "weight_kg": w_kg,
+                        "height_cm": h_cm,
+                    },
+                    screening_status or "cleared",
+                    obstetric_flag,
+                    food_setup_completed=True,
+                    food_flags={
+                        "ed_signals": food.ed_signals,
+                        "low_ea_signals": food.low_ea_signals,
+                        "obstetric_or_lactation": food.obstetric_or_lactation,
+                        "clinical_exclusion": food.clinical_exclusion,
+                    },
+                )
+                if not anchors["guardrails"].get("anchors_hidden"):
+                    if lang == "es":
+                        lines.append(f"- Anclas de comida: fase {anchors['phase_key']}")
+                    else:
+                        lines.append(f"- Food anchors: phase {anchors['phase_key']}")
 
         if profile.weight_tracking_enabled and profile.weight_tracking_locked_at is None:
             trend = await summarize_weight_trend(session, user_id, today=today)

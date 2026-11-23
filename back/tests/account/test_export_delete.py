@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +18,8 @@ from tests.helpers import (
     walk_onboarding,
 )
 
+pytestmark = pytest.mark.usefixtures("v2_onboarding")
+
 
 async def test_export_contains_decrypted_answers_and_no_store(client) -> None:
     tokens = await walk_onboarding(client, answers=PARQ_LIMITED_Q5, weekdays=None)
@@ -29,7 +32,7 @@ async def test_export_contains_decrypted_answers_and_no_store(client) -> None:
     assert "attachment" in disposition
     assert "not-name-fit-export-" in disposition
     body = response.json()
-    assert body["format_version"] == 1
+    assert body["format_version"] == 2
     assert "generated_at" in body
     assert body["account"]["identifier"] == tokens["identifier"]
     assert "profile" in body

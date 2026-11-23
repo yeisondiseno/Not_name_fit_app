@@ -12,20 +12,22 @@ import type {
 } from "@/domain/types";
 import type { BandName } from "@/plan/types";
 
-const KIND_TYPE: Record<SessionKind, WorkoutType> = {
+export const KIND_TYPE: Record<SessionKind, WorkoutType> = {
   strength: "strength",
   deload: "strength",
   cardio: "cardio",
   recovery: "cardio",
   recurring_block: "mixed",
+  complementary: "other",
 };
 
-const KIND_SOURCE: Record<SessionKind, WorkoutSource> = {
+export const KIND_SOURCE: Record<SessionKind, WorkoutSource> = {
   strength: "plan",
   deload: "plan",
   cardio: "plan",
   recovery: "plan",
   recurring_block: "recurring",
+  complementary: "plan",
 };
 
 export const EFFORT_RPE: Record<string, number> = {

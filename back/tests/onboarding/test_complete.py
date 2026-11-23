@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from tests.helpers import (
     PARQ_CLEARED,
     PARQ_LIMITED_Q5,
@@ -14,6 +16,8 @@ from tests.helpers import (
     submit_screening,
     walk_onboarding,
 )
+
+pytestmark = pytest.mark.usefixtures("v2_onboarding")
 
 
 async def test_missing_screens_409_with_list(client) -> None:

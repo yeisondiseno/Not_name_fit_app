@@ -11,6 +11,8 @@ import { weeklyReview, type WeeklyReviewInput } from "@/plan/weeklyReview";
 import { getActivePlan } from "@/repositories/planRepository";
 import { getPendingProposal } from "@/repositories/proposalRepository";
 import { getRecoveryScoresRange } from "@/repositories/recoveryScoreRepository";
+import { computeLiftsDown } from "@/plan/liftsDown";
+import { getAllExerciseLogs } from "@/repositories/exerciseLogRepository";
 import { getWorkoutLogsRange } from "@/repositories/workoutRepository";
 import { getSyncCursor, getSyncMetadata, setSyncMetadata } from "@/sync/syncMetadata";
 
@@ -39,10 +41,15 @@ export const buildWeeklyReviewInput = async (userId: string): Promise<WeeklyRevi
   const weekStart = isoMondayOf(date);
   const scores = await getRecoveryScoresRange(userId, offsetIsoDate(weekStart, -6), date);
   const yellowRedDays = scores.filter((row) => row.band === "yellow" || row.band === "red").length;
-  const history = await getWorkoutLogsRange(userId, offsetIsoDate(date, -14), date);
+  const from = offsetIsoDate(date, -14);
+  const history = await getWorkoutLogsRange(userId, from, date);
   const planLogs = history.filter((row) => row.source === "plan" && row.outcome !== "skipped");
   const progressing = planLogs.length >= 2;
-  const liftsDown = false;
+  const exerciseLogs = await getAllExerciseLogs(userId);
+  const recentLogs = exerciseLogs.filter(
+    (row) => row.updatedAt >= `${from}T00:00:00.000Z` && row.deletedAt == null,
+  );
+  const liftsDown = computeLiftsDown(recentLogs, history);
   return {
     progressing,
     stalledWeeks: progressing ? 0 : 2,
@@ -53,7 +60,7 @@ export const buildWeeklyReviewInput = async (userId: string): Promise<WeeklyRevi
 };
 
 export const maybeRunWeeklyProposalRequest = async (userId: string): Promise<void> => {
-  if (!getFlag("slice_e_coach_proposals")) {
+  if (!getFlag("v3_mesocycle_closing")) {
     return;
   }
   const weekStart = isoMondayOf(todayIsoDate());

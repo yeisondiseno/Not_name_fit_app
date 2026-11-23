@@ -1,11 +1,13 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import Field
 
 from app.db.models import ClearanceKind
 from app.modules.onboarding.schemas import StrictModel
+
+ScreeningAnsweredIn = Literal["training", "food"]
 
 
 class ScreeningSubmitRequest(StrictModel):
@@ -14,6 +16,7 @@ class ScreeningSubmitRequest(StrictModel):
     # Checked against the ruleset (exact ids, booleans only); never logged or echoed.
     answers: dict[str, Any] = Field(repr=False)
     answered_at: datetime
+    answered_in: ScreeningAnsweredIn | None = None
 
 
 class ClearanceRequest(StrictModel):

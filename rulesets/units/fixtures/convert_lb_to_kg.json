@@ -1,0 +1,5 @@
+{
+  "ruleset_version": "units.v1",
+  "inputs": { "value": 150, "unit": "lb", "to_unit": "kg", "category": "body_weight" },
+  "expected": { "value": 68.0, "unit": "kg" }
+}

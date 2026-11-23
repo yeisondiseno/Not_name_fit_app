@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from app.modules.onboarding.domain.limits import MIN_AGE_YEARS
 
+if TYPE_CHECKING:
+    from app.db.models import UserProfile
+
 AccountState = Literal["onboarding", "blocked", "active", "active_limited"]
-Variant = Literal["full", "short"]
+Variant = Literal["full", "short", "v3"]
 
 FLOW_VERSION = "v2"
+FLOW_VERSION_V3 = "v3"
+V3_COMPLETE_STEP = 2
+
+SCREENS_V3: tuple[int, ...] = (0, 1)
 
 SCREEN_CONSENT = 0
 SCREEN_ABOUT_YOU = 1
@@ -24,6 +31,7 @@ SCREEN_REVEAL = 7
 SCREENS_BY_VARIANT: dict[str, tuple[int, ...]] = {
     "full": (0, 1, 2, 3, 4, 5, 6, 7),
     "short": (0, 1, 2, 4, 5, 7),
+    "v3": SCREENS_V3,
 }
 
 # Screens written with PATCH /onboarding; 0, 2 and 7 have dedicated endpoints.
@@ -33,8 +41,28 @@ PATCHABLE_SCREENS: frozenset[int] = frozenset({1, 3, 4, 5, 6})
 MESOCYCLE_WEEKS: dict[str, int] = {"novice": 4, "intermediate": 6, "advanced": 8}
 
 
-def variant_for_flag(onboarding_body_sleep: bool) -> Variant:
-    return "full" if onboarding_body_sleep else "short"
+def variant_for_flag(onboarding_body_sleep: bool, *, v3_minimal: bool = True) -> Variant:
+    """Post–Slice 7: new consents always use v3 minimal onboarding."""
+    return "v3"
+
+
+def is_v3_flow(variant: str) -> bool:
+    return variant == "v3"
+
+
+def profile_onboarding_variant(profile: UserProfile) -> Variant:
+    """Post-0013: variant column dropped; infer from flags and step pointer."""
+    from app.modules.config.flags import get_flags
+
+    if not get_flags()["v3_onboarding_minimal"]:
+        return "full"
+    if profile.onboarding_step > V3_COMPLETE_STEP:
+        return "full"
+    return "v3"
+
+
+def flow_version_for_variant(variant: str) -> str:
+    return FLOW_VERSION_V3 if is_v3_flow(variant) else FLOW_VERSION
 
 
 def screens_for(variant: str) -> tuple[int, ...]:

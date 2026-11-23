@@ -72,10 +72,44 @@ describe("adjustSession", () => {
     expect(adjusted.session.exercises).toHaveLength(0);
   });
 
-  it("pain areas swap loading exercises", () => {
+  it("pain areas swap or keep exercises when no pain-free substitute exists", () => {
     const adjusted = adjustSession(session!, "green", "high", ["knee"], templates);
     const ids = adjusted.session.exercises.map((item) => item.id);
-    expect(ids.includes("barbell_back_squat")).toBe(false);
+    if (ids.includes("barbell_back_squat")) {
+      expect(adjusted.unresolved_pain_exercise_ids).toContain("barbell_back_squat");
+      expect(adjusted.copy_key).toBe("training.adjust.painUnresolved");
+    }
+  });
+
+  it("keeps exercise when no safe substitute exists", () => {
+    const painfulSession: typeof session = {
+      ...session!,
+      exercises: [{ ...session!.exercises[0]!, id: "unknown_pain_ex", name_key: "plan.exercise.unknown" }],
+    };
+    const adjusted = adjustSession(
+      painfulSession,
+      "green",
+      "high",
+      ["knee"],
+      {
+        ...templates,
+        exercise_catalog: [
+          ...templates.exercise_catalog,
+          {
+            id: "unknown_pain_ex",
+            name_key: "plan.exercise.unknown",
+            equipment: ["full_gym"],
+            movement: "squat",
+            muscles_primary: ["quads"],
+            muscles_secondary: [],
+            loads_area: ["knee"],
+            substitutions: [],
+          },
+        ],
+      },
+    );
+    expect(adjusted.session.exercises.some((item) => item.id === "unknown_pain_ex")).toBe(true);
+    expect(adjusted.unresolved_pain_exercise_ids).toContain("unknown_pain_ex");
   });
 });
 
@@ -90,6 +124,18 @@ describe("weeklyReview", () => {
         liftsDown: false,
       }),
     ).toBe("keep");
+  });
+
+  it("requests a proposal when lifts trend down", () => {
+    expect(
+      weeklyReview({
+        progressing: true,
+        stalledWeeks: 0,
+        goodRecovery: true,
+        yellowRedDays: 0,
+        liftsDown: true,
+      }),
+    ).toBe("request_proposal");
   });
 
   it("requests a proposal when stalled with good recovery", () => {

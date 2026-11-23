@@ -6,11 +6,19 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import CoachMessage, CoachRole, CoachUsageDaily, RulesetStatus, RulesetVersion
+from app.db.models import (
+    CoachMessage,
+    CoachRole,
+    CoachUsageDaily,
+    RulesetStatus,
+    RulesetVersion,
+    UserProfile,
+)
 from app.modules.coach.domain.ports import LlmProvider
 from app.modules.coach.fake_llm import FakeLlmProvider
 from app.modules.coach.grounding import build_grounding_context
 from app.modules.coach.prompts import CAP_MESSAGES, SYSTEM_PROMPT
+from app.modules.safety.copy_substitution import substitute_safety_tokens
 from app.shared.errors import AppError
 
 
@@ -76,6 +84,9 @@ class CoachService:
         await session.flush()
 
         assistant_text, tokens = await self.llm.complete(system, content.strip(), locale)
+        profile = await session.get(UserProfile, user_id)
+        region_code = profile.country if profile and profile.country else None
+        assistant_text = substitute_safety_tokens(assistant_text, locale, region_code)
         assistant_msg = CoachMessage(
             user_id=user_id,
             role=CoachRole.assistant,

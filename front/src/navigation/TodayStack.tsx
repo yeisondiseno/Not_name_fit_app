@@ -1,14 +1,8 @@
 // React
 import { useMemo } from "react";
-// React Native
-import { Pressable, StyleSheet } from "react-native";
 // Libraries
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
-
-// Components
-import { Icon } from "@/ui/Icon";
-import { AppIcons } from "@/ui/icons";
 
 // Screens
 import { CheckInScreen } from "@/app/today/CheckInScreen";
@@ -27,76 +21,66 @@ import { TodayScreen } from "@/app/today/TodayScreen";
 
 // Utils
 import { getCompactHeaderOptions } from "@/navigation/headerOptions";
-import { useTheme, type Theme } from "@/ui/theme/ThemeProvider";
+import { TodayProfileHeaderButton } from "@/navigation/TodayProfileHeaderButton";
+import { useTheme } from "@/ui/theme/ThemeProvider";
 
 // Types
 import type { TodayStackParamList } from "@/navigation/types";
+import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
 
 const Stack = createNativeStackNavigator<TodayStackParamList>();
 
+const EMPTY_HEADER_TITLE: NativeStackNavigationOptions = { title: "" };
+
+const TODAY_HOME_OPTIONS: NativeStackNavigationOptions = {
+  headerRight: TodayProfileHeaderButton,
+};
+
 export const TodayStack = () => {
-  const { t } = useTranslation(["today", "checkin"]);
+  const { t, i18n } = useTranslation(["today", "checkin"]);
   const theme = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+
+  const screenOptions = useMemo(() => getCompactHeaderOptions(theme), [theme]);
+  const todayHomeOptions = useMemo(
+    (): NativeStackNavigationOptions => ({
+      ...TODAY_HOME_OPTIONS,
+      title: t("title"),
+    }),
+    [i18n.language],
+  );
+  const coachOptions = useMemo(
+    (): NativeStackNavigationOptions => ({ title: t("coachCta") }),
+    [i18n.language],
+  );
+  const checkInOptions = useMemo(
+    (): NativeStackNavigationOptions => ({ presentation: "modal", title: t("checkin:title") }),
+    [i18n.language],
+  );
 
   return (
-    <Stack.Navigator screenOptions={getCompactHeaderOptions(theme)}>
-      <Stack.Screen
-        name="TodayHome"
-        component={TodayScreen}
-        options={({ navigation }) => ({
-          title: t("title"),
-          headerRight: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("profileA11y")}
-              onPress={() => navigation.navigate("Profile")}
-              style={styles.avatar}
-            >
-              <Icon icon={AppIcons.profile} size={22} color={theme.colors.foreground} />
-            </Pressable>
-          ),
-        })}
-      />
-      <Stack.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={{ title: "" }}
-      />
-      <Stack.Screen name="Coach" component={CoachScreen} options={{ title: t("coachCta") }} />
-      <Stack.Screen
-        name="CheckIn"
-        component={CheckInScreen}
-        options={{ presentation: "modal", title: t("checkin:title") }}
-      />
-      <Stack.Screen name="ProfileHealthCheck" component={HealthCheckStatusScreen} options={{ title: "" }} />
-      <Stack.Screen name="ProfileClearance" component={ClearanceScreen} options={{ title: "" }} />
+    <Stack.Navigator screenOptions={screenOptions}>
+      <Stack.Screen name="TodayHome" component={TodayScreen} options={todayHomeOptions} />
+      <Stack.Screen name="Profile" component={ProfileScreen} options={EMPTY_HEADER_TITLE} />
+      <Stack.Screen name="Coach" component={CoachScreen} options={coachOptions} />
+      <Stack.Screen name="CheckIn" component={CheckInScreen} options={checkInOptions} />
+      <Stack.Screen name="ProfileHealthCheck" component={HealthCheckStatusScreen} options={EMPTY_HEADER_TITLE} />
+      <Stack.Screen name="ProfileClearance" component={ClearanceScreen} options={EMPTY_HEADER_TITLE} />
       <Stack.Screen
         name="ProfileRedoHealthCheck"
         component={HealthCheckScreen}
         initialParams={{ mode: "redo" }}
-        options={{ title: "" }}
+        options={EMPTY_HEADER_TITLE}
       />
-      <Stack.Screen name="ProfileAboutYou" component={AboutYouEditScreen} options={{ title: "" }} />
-      <Stack.Screen name="ProfileBody" component={BodyEditScreen} options={{ title: "" }} />
-      <Stack.Screen name="ProfileGoalTraining" component={GoalTrainingEditScreen} options={{ title: "" }} />
+      <Stack.Screen name="ProfileAboutYou" component={AboutYouEditScreen} options={EMPTY_HEADER_TITLE} />
+      <Stack.Screen name="ProfileBody" component={BodyEditScreen} options={EMPTY_HEADER_TITLE} />
+      <Stack.Screen name="ProfileGoalTraining" component={GoalTrainingEditScreen} options={EMPTY_HEADER_TITLE} />
       <Stack.Screen
         name="ProfileRecurringActivities"
         component={RecurringActivitiesEditScreen}
-        options={{ title: "" }}
+        options={EMPTY_HEADER_TITLE}
       />
-      <Stack.Screen name="ProfileSleep" component={SleepEditScreen} options={{ title: "" }} />
-      <Stack.Screen name="ProfilePrivacyData" component={PrivacyDataScreen} options={{ title: "" }} />
+      <Stack.Screen name="ProfileSleep" component={SleepEditScreen} options={EMPTY_HEADER_TITLE} />
+      <Stack.Screen name="ProfilePrivacyData" component={PrivacyDataScreen} options={EMPTY_HEADER_TITLE} />
     </Stack.Navigator>
   );
 };
-
-const makeStyles = (theme: Theme) =>
-  StyleSheet.create({
-    avatar: {
-      width: theme.layout.touchTarget,
-      height: theme.layout.touchTarget,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-  });

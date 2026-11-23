@@ -3,7 +3,7 @@
  * Structured for future WatermelonDB migration — table/column names mirror back-schema.md.
  */
 export const DB_NAME = "not_name_fit.db";
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 13;
 
 export const MIGRATION_V1_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -12,7 +12,7 @@ export const MIGRATION_V1_STATEMENTS = [
     identifier TEXT,
     goal TEXT NOT NULL DEFAULT 'performance',
     training_days_per_week INTEGER NOT NULL DEFAULT 4,
-    target_sleep_hours REAL NOT NULL DEFAULT 8,
+    target_sleep_hours REAL NOT NULL DEFAULT 7,
     locale TEXT NOT NULL DEFAULT 'es',
     theme_override TEXT NOT NULL DEFAULT 'dark',
     onboarding_complete INTEGER NOT NULL DEFAULT 0,
@@ -246,6 +246,160 @@ export const MIGRATION_V6_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS ix_plan_proposals_user_created ON plan_proposals (user_id, created_at);`,
 ] as const;
 
+/** v3 Slice 1 — marker row only; v3 quantities stay in `profile_json` until later slices. */
+export const MIGRATION_V7_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS slice_meta (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+  );`,
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_onboarding_minimal', '1');`,
+] as const;
+
+/** v3 Slice 2 — setup pointers and equipment inventory cache (TRD §9.8). */
+export const MIGRATION_V8_STATEMENTS = [
+  `ALTER TABLE users ADD COLUMN training_setup_step INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE users ADD COLUMN training_setup_completed_at TEXT;`,
+  `ALTER TABLE users ADD COLUMN food_setup_step INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE users ADD COLUMN food_setup_completed_at TEXT;`,
+  `ALTER TABLE users ADD COLUMN sleep_setup_step INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE users ADD COLUMN sleep_setup_completed_at TEXT;`,
+  `CREATE TABLE IF NOT EXISTS equipment_inventory (
+    user_id TEXT PRIMARY KEY NOT NULL,
+    place TEXT NOT NULL,
+    package TEXT,
+    items_json TEXT NOT NULL,
+    revision INTEGER NOT NULL DEFAULT 0,
+    hash TEXT,
+    weights_known INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_training_setup', '1');`,
+] as const;
+
+/** v3 Slice 3 — routine logs and plan walk fields. */
+export const MIGRATION_V9_STATEMENTS = [
+  `ALTER TABLE training_plans ADD COLUMN walk_level INTEGER NOT NULL DEFAULT 2;`,
+  `ALTER TABLE training_plans ADD COLUMN day_kinds_json TEXT;`,
+  `CREATE TABLE IF NOT EXISTS walk_logs (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    date TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('done', 'skipped')),
+    input_mode TEXT CHECK (input_mode IS NULL OR input_mode IN ('minutes', 'steps')),
+    minutes INTEGER,
+    steps INTEGER,
+    level_applied INTEGER,
+    plan_session_client_id TEXT,
+    updated_at TEXT NOT NULL,
+    server_updated_at TEXT,
+    deleted_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_walk_logs_client ON walk_logs (user_id, client_id);`,
+  `CREATE INDEX IF NOT EXISTS ix_walk_logs_user_date ON walk_logs (user_id, date);`,
+  `CREATE TABLE IF NOT EXISTS complementary_logs (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    date TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('done', 'partial', 'skipped')),
+    items_json TEXT NOT NULL DEFAULT '[]',
+    plan_session_client_id TEXT,
+    updated_at TEXT NOT NULL,
+    server_updated_at TEXT,
+    deleted_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_complementary_logs_client ON complementary_logs (user_id, client_id);`,
+  `CREATE TABLE IF NOT EXISTS rest_logs (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    date TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    server_updated_at TEXT,
+    deleted_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_rest_logs_client ON rest_logs (user_id, client_id);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_rest_logs_day ON rest_logs (user_id, date) WHERE deleted_at IS NULL;`,
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_today_routine', 'schema');`,
+] as const;
+
+/** v3 Slice 4 — per-set logs, workout session fields, resumable drafts (local only). */
+export const MIGRATION_V10_STATEMENTS = [
+  `ALTER TABLE exercise_logs ADD COLUMN exercise_order INTEGER;`,
+  `ALTER TABLE exercise_logs ADD COLUMN set_type TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN load_kind TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN load_value REAL;`,
+  `ALTER TABLE exercise_logs ADD COLUMN load_unit TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN band_level TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN seconds INTEGER;`,
+  `ALTER TABLE exercise_logs ADD COLUMN set_state TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN pain_flag INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE exercise_logs ADD COLUMN pain_area_client_id TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN rest_seconds INTEGER;`,
+  `ALTER TABLE exercise_logs ADD COLUMN substituted_for_exercise_id TEXT;`,
+  `ALTER TABLE exercise_logs ADD COLUMN substitution_reason TEXT;`,
+  `ALTER TABLE workout_logs ADD COLUMN session_type TEXT;`,
+  `ALTER TABLE workout_logs ADD COLUMN place TEXT;`,
+  `ALTER TABLE workout_logs ADD COLUMN sets_done INTEGER;`,
+  `ALTER TABLE workout_logs ADD COLUMN sets_planned INTEGER;`,
+  `ALTER TABLE workout_logs ADD COLUMN substitution_count INTEGER NOT NULL DEFAULT 0;`,
+  `CREATE TABLE IF NOT EXISTS session_drafts (
+    user_id TEXT NOT NULL,
+    plan_session_client_id TEXT NOT NULL,
+    workout_log_client_id TEXT,
+    logical_date TEXT NOT NULL,
+    draft_json TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, plan_session_client_id),
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_guided_session', 'schema');`,
+] as const;
+
+/** v3 Slice 5 — plan reviews cache + system proposal origin (TRD §6.12). */
+export const MIGRATION_V11_STATEMENTS = [
+  `ALTER TABLE plan_proposals ADD COLUMN origin TEXT NOT NULL DEFAULT 'coach';`,
+  `ALTER TABLE plan_proposals ADD COLUMN review_id TEXT;`,
+  `CREATE TABLE IF NOT EXISTS plan_reviews (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    plan_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('week2', 'closing')),
+    function_version TEXT NOT NULL,
+    decision_code TEXT NOT NULL,
+    inputs_summary_json TEXT NOT NULL,
+    proposal_id TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_plan_reviews_client ON plan_reviews (user_id, client_id);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_plan_reviews_plan_kind ON plan_reviews (user_id, plan_id, kind);`,
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_mesocycle_closing', 'schema');`,
+] as const;
+
+/** v3 Slice 6 — Food/Sleep setup flags marker. */
+export const MIGRATION_V12_STATEMENTS = [
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_food_setup', 'schema');`,
+  `INSERT OR IGNORE INTO slice_meta (key, value) VALUES ('v3_sleep_setup', 'schema');`,
+] as const;
+
+/** Sleep schedule (investigation/08 §13): nightly bed/wake times, wake anchor, reminders, 7–9 h target. */
+export const MIGRATION_V13_STATEMENTS = [
+  `ALTER TABLE sleep_logs ADD COLUMN bed_time TEXT;`,
+  `ALTER TABLE sleep_logs ADD COLUMN wake_time TEXT;`,
+  `ALTER TABLE users ADD COLUMN sleep_wake_time TEXT;`,
+  `ALTER TABLE users ADD COLUMN wind_down_lead_min INTEGER;`,
+  `ALTER TABLE users ADD COLUMN wake_alarm_saved_at TEXT;`,
+  `UPDATE users SET target_sleep_hours = MIN(MAX(target_sleep_hours, 7), 9);`,
+] as const;
+
 export const MIGRATIONS: Record<number, readonly string[]> = {
   1: MIGRATION_V1_STATEMENTS,
   2: MIGRATION_V2_STATEMENTS,
@@ -253,6 +407,13 @@ export const MIGRATIONS: Record<number, readonly string[]> = {
   4: MIGRATION_V4_STATEMENTS,
   5: MIGRATION_V5_STATEMENTS,
   6: MIGRATION_V6_STATEMENTS,
+  7: MIGRATION_V7_STATEMENTS,
+  8: MIGRATION_V8_STATEMENTS,
+  9: MIGRATION_V9_STATEMENTS,
+  10: MIGRATION_V10_STATEMENTS,
+  11: MIGRATION_V11_STATEMENTS,
+  12: MIGRATION_V12_STATEMENTS,
+  13: MIGRATION_V13_STATEMENTS,
 };
 
 // Must exist before any migration-version check runs, so it is created

@@ -6,13 +6,7 @@ import { useTranslation } from "react-i18next";
 
 // Screens
 import { AboutYouScreen } from "@/app/onboarding/AboutYouScreen";
-import { BodyScreen } from "@/app/onboarding/BodyScreen";
 import { ConsentScreen } from "@/app/onboarding/ConsentScreen";
-import { GoalScreen } from "@/app/onboarding/GoalScreen";
-import { HealthCheckScreen } from "@/app/onboarding/HealthCheckScreen";
-import { PlanRevealScreen } from "@/app/onboarding/PlanRevealScreen";
-import { SleepBaselineScreen } from "@/app/onboarding/SleepBaselineScreen";
-import { WeekScreen } from "@/app/onboarding/WeekScreen";
 
 // Utils
 import { getCompactHeaderOptions } from "@/navigation/headerOptions";
@@ -64,21 +58,6 @@ export const OnboardingStack = () => {
         }}
       />
       <Stack.Screen name="AboutYou" component={AboutYouScreen} options={{ title: t("aboutYouTitle") }} />
-      <Stack.Screen
-        name="HealthCheck"
-        component={HealthCheckScreen}
-        initialParams={{ mode: "onboarding" }}
-        options={{ title: t("healthCheckTitle") }}
-      />
-      <Stack.Screen name="Body" component={BodyScreen} options={{ title: t("bodyTitle") }} />
-      <Stack.Screen name="Goal" component={GoalScreen} options={{ title: t("goalTitle") }} />
-      <Stack.Screen name="Week" component={WeekScreen} options={{ title: t("weekTitle") }} />
-      <Stack.Screen
-        name="SleepBaseline"
-        component={SleepBaselineScreen}
-        options={{ title: t("sleepTitle") }}
-      />
-      <Stack.Screen name="PlanReveal" component={PlanRevealScreen} options={{ title: t("revealTitle") }} />
     </Stack.Navigator>
   );
 };

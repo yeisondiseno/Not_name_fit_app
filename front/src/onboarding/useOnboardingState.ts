@@ -6,7 +6,9 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 // Utils
 import { getActiveUser, updateUserProfile } from "@/repositories/userRepository";
-import { enqueueOutbox } from "@/onboarding/onboardingRepository";
+import { deleteAllOutbox, enqueueOutbox } from "@/onboarding/onboardingRepository";
+import { clearSensitiveOnboardingDraft } from "@/onboarding/pendingBirthDate";
+import { preparePatchScreenOutbox } from "@/onboarding/outboxPayload";
 import { flushOutbox, type OutboxOp } from "@/onboarding/outbox";
 import {
   nextEnabledScreenAfter,
@@ -36,10 +38,16 @@ export const persistOnboardingWrite = async (input: {
   fromScreen?: number;
   onboardingCompletedAt?: string | null;
   consentGrantedAt?: string | null;
+  skipOutbox?: boolean;
 }): Promise<void> => {
   const user = await getActiveUser();
   if (!user) {
     return;
+  }
+  if (input.accountState === "blocked") {
+    await clearSensitiveOnboardingDraft();
+    await deleteAllOutbox();
+    input = { ...input, skipOutbox: true };
   }
   const screens = screensFor(useSessionStore.getState().onboardingVariant);
   const nextStep =
@@ -72,8 +80,20 @@ export const persistOnboardingWrite = async (input: {
     onboardingComplete: Boolean(completedAt),
     consentGranted: Boolean(input.consentGrantedAt ?? user.consentGrantedAt),
   });
-  await enqueueOutbox(input.op, input.payload);
-  void flushOutbox();
+  if (!input.skipOutbox) {
+    const durable =
+      input.op === "patch_screen"
+        ? await preparePatchScreenOutbox(
+            input.payload as {
+              screen: number;
+              values: Record<string, unknown>;
+              client_updated_at: string;
+            },
+          )
+        : input.payload;
+    await enqueueOutbox(input.op, input.payload, durable);
+    void flushOutbox();
+  }
 };
 
 type LocalUserGoal = import("@/domain/types").UserGoal;

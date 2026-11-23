@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -18,6 +18,7 @@ from app.db.models import (
     UserGoal,
 )
 from app.modules.onboarding.domain import limits
+from app.modules.units.domain.units import Quantity, quantity_in_range
 from app.shared.errors import UnprocessableError
 from app.shared.validation import field_names
 
@@ -102,6 +103,62 @@ RecurringActivities = Annotated[
 ]
 
 
+SexV3 = Literal["female", "male"]
+UnitSystemOption = Literal["imperial", "metric"]
+
+
+class QuantityStrict(StrictModel):
+    value: float
+    unit: str
+
+
+def _validate_weight_body(q: QuantityStrict) -> QuantityStrict:
+    quantity = Quantity(value=q.value, unit=q.unit)
+    if q.unit not in ("kg", "lb"):
+        raise ValueError("invalid unit")
+    if not quantity_in_range(quantity, "body_weight"):
+        raise ValueError("out of range")
+    if round(q.value, 1) != q.value:
+        raise ValueError("at most one decimal")
+    return q
+
+
+def _validate_height_body(q: QuantityStrict) -> QuantityStrict:
+    quantity = Quantity(value=q.value, unit=q.unit)
+    if q.unit not in ("cm", "in"):
+        raise ValueError("invalid unit")
+    if not quantity_in_range(quantity, "body_height"):
+        raise ValueError("out of range")
+    if round(q.value, 1) != q.value:
+        raise ValueError("at most one decimal")
+    return q
+
+
+BodyWeightQuantity = Annotated[QuantityStrict, AfterValidator(_validate_weight_body)]
+BodyHeightQuantity = Annotated[QuantityStrict, AfterValidator(_validate_height_body)]
+
+
+def _birth_date_range(value: date) -> date:
+    today = datetime.now(UTC).date()
+    if value < date(1900, 1, 1) or value > today:
+        raise ValueError("birth_date out of range")
+    return value
+
+
+BirthDateInput = Annotated[date, AfterValidator(_birth_date_range)]
+
+
+class AboutYouV3Values(StrictModel):
+    sex: SexV3
+    birth_date: BirthDateInput
+    weight: BodyWeightQuantity
+    height: BodyHeightQuantity
+    unit_system: UnitSystemOption
+    device_region: str | None = None
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+
 class AboutYouValues(StrictModel):
     birth_year: BirthYear
     sex: Sex
@@ -134,6 +191,10 @@ SCREEN_VALUE_MODELS: dict[int, type[StrictModel]] = {
     4: GoalValues,
     5: WeekValues,
     6: SleepValues,
+}
+
+SCREEN_VALUE_MODELS_V3: dict[int, type[StrictModel]] = {
+    1: AboutYouV3Values,
 }
 
 

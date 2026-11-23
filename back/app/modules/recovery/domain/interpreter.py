@@ -82,7 +82,10 @@ def _score_sleep(
     duration_weight = float(params["duration_weight"])
     quality_weight = float(params["quality_weight"])
 
-    duration_ratio = 1.0 - abs(hours - target) / full_penalty
+    # 1.2.0+: only a deficit costs points; a long (recovery) night is not scored down.
+    penalize_surplus = bool(params.get("penalize_surplus", True))
+    gap = abs(hours - target) if penalize_surplus else max(0.0, target - hours)
+    duration_ratio = 1.0 - gap / full_penalty
     duration_score = clamp(100.0 * duration_ratio, 0.0, 100.0)
     quality_score = 100.0 * (quality / quality_max)
     mixed = duration_weight * duration_score + quality_weight * quality_score
@@ -162,7 +165,7 @@ def compute_score(inputs: Mapping[str, Any], ruleset: Mapping[str, Any]) -> Scor
     thresholds = ruleset["thresholds"]
     factor_params = ruleset["factor_params"]
     as_of = _parse_date(str(inputs["date"]))
-    baseline = inputs.get("baseline") or {"target_sleep_hours": 8.0}
+    baseline = inputs.get("baseline") or {"target_sleep_hours": 7.0}
 
     scores: dict[FactorName, int] = {}
     present: list[FactorName] = []

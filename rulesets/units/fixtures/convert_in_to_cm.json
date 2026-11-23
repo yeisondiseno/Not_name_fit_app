@@ -1,0 +1,5 @@
+{
+  "ruleset_version": "units.v1",
+  "inputs": { "value": 70, "unit": "in", "to_unit": "cm", "category": "body_height" },
+  "expected": { "value": 177.8, "unit": "cm" }
+}

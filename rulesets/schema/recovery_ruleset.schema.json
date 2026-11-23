@@ -95,6 +95,10 @@
           "properties": {
             "quality_max": { "type": "integer", "minimum": 1 },
             "full_penalty_deficit_h": { "type": "number", "exclusiveMinimum": 0 },
+            "penalize_surplus": {
+              "type": "boolean",
+              "description": "Penalize sleeping more than target. Absent = true (1.1.0 behaviour); false since 1.2.0 so recovery nights are not scored down."
+            },
             "duration_weight": { "type": "number", "minimum": 0, "maximum": 1 },
             "quality_weight": { "type": "number", "minimum": 0, "maximum": 1 }
           }

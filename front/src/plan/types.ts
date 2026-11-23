@@ -8,7 +8,13 @@ import type {
   UserGoal,
 } from "@/domain/types";
 
-export type SessionKind = "strength" | "cardio" | "recovery" | "recurring_block" | "deload";
+export type SessionKind =
+  | "strength"
+  | "cardio"
+  | "recovery"
+  | "recurring_block"
+  | "deload"
+  | "complementary";
 
 export type RecurringPlanInput = {
   kind: ActivityKind | string;
@@ -42,6 +48,7 @@ export type PlanExercise = {
   rir_min: number;
   rir_max: number;
   optional: boolean;
+  substitutes?: string[];
 };
 
 export type PlanSession = {
@@ -75,6 +82,9 @@ export type TrainingPlanV0 = {
   mesocycle_weeks: number;
   screening: { status: ScreeningStatus };
   weeks: PlanWeek[];
+  /** v3 Slice 3 — NULL / omitted for limited and pre-v3 plans */
+  walk_level?: 1 | 2 | 3;
+  day_kinds?: Record<string, "strength" | "complementary" | "walk" | "rest"> | null;
 };
 
 export type BandName = "green" | "yellow" | "red";
@@ -91,6 +101,8 @@ export type AdjustedSession = {
   progression_allowed: boolean;
   no_top_sets: boolean;
   keep_loads: boolean;
+  /** Exercises that still load a pain area with no safe catalog substitute (not dropped). */
+  unresolved_pain_exercise_ids: string[];
 };
 
 export type WeeklyReviewDecision = "keep" | "request_proposal";

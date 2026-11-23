@@ -1,7 +1,7 @@
 {
   "name": "missing_sleep_medium_confidence",
   "description": "Load + checkin + nutrition without sleep → medium (sleep required for high)",
-  "ruleset_version": "1.1.0",
+  "ruleset_version": "1.2.0",
   "inputs": {
     "date": "2026-07-28",
     "locale": "es",

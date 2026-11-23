@@ -10,6 +10,7 @@ import { Button } from "@/ui/Button";
 import { ScreenScroll } from "@/ui/layout/ScreenScroll";
 import { Stack } from "@/ui/layout/Stack";
 import { Text } from "@/ui/Text";
+import { SafetyEmergencyText } from "@/app/safety/SafetyEmergencyText";
 
 // Utils
 import { deleteAccount } from "@/api/accountApi";
@@ -65,6 +66,7 @@ export const BlockedScreen = () => {
           {t("blockedTitle")}
         </Text>
         <Text>{t("blockedBody")}</Text>
+        <SafetyEmergencyText variant="blocked" testID="blocked-safety-hint" />
         <Button
           label={t("blockedDelete")}
           variant="secondary"

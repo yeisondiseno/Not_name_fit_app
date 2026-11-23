@@ -19,7 +19,7 @@ import { explainScore, type ScoreReason } from "@/recovery/explainScore";
 import { getBundledRuleset } from "@/recovery/ruleset";
 
 // Types
-import type { LocalRecoveryScore } from "@/domain/types";
+import { DEFAULT_SLEEP_HOURS, type LocalRecoveryScore } from "@/domain/types";
 import type { BandCopy, ScoreInputs, ScoreOutput } from "@/recovery/types";
 
 export type RecoveryIndexView = ScoreOutput & {
@@ -62,7 +62,7 @@ export const computeAndPersistRecoveryIndex = async (
     date,
     locale,
     baseline: {
-      target_sleep_hours: user?.targetSleepHours ?? 8,
+      target_sleep_hours: user?.targetSleepHours ?? DEFAULT_SLEEP_HOURS,
       training_days_per_week: user?.trainingDaysPerWeek ?? 4,
     },
     sleep: sleep ? { hours: sleep.hours, quality: sleep.quality } : null,

@@ -1,0 +1,15 @@
+{
+  "name": "p1_on_age_min_50",
+  "description": "49/50/51 band: age_min 50 is the inclusive P1 threshold",
+  "ruleset_version": "age_bounds.v1",
+  "inputs": {
+    "birth_year": 1975,
+    "reference_year": 2026
+  },
+  "expected": {
+    "age_min": 50,
+    "age_max": 51,
+    "p1_show": true,
+    "over45_prompt": true
+  }
+}

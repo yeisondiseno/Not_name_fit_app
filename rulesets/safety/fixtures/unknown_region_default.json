@@ -1,0 +1,11 @@
+{
+  "ruleset_version": "region_config.v1",
+  "inputs": { "device_region": "DE" },
+  "expected": {
+    "region_key": "default",
+    "unit_system_default": "metric",
+    "emergency_key": "safety.emergency.default",
+    "crisis_key": "safety.crisis.default",
+    "copy_verified": false
+  }
+}

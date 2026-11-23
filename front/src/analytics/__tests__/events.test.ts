@@ -1,5 +1,6 @@
 // Utils
 import {
+  expectedTrainingSetupEventNames,
   flushAgeGateBuffer,
   markBlocked,
   resetAnalyticsForTests,
@@ -51,5 +52,32 @@ describe("analytics allow-list", () => {
     trackEvent("checkin_completed", { nope: true });
     trackEvent("checkin_completed");
     expect(captured).toEqual([{ event: "checkin_completed", props: {} }]);
+  });
+
+  it("accepts v3 training setup events without extra properties", () => {
+    trackEvent("setup_started", { block: "training" });
+    trackEvent("health_check_completed", { answered_in: "training" });
+    trackEvent("setup_step_completed", { block: "training", step: 1 });
+    trackEvent("inventory_completed", { place: "home" });
+    trackEvent("plan_days_offered", { days_asked: 3, days_offered: 2, low_stimulus: true });
+    trackEvent("plan_revealed");
+    trackEvent("setup_completed", { block: "training" });
+    expect(captured.map((row) => row.event)).toEqual([
+      "setup_started",
+      "health_check_completed",
+      "setup_step_completed",
+      "inventory_completed",
+      "plan_days_offered",
+      "plan_revealed",
+      "setup_completed",
+    ]);
+    expect(captured.every((row) => Object.keys(row.props).every((key) => key !== "status"))).toBe(
+      true,
+    );
+  });
+
+  it("lists the slice-2 training funnel events", () => {
+    expect(expectedTrainingSetupEventNames()).toContain("plan_revealed");
+    expect(expectedTrainingSetupEventNames()).not.toContain("plan_generated");
   });
 });

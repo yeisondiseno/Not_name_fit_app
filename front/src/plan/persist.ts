@@ -5,6 +5,7 @@ import { endsOn, isoMondayOf, isoWeekday, scheduledOn } from "@/plan/dates";
 import { generatePlan } from "@/plan/generatePlan";
 import { getActivePlan, insertTrainingPlan, supersedeActivePlans } from "@/repositories/planRepository";
 import { insertPlanSession } from "@/repositories/planSessionRepository";
+import { getActiveUser } from "@/repositories/userRepository";
 import { trackEvent } from "@/analytics/events";
 
 // Types
@@ -58,6 +59,8 @@ export const persistGeneratedPlan = async (
     mesocycleWeeks: plan.mesocycle_weeks,
     startsOn,
     endsOn: endsOn(startsOn, plan.mesocycle_weeks),
+    walkLevel: plan.walk_level ?? 2,
+    dayKindsJson: plan.day_kinds ? JSON.stringify(plan.day_kinds) : null,
   });
 
   for (const week of plan.weeks) {
@@ -80,7 +83,10 @@ export const persistGeneratedPlan = async (
     }
   }
 
-  trackEvent("plan_generated");
+  const active = await getActiveUser();
+  if (active?.onboardingVariant !== "v3") {
+    trackEvent("plan_generated");
+  }
   return { planClientId: stored.clientId };
 };
 

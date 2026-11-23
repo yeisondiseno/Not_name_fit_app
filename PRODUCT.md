@@ -8,6 +8,8 @@ adaptive
 
 Android ships first (closed beta in Colombia, mid-range Android phones). iOS is out of the MVP release, but the Expo / React Native app is designed to adapt to each OS's conventions (Material on Android, HIG on iOS) rather than imposing one platform's patterns on the other.
 
+*v3 note (Nov 2026):* the user test uses **real clients and stays in Colombia** (PO decision, 2026-11-11). A US cohort is **descriptive only** (`lean/assumptions.md` A-022); imperial units, US example foods and US emergency numbers are a **design target**, not the initial cohort. **No iOS platform decision is taken now.**
+
 ## Users
 
 **Primary:** adults 25–45 in Colombia who train consistently (≥3×/week: strength, CrossFit, running, recreational sport). Neither beginners nor elite. Many have already hit a plateau, injury, or burnout. They use a mid-range Android phone and do not depend on an expensive wearable.
@@ -25,7 +27,7 @@ Two pillars carry equal weight in design decisions:
 1. **Recovery / accumulated fatigue:** the daily "push hard / moderate / rest" decision.
 2. **Body composition:** the user's goal (performance, general health, body composition) shapes the recommendations and the coach's context.
 
-**Success (closed beta, 100–300 users):** north star is ≥4 days/week with a completed check-in and the index viewed. D30 retention ≥50%, D90 ≥40%, daily check-in adherence ≥60%, perceived index accuracy ≥4/5, NPS >40.
+**Success (closed beta, 100–300 users):** north star is ≥4 days/week with a completed check-in and the index viewed. D30 retention ≥50%, D90 ≥40%, daily check-in adherence ≥60%, perceived index accuracy ≥4/5, NPS >40. *(v1 aspirations, not pre-registered. Thresholds are owned by `lean/experiment-card.md`; for the v3 flows no threshold exists yet and the PO sets them from the first real-client data. There are no A/B tests at the start, and vanity metrics are never decision inputs.)*
 
 ## Positioning
 
@@ -35,16 +37,19 @@ A coach that speaks Spanish natively, is built for low bandwidth and mid-range A
 
 - Daily ritual: morning/evening check-in, often one-handed, often in a hurry, sometimes at night (dark mode matters).
 - Offline-first: logs and the index compute locally (SQLite) and sync on reconnect. Only the AI coach needs a network.
-- Main surfaces: Hoy/Today (index + coach), the Sleep, Exercise, and Nutrition pillars as bottom tabs, Profile, a 3-step skippable onboarding, and passwordless sign-up (email or phone + one-time code).
+- Main surfaces: four bottom tabs, `Today · Training · Food · Sleep` (`Hoy · Entreno · Comida · Sueño`); Today is the **daily routine** (Strength / Complementary / Walk / Rest, each opening its own component) with the recovery index, and the Coach is an action inside it; Profile opens from the avatar. Onboarding is **minimal and one-time**: consent plus sex, date of birth (asked once to confirm 18+, only the birth year is kept), weight and height (units preselected by device region). Everything else is asked in a **mini-onboarding inside each block** (Training, Food, Sleep) the first time it is opened. Sign-up is passwordless (email or phone + one-time code).
 - Shortcuts are part of the product: "Igual que ayer" (same as yesterday), "No entrené hoy" (didn't train today).
 
 ## Capabilities and Constraints
 
 - **Recovery index:** a rules engine with configurable weights (sleep vs baseline + quality, 3–7 day training load RPE × duration, check-in, nutrition adherence). Three bands: green "push hard today", yellow "moderate / listen to your body", red "rest today or light session". Each comes with a one-sentence explanation. Missing data produces a low-confidence estimate, never a fake exact number.
-- **Logging:** sleep (hours + quality 1–5), workout (type, duration, RPE 1–10), check-in (energy, mood, muscle soreness), nutrition adherence (short scale + optional hydration). Logs are editable the same day.
+- **Logging:** sleep (hours + quality 1–5), check-in (energy, mood, muscle soreness, pain with area), nutrition adherence (short scale + optional hydration), free workout log (type, duration, RPE 1–10) for activity outside the plan, a **walk form** (minutes or steps of the walk, entered by hand, no calories), and **per-set logging inside a guided strength session** (load, reps, RIR; session outcome `done / adjusted / partial / skipped`, RPE). Logs are editable the same day.
+- **Guided training plan:** deterministic offline plan built from the user's place (gym or home) and **equipment inventory with exact weights**, a 4-week mesocycle in the test, a real week-2 mini-review and a closing proposal the user accepts or rejects. The AI coach may only propose; the user decides.
+- **Nutrition scope:** a Food mini-onboarding, habit **anchors by goal** (protein per meal, weekly weight-rate range) and optional weight tracking with eating-disorder and medical safety branches. Still **no calories, no macros, no daily protein total**.
+- **Units and region:** imperial by default on US-region devices, metric elsewhere, always editable; values are stored as typed with their unit. Emergency and crisis numbers depend on the device region (no GPS).
 - **AI coach:** answers in the user's language, grounded in their data, with a daily message cap (e.g. 5/day). It gives no medical diagnosis and refers acute pain or injury to a professional. The index never depends on the LLM.
 - **History:** the last 7–14 days. **Notifications:** check-in reminder, plus alerts when the index crosses into red or back into green.
-- **Out of MVP:** food photos/diary, calorie and macro counting, body-fat-by-photo, Health Connect / Apple Health / wearable integrations, paywall, multi-country, community.
+- **Out of MVP:** food photos/diary, calorie and macro counting, body-fat-by-photo, Health Connect / Apple Health / wearable and sensor integrations, paywall, multi-country rollout beyond the regions defined for units, foods and emergency numbers (Colombia for the test; US as a design target and descriptive cohort only), community. Out of the v3 user test: mixed gym/home mode, 5–6 day splits, return after a pause, several mesocycles, A/B tests.
 - **Languages:** es-CO and en ship **with equal weight**. Every design must hold in both: tone, string length, formatting.
 - **Lexicon:** índice de recuperación · descanso / carga · check-in · coach. Avoid clinical or diagnostic wording.
 - **Open decisions:** no final product name yet (`Not_name_fit_app` is a placeholder, and the wordmark slot must accept the final name without rework). Monetization is deferred to Phase 2.

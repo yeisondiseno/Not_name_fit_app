@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import get_settings
 from app.db.models import RecurringActivity, User, UserProfile
 from tests.helpers import (
     API,
@@ -21,6 +20,7 @@ from tests.helpers import (
     post_consent,
     start_and_verify,
     submit_screening,
+    v3_about_you_values,
 )
 
 
@@ -175,27 +175,23 @@ async def test_screen_5_replaces_activities_and_clears_weekdays_on_days_change(
     assert "running" in deleted_kinds
 
 
-async def test_short_variant_rejects_screens_3_and_6(client, monkeypatch) -> None:
-    settings = get_settings()
-    monkeypatch.setattr(settings, "feature_flags", {"onboarding_body_sleep": False})
+async def test_v3_variant_rejects_legacy_screen_3(client) -> None:
     tokens = await start_and_verify(client)
     consent = await post_consent(client, tokens)
     assert consent.status_code == 200
-    assert consent.json()["onboarding"]["variant"] == "short"
-    about = await patch_onboarding(
-        client, tokens, 1, {"birth_year": adult_birth_year(), "sex": "female"}
-    )
+    assert consent.json()["onboarding"]["variant"] == "v3"
+    about = await patch_onboarding(client, tokens, 1, v3_about_you_values())
     assert about.status_code == 200
-    screening = await submit_screening(client, tokens, PARQ_CLEARED)
+    screening = await submit_screening(client, tokens, PARQ_CLEARED, answered_in="training")
     assert screening.status_code in {200, 201}
     body = await patch_onboarding(
         client, tokens, 3, {"weight_kg": 64.5, "height_cm": 165}
     )
-    assert body.status_code == 422
-    assert body.json()["detail"]["code"] == "screen_not_enabled"
+    assert body.status_code == 409
+    assert body.json()["detail"]["code"] == "onboarding_already_completed"
     sleep = await patch_onboarding(client, tokens, 6, {"sleep_baseline_hours": 7.5})
-    assert sleep.status_code == 422
-    assert sleep.json()["detail"]["code"] == "screen_not_enabled"
+    assert sleep.status_code == 409
+    assert sleep.json()["detail"]["code"] == "onboarding_already_completed"
 
 
 async def test_unknown_field_is_422(client) -> None:

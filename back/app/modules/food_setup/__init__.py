@@ -1,0 +1,1 @@
+"""Food setup block (v3 Slice 6)."""

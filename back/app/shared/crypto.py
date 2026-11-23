@@ -101,3 +101,7 @@ def pain_areas_aad(user_id: UUID, row_id: UUID) -> bytes:
 
 def user_profile_guardrail_aad(user_id: UUID) -> bytes:
     return f"user_profiles:{user_id}:guardrail".encode()
+
+
+def food_setups_aad(user_id: UUID, revision: int) -> bytes:
+    return f"food_setups:{user_id}:{revision}".encode()

@@ -1,0 +1,11 @@
+{
+  "ruleset_version": "region_config.v1",
+  "inputs": { "device_region": "CO" },
+  "expected": {
+    "region_key": "CO",
+    "unit_system_default": "metric",
+    "emergency_key": "safety.emergency.CO",
+    "crisis_key": "safety.crisis.CO",
+    "copy_verified": true
+  }
+}

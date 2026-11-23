@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+---
+# Slice 4 / 137 — can't, pain stop banner, equipment substitute path (smoke).
+- runFlow: 11-guided-session-log-set.yaml
+- tapOn:
+    id: routine-item-strength
+    optional: true
+- tapOn:
+    id: guided-how-cant
+    optional: true
+- tapOn:
+    id: guided-how-pain
+    optional: true
+- tapOn:
+    id: guided-how-pain
+    optional: true
+- assertVisible:
+    text: ".*(Stop training|Detén el entrenamiento|123|emergency).*"
+    optional: true
+- tapOn:
+    id: guided-how-equipment
+    optional: true

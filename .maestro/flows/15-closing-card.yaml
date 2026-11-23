@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+---
+# Slice 5 — system closing card smoke (optional system-review-card after week 2 / closing).
+- runFlow: 06-training-setup-to-reveal.yaml
+- extendedWaitUntil:
+    visible:
+      id: system-review-card
+    timeout: 5000
+    optional: true

@@ -1,12 +1,25 @@
+// Libraries
+import { useIsFocused } from "@react-navigation/native";
+
 // Screens
 import { FoodScreen } from "@/app/nutrition/FoodScreen";
-import { NutritionScreenV1 } from "@/app/nutrition/NutritionScreenV1";
+import { FoodSetupStack } from "@/navigation/FoodSetupStack";
 
 // Utils
-import { useFlag } from "@/flags/useFlag";
+import { FOOD_STEP_DONE } from "@/setup/foodSteps";
+import { useSessionStore } from "@/stores/appStores";
 
-/** Food tab — Slice D when `slice_d_food_anchors` is on, v1 nutrition otherwise. */
+/** Food tab — v3 setup gate, then anchors. */
 export const NutritionScreen = () => {
-  const foodAnchors = useFlag("slice_d_food_anchors");
-  return foodAnchors ? <FoodScreen /> : <NutritionScreenV1 />;
+  const focused = useIsFocused();
+  const onboardingComplete = useSessionStore((s) => s.onboardingComplete);
+  const foodSetupStep = useSessionStore((s) => s.foodSetupStep ?? 0);
+  const inFoodSetup = onboardingComplete && foodSetupStep < FOOD_STEP_DONE;
+  if (!focused) {
+    return null;
+  }
+  if (inFoodSetup) {
+    return <FoodSetupStack />;
+  }
+  return <FoodScreen />;
 };

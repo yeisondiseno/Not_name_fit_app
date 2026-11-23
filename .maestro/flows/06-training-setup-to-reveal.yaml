@@ -1,0 +1,83 @@
+# Training setup funnel (requires v3_onboarding_minimal + v3_training_setup).
+appId: ${APP_ID}
+---
+- runFlow: 05-onboarding-v3-minimal.yaml
+- tapOn:
+    id: today-setup-training
+- runFlow: _healthcheck-all-no-continue.yaml
+- extendedWaitUntil:
+    visible:
+      id: training-setup-goal
+    timeout: 45000
+- extendedWaitUntil:
+    visible:
+      id: training-goal-health
+    timeout: 10000
+- tapOn:
+    id: training-goal-health
+- extendedWaitUntil:
+    visible:
+      id: training-goal-health
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: training-setup-continue
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-setup-experience
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: training-experience-novice
+    direction: DOWN
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: training-experience-novice
+    timeout: 15000
+- tapOn:
+    id: training-experience-novice
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-setup-continue
+    timeout: 10000
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-pain-no
+    timeout: 10000
+- tapOn:
+    id: training-pain-no
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-setup-continue
+    timeout: 10000
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-place-gym
+    timeout: 10000
+- tapOn:
+    id: training-place-gym
+- tapOn:
+    id: training-setup-continue
+- extendedWaitUntil:
+    visible:
+      id: training-reveal-weekday
+    timeout: 45000
+- tapOn:
+    id: training-reveal-start
+- extendedWaitUntil:
+    visible:
+      id: training-week
+    timeout: 30000

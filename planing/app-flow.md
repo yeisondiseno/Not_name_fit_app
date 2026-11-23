@@ -1,17 +1,17 @@
 # App Flow — Not_name_fit_app
 
-**User flow v2 (guided training plan)**
+**User flow v3 (guided training plan, minimal onboarding, per-block setup)**
 
 | Field             | Value                                                                                                                                                                                                                                                          |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Product**       | Not_name_fit_app — Recovery and body composition coach for LatAm                                                                                                                                                                                               |
-| **Date**          | October 29, 2026 (supersedes the July 22, 2026 version)                                                                                                                                                                                                        |
+| **Date**          | November 11, 2026 (v3; supersedes v2 of October 29, 2026 and v1 of July 22, 2026). v3 changes are summarized in §1.4 and marked **[v3]** in the sections                                                                                                       |
 | **Owner (PO)**    | Training Coach ([.claude/agents/training-coach.md](../.claude/agents/training-coach.md))                                                                                                                                                                      |
 | **Support**       | UI/UX — Agent 09 ([09-ui-ux.md](../.claude/agents/09-ui-ux.md)) · Tech Architect — Agent 04 ([04-tech-architect.md](../.claude/agents/04-tech-architect.md))                                                                                                 |
 | **Based on**      | `PRODUCT.md`, `planing/PRD.md`, `planing/TRD.md`, `planing/back-schema.md`, [training-planning skill](../.claude/skills/training-planning/SKILL.md) and its references                                                                                         |
-| **Status**        | Specification only. Not built. Expands the MVP scope (guided plan, nutrition anchors, mandatory onboarding): requires a PRD update (Agent 03) and an experiment card (Agent 24) before any build work. See §13.                                               |
+| **Status**        | Specification. The v2 flow is already implemented (slices A–E, per the code audit of Nov 2026); **the v3 changes are not built**. **Planning docs in v3 (2026-11-11):** PRD, TRD, `back-schema.md`, `ui-ux-brief.md`, `implementation-plan.md`, `qa-mvp-checklist.md`, plus the learning-gate entry (Agent 24, covered by the 2026-10-29 override). **Still needed before build:** ruleset changes in §6.8, nutrition-coach handoff runtime **T20** (TRD §15), and open PO items in §14.1 (C1/C2, check-in placement, clearance, thresholds). |
 
-> **Document objective:** define the complete user flow — entry, one-time mandatory onboarding, **Today** (home), **Training** with a guided plan, **Food** with simple anchors, **Sleep**, **Coach** and **Profile** — so the app answers one question every day: _"what should I do today, and why?"_
+> **Document objective:** define the complete user flow — entry, one-time minimal onboarding with per-block setup, **Today** (home, the daily routine), **Training** with a guided plan, **Food** with simple anchors, **Sleep**, **Coach** and **Profile** — so the app answers one question every day: _"what should I do today, and why?"_
 
 ---
 
@@ -42,11 +42,32 @@
 
 | PRD statement                                                    | v2 position                                                                                         |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| §3.1 / §4.1: onboarding ≤ 3 **skippable** steps                  | Mandatory, ~6 question screens. Justified by the safety screening and by the plan it produces       |
+| §3.1 / §4.1: onboarding ≤ 3 **skippable** steps                  | v2: mandatory, ~6 question screens. **v3: consent + 4 data points; the safety screening moves into the first block the user opens (Training §6.0 or Food §7.0) as one shared record, and gates strength** |
 | §3.1: age and biological sex deferred to progressive profiling   | Asked in onboarding (age is a safety gate; sex has a "prefer not to say" option)                    |
 | §4.2: workout = type + duration + RPE                            | Adds plan sessions and optional per-exercise logs                                                   |
 | Out of MVP: calorie/macro counting                               | Still out. Anchors are habits, not numbers to count                                                 |
 | No training-plan capability in MVP                               | Guided plan becomes a core capability                                                               |
+
+### 1.4 Decisions taken for v3 (November 2026)
+
+| Topic | v2 | v3 |
+| ----- | -- | -- |
+| **Onboarding** | Consent + 6 question screens + plan reveal, all mandatory | Consent + **4 data points**: biological sex, **date of birth**, weight, height. Everything else is asked in a **mini-onboarding inside the block it belongs to** (Training, Food, Sleep), the first time the user opens it |
+| **Home (Today)** | One next action + index + session card | **Daily routine**: the list of what today holds (strength if it is a strength day, complementary work if it has any, walk or rest), each item opening its own component |
+| **Training setup** | Equipment enum: full gym / home dumbbells / bodyweight | **Training place** (one place per plan, no mixed mode in the test) + **equipment inventory with exact weights** |
+| **Strength** | One session screen, optional per-exercise detail | **Step-by-step guided session**, one screen per exercise, logging per set, session types that are not all equal (§6.2, §6.3) |
+| **Mesocycle** | Fixed length by experience, review proposals | **Closed with a decision function** over the user's data; the plan is reformulated and the user accepts or rejects (§6.4). Test mesocycle: 4 weeks |
+| **Walk** | Not modeled | A form that asks for **minutes or steps** (manual in the MVP; sensors and watches later) |
+| **Units** | kg and cm | **Imperial (lb, ft/in) by default for US devices, metric elsewhere, editable** (§1.5) |
+| **Experiments** | Experiment card required before build | **No A/B tests at the start.** Hypotheses are written later from observed user flows (§13) |
+
+### 1.5 Units
+
+- **Default by device region, not by GPS.** US region → lb and ft/in; anywhere else → kg and cm. No location permission is requested for this.
+- **Always editable**, in the onboarding screen itself and in Profile → Units. Changing the unit never asks for the data again.
+- **Store what the user typed, with its unit** (for example "12 lb"). Convert only for display and for comparisons, so the dumbbell set of an American home gym does not turn into rounded kg values.
+- Applies to body weight, height, dumbbell and kettlebell weights, barbell, plates and logged loads. The barbell default is 45 lb (US) or 20 kg, editable.
+- Walking is measured in minutes or steps, so it has no unit setting.
 
 ---
 
@@ -60,9 +81,8 @@ graph TD
     Identify --> Code["One-time code"]
     Code --> ServerCheck{"Server: onboarding complete?"}
     ServerCheck -- "Yes (returning user or reinstall)" --> Home
-    ServerCheck -- "No (or resume at saved step)" --> Onboarding["Mandatory onboarding (§4)"]
-    Onboarding --> PlanReveal["Your plan: summary + first session"]
-    PlanReveal --> Home
+    ServerCheck -- "No (or resume at saved step)" --> Onboarding["Minimal onboarding: sex, birth date, weight, height (§4)"]
+    Onboarding --> Home
     HasSession -- Yes --> Home
 
     subgraph tabs [Bottom tabs]
@@ -74,9 +94,14 @@ graph TD
 
     Home --> Coach["Coach (action in Today)"]
     Home --> Profile["Profile (avatar in header)"]
-    Profile -- "Change goal, days or equipment" --> Regen["Regenerate plan (confirm)"]
+    Profile -- "Change goal, days, place or equipment" --> Regen["Regenerate plan (confirm)"]
     Regen --> Train
+    Train -- "First time" --> MiniT["Training mini-onboarding (§6.0)"]
+    Food -- "First time" --> MiniF["Food mini-onboarding (§7.0)"]
+    Sleep -- "First time" --> MiniS["Sleep mini-onboarding (§8)"]
 ```
+
+**[v3]** Each block asks only what it needs, the first time the user opens it, and can be edited later from Profile.
 
 - **Bottom tabs (4):** `Today · Training · Food · Sleep` (es: `Hoy · Entreno · Comida · Sueño`). Four items respects Hick's law and the 3–5 bottom-nav rule.
 - **Coach:** highlighted action inside Today, plus a contextual entry from a plan proposal or from the session screen ("Ask the coach about this session").
@@ -95,8 +120,8 @@ stateDiagram-v2
     Verifying --> Active: Code ok, server says complete
     Onboarding --> Onboarding: Interrupted, resumes at saved step
     Onboarding --> Blocked: Under 18
-    Onboarding --> Active: Finished, plan generated
-    Onboarding --> ActiveLimited: Finished with a screening flag
+    Onboarding --> Active: Finished (4 data points)
+    Active --> ActiveLimited: Shared health check (asked in Training or Food, whichever opens first) has a Yes
     ActiveLimited --> Active: User confirms medical clearance in Profile
     Active --> ActiveLimited: New flag reported (Profile or check-in)
     Active --> Unauthenticated: Log out
@@ -106,44 +131,40 @@ stateDiagram-v2
 | State             | What the user can do                                                                                                                                       |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Unauthenticated** | Welcome, identify, verify. A single path: the server decides whether the person is new or returning (no "log in vs register" choice).                    |
-| **Onboarding**    | Only the onboarding screens. Progress is saved per step on the server and locally, so an interrupted onboarding resumes where it stopped.                 |
-| **Blocked**       | Under 18. Calm message, no data kept beyond what is legally required, account deletion offered.                                                            |
+| **Onboarding**    | Only the consent and the 4 data points. Progress is saved per step on the server and locally, so an interrupted onboarding resumes where it stopped.      |
+| **Blocked**       | Under 18 (computed from the date of birth). Calm message, no data kept beyond what is legally required, account deletion offered.                          |
 | **ActiveLimited** | Index, logging, coach and Food without deficit-oriented anchors. Training shows **light activity** (walking, mobility) instead of a plan. See §4.3.        |
-| **Active**        | Everything.                                                                                                                                                |
+| **Active**        | Everything. **[v3]** Strength stays locked until the Training mini-onboarding is done and the shared health check exists (answered in Training or already answered in Food, §6.0).                                              |
 
 **Rule:** onboarding is shown **once per account**, never per device. Completion and the current step live in the user profile on the server and are pulled right after verification, before routing.
 
 ---
 
-## 4. Mandatory onboarding (one time)
+## 4. Onboarding (one time, minimal) and per-block setup
 
 Owner: Training Coach. Sources: Intake table of the [training-planning skill](../.claude/skills/training-planning/SKILL.md#1-intake), pre-participation screening (`Riebe 2015`; `Warburton 2011`), [programming.md §10](../.claude/skills/training-planning/references/programming.md).
 
 ### 4.1 Screens
 
-Grouped to keep it to **1 consent + 6 question screens + 1 reveal**, target ≈ 90 s. Each screen: one header, large controls, a progress bar ("Step 2 of 6"), Back always available. No "Skip".
+**[v3]** One consent screen and **one data screen** (or two short ones) with the 4 data points. Target ≈ 30 s. Each screen: one header, large controls, Back always available, no "Skip".
 
-| # | Screen                 | Questions                                                                                                                                         | Why it matters                                                         | Control                                                   |
-| - | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------- |
-| 0 | **Consent**            | Health-data consent (legal) · "I confirm I am 18 or older" (self-declared, no verification)                                                       | Required before any health question; age eligibility                   | Required checkbox + accept button + link to policy        |
-| 1 | **About you**          | Birth year · Sex (female / male / prefer not to say)                                                                                              | Age gate (≥ 18), older-adult and female-specific notes                 | Year picker · segmented                                   |
-| 2 | **Health check**       | The 7 PAR-Q+ style questions (§4.2), each Yes / No                                                                                                | Pre-participation screening (never optional)                           | List of 7 yes/no rows + "None of these apply to me"       |
-| 3 | **Body**               | Weight (kg) · Height (cm)                                                                                                                         | Protein anchor per meal, weight-rate ranges                            | Numeric steppers with sensible starting values            |
-| 4 | **Your goal**          | Goal: build muscle / recomposition / lose fat / health and energy / perform in my sport · Training experience: < 1 year / 1–3 years / > 3 years | Phase (nutrition §1) and training status (novice / intermediate / advanced) | Vertical segmented controls                               |
-| 5 | **Your week**          | Days per week (2–6) · Minutes per session (30 / 45 / 60 / 75+) · Equipment (full gym / home with dumbbells / bodyweight only) · Other activity (none / running / team sport / CrossFit / physical job) · For each recurring activity: weekday(s), ~minutes, usual effort (easy / moderate / hard) | Split, session length, exercise selection, total load, fixed activity blocks (§6.4) | Slider · chips · segmented · multi-select chips · weekday chips per activity |
-| 6 | **Your sleep**         | Usual hours of sleep                                                                                                                              | Sleep baseline for the index                                           | Slider 5–10 h                                             |
-| 7 | **Your plan** (reveal) | Pick training weekdays (preselected from days/week) · See plan summary · Start                                                                    | Reward for the effort; schedule for the next action                    | Weekday chips + summary card + primary CTA                |
+| # | Screen                 | Questions                                                                                                  | Why it matters                                         | Control                                                      |
+| - | ---------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------ |
+| 0 | **Consent**            | Health-data consent (legal) · "I confirm I am 18 or older" (self-declared, no verification)                | Required before any health data; age eligibility       | Required checkbox + accept button + link to policy           |
+| 1 | **About you**          | Biological sex (female / male) · **Date of birth** · Weight · Height · Units (preselected by device region, §1.5) | Age gate (≥ 18, computed once from the full date typed in the UI; the server keeps only the birth year and `age_confirmed_at`), protein anchor, weight-rate ranges, older-adult and sex-specific notes | Sex segmented · date picker · numeric steppers in lb or kg, ft/in or cm · unit toggle |
 
 Notes:
 
-- **"None of these apply to me"** answers all 7 health questions as "No" in one tap. Individual rows stay visible so the answer is explicit, not defaulted. There is no pre-selected answer.
-- **Goal enum v2:** `build_muscle`, `recomposition`, `fat_loss`, `health`, `performance`. Replaces `performance / health / fat_loss` in the current client and `recover_better` in the backend (migration in §12).
-- **Pain is not asked as a free-text field** in onboarding. PAR-Q question 5 (bone, joint or soft-tissue problem) covers it. Day-to-day pain is reported through the check-in (§5.4).
+- **Biological sex** is asked because it changes the safety and nutrition rules. "Prefer not to say" is not offered in v3; if it is needed for inclusion, resolve it with the Training Coach before build.
+- **Date of birth under 18** → Blocked (§3), same as before. Age is derived, never asked separately. **[v3, PO decision 2026-11-11]** The full date is **asked in the UI but not stored**: it is used once to confirm 18+, and the server keeps only `birth_year` and `age_confirmed_at` (§12.2b).
+- **Nothing else is asked here.** Health check, goal, experience, days, equipment and sleep baseline moved into the blocks (§4.5).
 - Copy is in both locales and uses the referral phrasing of [safety-guardrails.md §8](../.claude/skills/training-planning/references/safety-guardrails.md#8-referral-phrasing-es--en).
 
 ### 4.2 Health check questions
 
-Adapted from `Riebe 2015` and `Warburton 2011` (official forms: [eparmedx.com](https://eparmedx.com/)):
+Adapted from `Riebe 2015` and `Warburton 2011` (official forms: [eparmedx.com](https://eparmedx.com/)).
+
+**[v3] One shared record.** The health check is a single record per user (`health_screenings`). **The first block the user opens asks it** (Training §6.0 or Food §7.0), with this exact wording and screen; the other block only reads it and never asks Q1–Q7 again. Q4 and Q6 are answered once here; Food's follow-ups (which condition, breastfeeding) are different questions, owned by §7.0.
 
 1. Has a doctor ever said you have a heart condition or high blood pressure?
 2. Do you feel chest pain at rest, in daily activities or when exercising?
@@ -173,64 +194,207 @@ graph TD
 | **Flag Q6 (pregnancy / postpartum)** | Light activity card; individual plan only with obstetric clearance            | No deficit, no weight-rate target                       | General reassurance that activity is usually beneficial + referral                 |
 | **Under 18**      | None                                                                                             | None                                                    | Calm, respectful; no plan                                                          |
 
-- **Clearance** is self-reported in Profile ("My doctor cleared me for moderate to vigorous training"), stored with a timestamp and the original flag. It unlocks the plan generation step (§4.1 screen 7).
+- **Clearance** is self-reported in Profile ("My doctor cleared me for moderate to vigorous training"), stored with a timestamp and the original flag. It unlocks the plan generation step (end of the Training mini-onboarding, §6.0).
 - **Re-screening** (from the skill): Profile prompts the health check again after the user reports illness or surgery, and once when a user over ~45 moves to a higher-intensity plan.
 
-### 4.4 Plan reveal
+### 4.4 Plan reveal (moved)
 
-The last screen shows the **generated plan summary** (Studio output contract reduced to a card):
+**[v3]** The plan reveal is no longer the end of onboarding. It is the last step of the **Training mini-onboarding** (§6.0): the plan is generated only after the health check, goal, days, place and equipment are known. The card content is unchanged:
 
-- Plan name, days per week, weeks in the mesocycle (novice 4 · intermediate 6 · advanced 8), phase.
+- Plan name, days per week, weeks in the mesocycle (test: 4, see §6.4), phase.
 - Weekly structure (Day → session name → ~minutes).
 - One line of *why* ("3 full-body days because each muscle grows best when trained at least twice a week").
-- Assumptions stated ("Commercial gym, no injuries reported").
+- Assumptions stated ("Home training with dumbbells (10, 15 and 20 lb), no injuries reported").
 - CTA: **"Start my plan"** → Today.
+
+### 4.5 Where each removed onboarding question went
+
+| Question (v2 onboarding)          | v3 location                                   |
+| --------------------------------- | --------------------------------------------- |
+| Health check (7 PAR-Q questions)  | **Shared record**: asked by whichever block opens first (Training §6.0 or Food §7.0), read by the other. Always before any plan or anchor |
+| Goal                              | **Shared field**: asked by whichever block opens first (Training §6.0 or Food §7.0), read by the other |
+| Training experience               | Training mini-onboarding (§6.0)               |
+| Days per week, minutes per session | Training mini-onboarding (§6.0)              |
+| Equipment                         | Training mini-onboarding: place + inventory (§6.0) |
+| Other activity (sports, running)  | Training mini-onboarding (§6.0)               |
+| Usual sleep hours                 | Sleep mini-onboarding (§8)                    |
+| Food restrictions, meals per day  | Food mini-onboarding (§7.0)                   |
 
 ---
 
 ## 5. Today (home)
 
-Owner: UI/UX (Agent 09), rules from the Training Coach. Three-level hierarchy:
+Owner: UI/UX (Agent 09), rules from the Training Coach. **[v3]** Today is the **daily routine**: the list of what today holds. Three-level hierarchy:
 
 | Level           | Content                                                                 | Visual weight                          |
 | --------------- | ----------------------------------------------------------------------- | -------------------------------------- |
-| **1. Primary**  | **Next action** card: one sentence + one primary button                 | The only primary CTA on screen (Von Restorff) |
-| **2. Secondary**| Recovery index (0–100, band, one-sentence reason, confidence) · Today's session card (name, band adjustment, ~minutes) | Cards, medium weight |
+| **1. Primary**  | **Today's routine**: one row per item (strength, complementary work, walk or rest), each with its status; the primary CTA is the first pending item | The only primary CTA on screen (Von Restorff) |
+| **2. Secondary**| Recovery index (0–100, band, one-sentence reason, confidence) · Sleep and Food rows (log shortcuts) | Cards, medium weight |
 | **3. Tertiary** | Accumulated data: plan progress · weight trend · per-pillar summary     | Compact rows, muted text               |
 
-### 5.1 Next action rules
+### 5.1 Daily routine
 
-Evaluated top to bottom; the first match wins. Times are local; the day starts at 04:00.
+Items are decided by the plan's **day kind** (stored per weekday, see "Week structure and day kinds" below) and by the day's band. The day starts at 04:00 local time. Every item opens its own component.
 
 ```mermaid
 graph TD
-    Start["Open Today"] --> SleepQ{"Last night's sleep logged?"}
-    SleepQ -- No --> A1["Log how you slept"]
-    SleepQ -- Yes --> CheckQ{"Check-in done?"}
-    CheckQ -- No --> A2["15-second check-in"]
-    CheckQ -- Yes --> SessQ{"Planned session today and not logged?"}
-    SessQ -- "Yes, band green or yellow" --> A3["Start today's session (adjusted to band)"]
-    SessQ -- "Yes, band red" --> A3r["Today: recovery session or rest"]
-    SessQ -- No --> FoodQ{"After 17:00 or session logged, and food not logged?"}
-    FoodQ -- Yes --> A4["How did you eat today?"]
-    FoodQ -- No --> RestQ{"Rest day in the plan?"}
-    RestQ -- Yes --> A5["Rest day: part of the plan"]
-    RestQ -- No --> A6["Day closed: well done"]
+    Home["Open Today"] --> Setup{"Training mini-onboarding done?"}
+    Setup -- No --> S0["Set up your training (opens §6.0)"]
+    Setup -- Yes --> Kind{"Day kind in the plan"}
+    Kind -- "strength" --> F["Strength: guided session (§6.3); session type by band (§6.2), red = red session"]
+    F --> Opt{"Band green or yellow, and walk days this week below the goal?"}
+    Opt -- Yes --> SW["Optional row: short walk (not required)"]
+    Kind -- "complementary" --> B1{"Band red?"}
+    Kind -- "walk" --> B1
+    B1 -- No --> CW["Complementary checklist (complementary days only) + full walk"]
+    B1 -- Yes --> RB["Rest by band: Rest item, the planned rest day is not consumed"]
+    Kind -- "rest" --> R["Rest: one-tap confirmation, nothing prescribed"]
+    F --> Done["Item marked done, adjusted or skipped"]
+    SW --> Done
+    CW --> Done
+    RB --> Done
+    R --> Done
 ```
 
-| # | Condition                                         | es copy (draft)                                   | en copy (draft)                              | Opens                       |
-| - | ------------------------------------------------- | ------------------------------------------------- | -------------------------------------------- | --------------------------- |
-| 1 | No sleep log for last night                       | "Registra cómo dormiste"                          | "Log how you slept"                          | Sleep sheet ("Same as yesterday" visible) |
-| 2 | No check-in today                                 | "Check-in de 15 segundos"                         | "15-second check-in"                         | Check-in sheet              |
-| 3 | Planned session, green/yellow                     | "Tu sesión de hoy: {name} · {adjustment}"         | "Today's session: {name} · {adjustment}"     | Session screen (§6.2)       |
-| 3r| Planned session, red                              | "Hoy toca recuperar: caminata suave o descanso"   | "Today is for recovery: easy walk or rest"   | Recovery session screen     |
-| 4 | After 17:00 or session logged, no food log        | "¿Cómo comiste hoy?"                              | "How did you eat today?"                     | Food sheet                  |
-| 5 | Rest day in the plan                              | "Día de descanso: también es progreso"            | "Rest day: this is progress too"             | Nothing (no CTA) or Food    |
-| 6 | Everything done                                   | "Día cerrado. Mañana seguimos"                    | "Day closed. See you tomorrow"               | No CTA                      |
+| Item | Appears when | Component | What is logged |
+| ---- | ------------ | --------- | -------------- |
+| **Strength** | Day kind `strength` and the Training mini-onboarding is done. On a red band it is the **red session** (§6.2), not a Rest item | Guided session, one screen per exercise (§6.3) | Per set: load, reps, state; RIR on the last effective set; session RPE |
+| **Complementary** | Day kind `complementary` (2 per week with 2 or 3 strength days, 1 with 4), band green or yellow | Checklist of 10–15 min core and mobility exercises | Done or skipped per exercise. Does not count as a strength session |
+| **Walk (full)** | Day kinds `complementary` and `walk`, band green or yellow. Prescribed, shown pending | **Form: minutes OR steps of this walk** (one field to choose, the other shown as an estimate, 1 min ≈ 100 steps; see "Walk form and levels" below). No kcal anywhere | Minutes or steps of this walk, entered by hand in the MVP |
+| **Walk (short, optional)** | Day kind `strength`, band green or yellow, and only while the week's walk-day count is below the goal (the row disappears once the goal is reached). Never required, never the primary CTA | Same form, pre-filled with the short target | Same as above |
+| **Rest** | Day kind `rest`, or band red on a `complementary` or `walk` day (rest by band) | One-tap confirmation | Rest done. Never framed as failure |
 
-- Steps 1 and 2 can be done in one flow: after saving sleep, the check-in sheet opens directly ("Next: check-in"), so the morning loop is one continuous action.
-- Without sleep and check-in the index has low confidence; the session card still shows the plan and the band adjustment marked as "estimate".
-- **ActiveLimited:** step 3 becomes "Light activity today: {suggestion}".
+- **Check-in and sleep** still feed the recovery band. The check-in opens as an optional first step of the Strength item; without it the band has low confidence and the session says so. Whether the check-in stays inside Strength for the user test is an open decision (§14).
+- **Sleep and Food** are blocks with their own mini-onboarding (§7.0, §8). They appear as secondary rows, not as routine items, in the user-test template.
+- **ActiveLimited:** Strength is replaced by "Light activity today: {suggestion}" (walk or mobility only, no complementary core with load). ActiveLimited users have no day kinds, no walk levels and no weekly walk goal.
+- **Order of items** on a day: Strength, Complementary, Walk, Rest. The primary CTA is the first pending **prescribed** item.
+- **Day closed:** when every prescribed item is done, adjusted, skipped or rested, the header says "Day closed. See you tomorrow", with no CTA. The optional short walk never keeps a day open.
+- **Legacy next-action rules (v2)** remain in the code (`src/today/nextAction.ts`) until the routine list replaces them.
+
+#### Week structure and day kinds **[v3]**
+
+Resolves the "rest day" vs "non-strength day" vs "4 days" ambiguities (PRD Q-V3-15).
+
+**Vocabulary (use these words only, in docs, code and copy keys).**
+
+| Term | Meaning | `day_kind` |
+| ---- | ------- | ---------- |
+| **Strength day** | The plan has a strength session | `strength` |
+| **Complementary day** | No strength; 10–15 min core and mobility checklist **plus** a full walk | `complementary` |
+| **Walk day** | No strength; a full walk only | `walk` |
+| **Rest day** | Nothing prescribed. **Exactly 1 per week**, in every plan | `rest` |
+| **Non-strength day** | An umbrella term for the three kinds that are not strength (`complementary`, `walk`, `rest`). It is **not** a synonym of rest day, and the UI never calls a walk or complementary day "rest" (suggested es/en label for the first two: "Easy day" / "Día suave") | n/a |
+
+**"Days per week" asked in the mini-onboarding (§6.0) and capped at 4 in the test means STRENGTH days: 2, 3 or 4.** The total of active days is never asked. The plan adds complementary days, walks and one rest day on top, so the cap is 4 strength days, 5 active days at most (4 strength + 1 complementary), never 4 training days in total.
+
+**Fixed 7-day formula** (S = strength days chosen by the user):
+
+| S | Complementary | Walk | Rest | Total |
+| - | ------------- | ---- | ---- | ----- |
+| 2 | 2 | 2 | 1 | 7 |
+| 3 | 2 | 1 | 1 | 7 |
+| 4 | 1 | 1 | 1 | 7 |
+
+Placement constraints (the generator and TRD fill in the algorithm; there is no swap UI in the test): the user picks only the strength weekdays; the rest day is a non-strength day, preferably the day after two consecutive strength days or the last non-strength day before the week's first strength day; complementary days are not consecutive with each other when avoidable; a recurring hard activity (§6.4) occupies a non-strength day and replaces that day's complementary or walk item (no compensation elsewhere). A missed strength session is moved only to a **walk or complementary day**, never to the rest day (§6.1 "next free day").
+
+**Walk goal rule.** The weekly walk goal is **5 walk days per week, at every level**. A day counts as a **walk day** when the user logs a deliberate walk of **≥ 10 min** (or the steps equivalent, ≈ 1,000 steps of the walk) `[Heuristic]`, **on any day, including the rest day** (not prescribed there, but never penalized). The 5 days are reached like this:
+
+- **Full walk** (the level's target) on every `complementary` and `walk` day: prescribed.
+- **Short walk** (about half the level's target) on **strength days**: optional, offered on every strength day while the week's count is below 5, hidden once it reaches 5, never shown on a red band.
+- Result: full-walk days are 4 / 3 / 2 for 2 / 3 / 4 strength days, so 1 / 2 / 3 short walks are needed, chosen by the user among the 2 / 3 / 4 strength days that offer one.
+
+| S | Full-walk days (C + W) | Short walks needed to reach 5 | Strength days offering one | Planned minutes at level 2 (full 30, short 15) |
+| - | ---------------------- | ----------------------------- | -------------------------- | ---------------------------------------------- |
+| 2 | 4 | 1 | 2 | 4×30 + 1×15 = **135** |
+| 3 | 3 | 2 | 3 | 3×30 + 2×15 = **120** |
+| 4 | 2 | 3 | 4 | 2×30 + 3×15 = **105** |
+
+The planned weekly minutes never exceed the nominal level target (level 2: 5 × 30 = 150), so the energy assumptions behind level 2 hold. **Short-walk target by level:** level 1 = 10 min (15 min once its ramp reaches 30); level 2 = 15 min; level 3 = 20 min. Full-walk target by level is in the Levels table below.
+
+**Below the goal, with no guilt.**
+
+- The weekly row (Today level 3, Training week view) shows a **count up**, never a countdown: "3 walk days this week" with a muted "Goal: up to 5 · every walk counts". No "2 left", no "behind", no red or amber, no streak, no "you broke…".
+- No pass or fail state exists. At week's end there are two copy variants only: reached ("A full walk week") and not reached ("{n} walk days this week. Every walk counts."). Nothing is made up the next day, no walk is moved, and next week's target does not rise.
+- A skipped walk, or a day turned into rest by the band, is neutral and is not re-scheduled.
+- If the user logs < 2 walk days in 3 consecutive weeks, the next review window may offer **level 1** as an optional neutral card ("A lighter walking goal?"), accept or not now. Accepting changes steps, so the handoff to `nutrition-coach` fires (§6.4).
+- `ed_signals`: no goal, no dots, no weekly count, no end-of-week copy (the C2 table below); day kinds still exist, the Walk item reads "Move if you feel like it".
+- `low_ea_signals`: **no short walks on strength days** (nutrition branch table: "no extra cardio"); the goal equals the number of full-walk days (4 / 3 / 2 for S = 2 / 3 / 4), shown as "Goal: up to {n}". This is a conservative addition, not a change of the C2 table.
+
+**How the band affects each day kind.**
+
+| Day kind | Band green or yellow | Band red |
+| -------- | -------------------- | -------- |
+| `strength` | Strength item (session type by band, §6.2) + optional short walk | **Red session** (§6.2), no walk row. Never turned into a Rest item |
+| `complementary` | Complementary + full walk | **Rest by band**: Rest item, no complementary, no walk |
+| `walk` | Full walk | **Rest by band**: Rest item |
+| `rest` | Rest item | Rest item (nothing changes) |
+
+Rest by band does **not** use up the planned rest day and is not moved or recovered later. Yellow keeps every walk at its normal target, and the copy asks for an easy pace.
+
+**Example weeks** (Monday start; S = strength, C = complementary checklist, W = full walk, w = optional short walk, R = rest). Level 2: full walk 30 min, short walk 15 min.
+
+*2 strength days (Mon, Thu), e.g. full body A/B:*
+
+| Day | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Kind | `strength` | `complementary` | `walk` | `strength` | `complementary` | `walk` | `rest` |
+| Today shows | Strength + w | C + W | W | Strength + w | C + W | W | Rest |
+| Full walks so far | optional | 1 | 2 | optional | 3 | 4 | counts if logged |
+
+*3 strength days (Mon, Wed, Fri), e.g. full body A/B/C:*
+
+| Day | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Kind | `strength` | `complementary` | `strength` | `complementary` | `strength` | `walk` | `rest` |
+| Today shows | Strength + w | C + W | Strength + w | C + W | Strength + w | W | Rest |
+| Full walks so far | optional | 1 | optional | 2 | optional | 3 | counts if logged |
+
+*4 strength days (Mon, Tue, Thu, Fri), upper/lower:*
+
+| Day | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Kind | `strength` | `strength` | `complementary` | `strength` | `strength` | `walk` | `rest` |
+| Today shows | Upper + w | Lower + w | C + W | Upper + w | Lower + w | W | Rest |
+| Full walks so far | optional | optional | 1 | optional | optional | 2 | counts if logged |
+
+In each plan the user reaches 5 walk days by adding 1 (2 strength days), 2 (3) or 3 (4) short walks on strength days, and every one of those is optional.
+
+#### Walk form and levels **[v3]**
+
+**Steps of this walk vs steps of the day.** The Walk form logs a **deliberate walk** only.
+
+- Label: "Steps of this walk" (not "steps today"). The equivalence **1 min ≈ 100 steps** applies only to a deliberate, brisk walk and only converts between the two fields of this form. `[Heuristic]`, not in the evidence library.
+- It is **never** used to estimate or complete the **steps of the day** (all-day count, including incidental movement). Steps of the day, if ever shown, come from a sensor or a manual entry in a separate field, later; the 7,000+ steps/day health floor (`Ding 2025`, `Paluch 2022`) is not computed from walks.
+- **No kcal, no "burned", no "earned"** in the form, the confirmation or the weekly summary, in either locale.
+**Levels** (the full-walk target on complementary and walk days, and the short-walk target on strength days; same for minutes and steps-of-this-walk). **[v3]** "× 5 days/week" is the **walk-day goal** defined in "Week structure and day kinds" above (full walks on non-strength days plus optional short walks on strength days), not 5 full walks:
+
+| Level | Full walk (complementary and walk days) | Short walk (strength days, optional) | Who gets it |
+| ----- | --------------------------------------- | ------------------------------------ | ----------- |
+| 1 | 20 min, +5 min per week until 30 min; goal 5 walk days/week | 10 min (15 once the ramp reaches 30) | The user's choice (a ramp for people starting from little walking) |
+| 2 | **30 min; goal 5 walk days/week. Default for every goal, including `fat_loss`** | 15 min | Everyone, unless they or a review window change it |
+| 3 | 40–45 min; goal 5 walk days/week | 20 min | See **C1** and **C2** below |
+
+ActiveLimited users do not get levels: they see the light-activity card (§4.3). Walk is optional on strength days and never stacks onto a red day.
+
+**C1 — Level 3 is not the default in `fat_loss`** **(pending PO decision; until the founder decides, level 2 is the default)**
+
+- Level 3 appears only as (a) an explicit choice by the user, or (b) **the one change** of a review window (a plateau proposal, §6.4): no kcal change alongside it, and the handoff to `nutrition-coach` fires because steps change.
+- Why (nutrition-coach, conflict C1): if it starts on day 1 the steps lever for plateaus is already spent, and with a 20 % deficit and 3–4 strength days, energy availability sits at its floor (~28–30 kcal/kg FFM) `[Heuristic]`.
+- User choice: a short confirmation ("40–45 min, 5 days. You can go back to 30 any time."), neutral wording, no weight or fat-loss claim.
+
+**C2 — Level 3 is blocked** **(pending PO decision; the conservative option applies until then)**
+
+Level 3 is **not offered** (hidden, not shown as locked, so no copy hints at why) when any of these is true, read from the Food setup (§7.0, "What Food hands to Training"):
+
+| Condition | Effect on walking |
+| --------- | ----------------- |
+| `food_setup_completed` is false | Level 3 stays out of the choices; the Walk settings show "Finish setting up Food (about 90 s) to see more options". The default is level 2 |
+| `ed_signals` | **Also no steps or minutes targets and no weekly walk totals**, no compensation framing ("make up", "burn", "earn"). The Walk item reads "Move if you feel like it"; the form stays available as a plain log without a target |
+| `low_ea_signals` | Level 3 blocked; levels 1–2 remain; lower session load per the Food branch table; **no short walks on strength days** and the goal equals the full-walk days (see "Week structure and day kinds") |
+| `obstetric_or_lactation` | Level 3 blocked; light activity per §4.3 |
+| `clinical_exclusion` (diabetes, kidney disease, GLP-1, bariatric surgery, cancer treatment, digestive or liver condition, prescribed diet) | Level 3 blocked; no steps change tied to food |
+
+The most conservative rule wins when several apply. Re-screening (Profile → Food → "Redo these questions") reruns this table immediately.
 
 ### 5.2 Accumulated data (level 3)
 
@@ -263,6 +427,65 @@ Energy, mood, muscle soreness (1–5), unchanged. One addition from the Training
 
 Owner: Training Coach. Sources: [programming.md](../.claude/skills/training-planning/references/programming.md), [recovery-autoregulation.md](../.claude/skills/training-planning/references/recovery-autoregulation.md), [output-contract.md §3](../.claude/skills/training-planning/references/output-contract.md#3-machine-readable-plan-draft-v0-not-implemented).
 
+### 6.0 Training mini-onboarding **[v3]**
+
+Shown the first time the user opens Training or taps a Strength, Complementary or Walk item. Strength stays locked until it ends.
+
+**[v3] The "days" question counts strength days only.** Copy: "How many days a week can you do strength training?" with options **2 · 3 · 4** (max 4 in the test; es: "¿Cuántos días a la semana puedes hacer entrenamiento de fuerza?"). Helper line: "We add short core and mobility days, walks and one full rest day on top." Once an option is picked, a one-line preview shows the whole week, for example "3 strength · 2 core and mobility + walk · 1 walk · 1 rest" (formula table in §5.1, "Week structure and day kinds"). The user is never asked for total active days, and the minutes question applies to strength sessions only (complementary is fixed at 10–15 min, walks follow the level). Sources: [programming.md](../.claude/skills/training-planning/references/programming.md), [safety-guardrails.md](../.claude/skills/training-planning/references/safety-guardrails.md).
+
+**[v3] Shared health check and goal (no double questions with Food, §7.0).** `health_screenings` is one record per user, asked by **whichever block the user opens first**.
+
+- If Food was opened first, Training **reads** Q1–Q7 and skips that step; the same for the goal. Q4 and Q6 come from where they were first answered, and Training never re-asks them or any of Food's follow-ups (which condition, breastfeeding, F4 eating and period screens).
+- If Training is opened first, it asks the §4.2 screen and the goal screen, saves them once, and Food reads them (its own §7.0 flow already does this).
+- A "Yes" found by Food puts the user in ActiveLimited before Training opens; Training then shows the limited path directly, with no further health questions.
+- Training reads Food's outputs (`ed_signals`, `low_ea_signals`, `obstetric_or_lactation`, `clinical_exclusion`, `food_setup_completed`) only to apply walk levels, steps and session load (§5.1); it never asks the user about them.
+- Not shared: experience, days, minutes, pain, place and equipment stay Training-only questions. Food reads none of them.
+
+```mermaid
+graph TD
+    Start["First time in Training"] --> HC{"Shared health check already answered (by Food)?"}
+    HC -- "Yes: read it, do not ask" --> Parq
+    HC -- No --> Ask["Health check: 7 questions (§4.2), saved once"] --> Parq{"Any Yes?"}
+    Parq -- "Any Yes" --> Lim["ActiveLimited: walk and mobility only, ask for medical clearance"]
+    Parq -- "All No" --> GoalQ{"Goal already set (by Food)?"}
+    GoalQ -- "Yes: read it" --> Goal
+    GoalQ -- No --> GoalAsk["Goal screen, saved once"] --> Goal["Experience, strength days per week (2, 3 or 4 in the test), minutes per strength session, other activity"]
+    Goal --> Pain{"Pain or injury?"}
+    Pain -- Yes --> Phy["Mark the area, avoid movements that hurt, physio-recovery review before the first plan"]
+    Pain -- No --> Place
+    Phy --> Place{"Where do you train? One place per plan"}
+    Place -- Gym --> Gym["Full gym package"]
+    Place -- Home --> Inv["Equipment inventory with exact weights (§6.0.1)"]
+    Inv --> Pull{"At least one pulling tool?"}
+    Pull -- No --> Low["Only a 2-day plan, marked low stimulus"]
+    Pull -- Yes --> Days{"Does the equipment cover the days asked?"}
+    Days -- No --> Fewer["Offer fewer strength days; for 4: 3 strength days (the plan then adds its usual 2 complementary days, §5.1)"]
+    Days -- Yes --> Gen
+    Gym --> Gen
+    Low --> Gen
+    Fewer --> Gen
+    Gen["Generate plan from the inventory"] --> Reveal["Plan reveal (§4.4)"]
+```
+
+#### 6.0.1 Equipment inventory
+
+Replaces the 3-value equipment enum. Weights use the unit chosen in §1.5.
+
+| Item | What is asked |
+| ---- | ------------- |
+| Bodyweight | Always available |
+| Bands | Level: light, medium, heavy |
+| Dumbbells | Exact weights available, and whether they are pairs or single |
+| Kettlebell | Exact weights |
+| Barbell and plates | Bar weight (45 lb or 20 kg default) and the plates available |
+| Bench | Yes / no |
+| Pull-up bar | Yes / no |
+| Chair or step | Yes / no |
+| Sturdy table | Yes / no (inverted row) |
+| `full_gym` | Package that implies all of the above plus machines |
+
+Minimum equipment per **strength** days: **2 days**: bodyweight, chair or step, and at least one pulling tool; **3 days**: the above plus progressive load (bands of at least 2 levels, or at least 2 dumbbell weights, or a kettlebell); **4 days** (upper/lower): dumbbells with at least 3 weights (or adjustable), or barbell with plates, or gym, plus bench or chair and a vertical pulling tool. Otherwise offer 3 strength days; the complementary count then follows the standard rule for 3 strength days (2 per week, §5.1), so the user still has 5 active days and keeps one rest day. Asking for 4 and getting 3 is always confirmed by the user, and the final days go into the `coaching_brief` read by `nutrition-coach`.
+
 ### 6.1 Main view
 
 ```mermaid
@@ -291,42 +514,86 @@ graph TD
 | Red    | medium / high  | Recovery session: walk or easy cycling 20–40 min, mobility, or technique at ≤ 50 % volume and RIR ≥ 4 |
 | Red    | low            | Light session or rest; the coach asks about sleep, soreness or pain before anything harder        |
 
+- **[v3] Session types.** Not all sessions are equal; each type changes the guided flow (§6.3): **normal** (full body A/B, A/B/C or upper/lower by days), **deload** (last week: same loads, −40 % sets, RIR ≥ 3), **yellow** (same loads, −33 % sets, RIR +1, no progression), **red** (≤ 50 % volume, RIR ≥ 4; with low confidence light or rest), **minimal** (user is short on time: 3 exercises × 2 sets, 20–25 min, supersets; if used ≥ 2 times a week for 2 weeks, propose fewer days or minutes), **limited** (PAR-Q Yes: walk and mobility only). In the test, 5–6 day splits are not offered.
 - The band comes from `rulesets/` and is never recomputed by the plan or the coach.
+- **[v3] Band and day kinds.** The band changes the *session type* on a strength day (red = red session, never a Rest item) and turns a complementary or walk day into **rest by band** (Rest item, no complementary, no walk). The planned rest day (exactly 1 per week) is not touched by the band and is not consumed by rest by band; nothing is rescheduled. Full table in §5.1, "Week structure and day kinds".
 - **Pain reported** in the check-in overrides the band for the affected area (§5.4).
 - **Priority sessions** (test day, match) move to the next green day.
 - The session screen shows the adjustment explicitly: "Adjusted for yellow: 2 sets removed, RIR 2–3" with a "Why?" link.
 
-### 6.3 Session screen and logging
+### 6.3 Guided session, step by step **[v3]**
+
+Replaces the single session screen. One screen per exercise; the user never has to decide what comes next.
 
 ```mermaid
 graph TD
-    Open["Session screen: exercises, sets x reps, RIR, rest"] --> Choice{"How did it go?"}
-    Choice --> Done["Done as planned"]
-    Choice --> Adjusted["Adjusted (did part or changed things)"]
-    Choice --> Skipped["Didn't do it"]
-    Done --> Basics["Duration (prefilled from plan) + session RPE 1-10"]
-    Adjusted --> Basics
-    Skipped --> Neutral["Neutral confirmation, plan moves on"]
-    Basics --> Detail{"Add exercise detail? (optional)"}
-    Detail -- Yes --> PerExercise["Per exercise: load, reps per set, RIR of last set (prefilled from last time)"]
-    Detail -- No --> Saved["Saved: load for tomorrow's index"]
-    PerExercise --> Saved
+    Open["Session overview: type, exercises, ~minutes, band adjustment"] --> Ex["Exercise screen: technique (3 cues), sets x reps, suggested load, RIR target, tempo"]
+    Ex --> Warm{"First loaded exercise?"}
+    Warm -- Yes --> Appr["2 approach sets at 50% and 75%"]
+    Warm -- No --> Known
+    Appr --> Known{"Load known?"}
+    Known -- No --> Probe["Probe sets: up to 3, one step up each until about 3 reps in reserve"]
+    Known -- Yes --> Set
+    Probe --> Set["Log the set: load, reps, state; RIR on the last effective set"]
+    Set --> How{"How did it go?"}
+    How -- "Done" --> Rest["Rest timer by exercise type"]
+    How -- "I can't" --> Reg["Step down in load or in the exercise ladder"]
+    How -- "Pain" --> Pain["Stop the exercise, mark the area, substitute"]
+    How -- "Equipment taken or missing" --> Eq["Substitute, same pattern, filtered by inventory"]
+    Reg -- "Still impossible" --> Sub
+    Pain --> Sub
+    Eq --> Sub["Substitute with 1-2 probe sets; if none exists, say so and offer an alternative, never drop silently"]
+    Sub --> Set
+    Reg -- "Possible" --> Set
+    Rest --> More{"More sets?"}
+    More -- Yes --> Set
+    More -- No --> Next{"More exercises?"}
+    Next -- Yes --> Ex
+    Next -- No --> End["Finish: session RPE, real duration, place"]
+    Pain -- "Pain in 2 different exercises, or a stop symptom" --> Stop["End the session, safety message with the emergency number of the user's region"]
 ```
 
-- **Minimum log:** 3 taps (outcome → RPE → save). Duration is prefilled with the planned minutes.
-- **Per-exercise detail** is prefilled with the last values for that exercise, so a repeat session is "confirm" taps. It unlocks double progression suggestions ("Last time 3×12 at 20 kg: try 22.5 kg").
-- Without detail, progression is suggested from session RPE and outcome only, and the plan view says so ("Add your loads to get precise progression").
-- Session load = RPE × duration (`Foster 2001`), same as the current `workout_logs`.
+- **Emergency and crisis numbers are by region, never fixed to one country** **[v3]**. The target design includes US clients (the first user test stays in Colombia, §14.1): US **911** for emergencies and **988** for a mental-health crisis (call or text), **both to verify before the copy ships**. Colombia: 123. Elsewhere: "your local emergency number". The region is the device region (same rule as units, §1.5, no GPS); each number is a copy key per region, not text inside the message. Source: [safety-guardrails.md §2](../.claude/skills/training-planning/references/safety-guardrails.md#2-stop-now-symptoms).
+
+- **Per set (required):** load, reps, state (done, skipped, "couldn't"). **RIR** is required on the last effective set of each exercise, and on any set below the minimum reps. Optional per set: pain flag with area, real rest.
+- **Per session:** outcome (`done`, `adjusted`, `skipped`, **`partial`** new), RPE, duration, band applied, place, substitution reason.
+- **Outcome rule:** `done` or `adjusted` with ≥ 60 % of the effective sets done (compounds first); below 60 % it is `partial` and counts as half a session for adherence.
+- **Skipped sets or exercises** are never recovered on another day. "Skip for now" moves the exercise to the end of the session instead of deleting it.
+- **Rest timer** starts when the set is logged, with skip, +15 s and vibration. Rest: heavy compound 150 s, light compound or bands or bodyweight 120 s, isolation 75 s, core or timed 45–60 s, unilateral 90 s after both sides.
+- **Substitute criteria:** same pattern and main muscle, available equipment, no load on an active pain area, not repeated in the session. Planned sets, reps and RIR are kept; the substitute does not earn progression for the original exercise. "Today only" by default; if it happens in 2 sessions, offer making it permanent for the mesocycle.
+- **Session load** = RPE × duration (`Foster 2001`), same as the current `workout_logs`.
 
 ### 6.4 Plan lifecycle
 
 | Moment                                 | What happens                                                                                                                                 |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Generation**                         | Deterministic template from: days/week → split ([programming.md §10](../.claude/skills/training-planning/references/programming.md)), experience → volume and RIR, equipment → exercise list, minutes → exercises per session, goal → rep zones and cardio, recurring activities → fixed blocks with no hard lower-body session the day before a hard activity and lifting volume starting at the low end. Starts at the low end of the volume range |
-| **Weekly review** (every 1–2 weeks)    | Rules: progressing → keep · stalled ≥ 2 weeks with good recovery → coach proposal (+1–2 sets or variant) · ≥ 3 yellow/red days in a week or lifts down → reactive deload proposal |
-| **Mesocycle end** (week 4 novice · 6 intermediate · 8 advanced) | Deload week (30–50 % fewer sets, RIR ≥ 3, moderate loads) → short review screen ("What went well, what to change") → next mesocycle generated |
-| **Profile change** (goal, days, equipment, minutes) | Confirmation dialog: "This builds a new plan from next week. Your history is kept." |
-| **Coach proposal**                     | Card with: what changes, why (user's own data), [Accept] [Not now]. Accept → new plan version from the next session. Not now → dismissed, can be revisited in Proposals |
+| **Generation**                         | Deterministic template from: days/week → split ([programming.md §10](../.claude/skills/training-planning/references/programming.md)), experience → volume and RIR, **place and inventory → exercises and loads available**, minutes → exercises per session, goal → rep zones and cardio, recurring activities → fixed blocks with no hard lower-body session the day before a hard activity. Starts at the low end of the volume range |
+| **Mesocycle length**                   | Test: **4 weeks for everyone** (3 of load + 1 of deload). After the test: novice 4 · intermediate 6 · advanced 8, last week always a deload |
+| **Week 2 review** (test)               | Real mini-review with the same decision function as the closing, limited to: keep, reactive deload, swap exercise for pain, reduce days or minutes |
+| **Mesocycle closing**                  | The decision function below runs on the user's data and produces a **proposal card** with the user's own numbers: [Accept] [Not now]. Accept → next mesocycle generated. Not now → the previous mesocycle repeats unchanged |
+| **Profile change** (goal, days, place, equipment, minutes) | Confirmation dialog: "This builds a new plan from next week. Your history is kept."                                      |
+| **Coach proposal**                     | Same card: what changes, why, [Accept] [Not now]. Accept → new plan version from the next session                                          |
+
+**Mesocycle closing: decision function** (owner: Training Coach; every row needs the user's confirmation):
+
+| Condition | Decision |
+| --------- | -------- |
+| Fewer than 4 sessions with per-set logs in load weeks | Keep and repeat, saying there was not enough data |
+| Adherence ≥ 80 %, progress in ≥ 60 % of main lifts, RIR drift within ±1, ≤ 1 yellow or red day per week, no pain | Keep; next mesocycle with 0 to +1 set per muscle, only where it progressed least |
+| Stalled ≥ 2 weeks in a muscle with good recovery | +1 to +2 sets to that muscle, or change variant or rep range |
+| RIR reported ≥ target + 1.5 for ≥ 2 weeks | Raise load or effort first, not volume |
+| Lifts down in ≥ 2 sessions at the same RIR, ≥ 3 yellow or red days in a week, or average RPE ≥ 9 | Cut volume 30 % (range 30–50 %) or reactive deload |
+| Same exercise swapped ≥ 2 times for pain or dislike | Replace that exercise with another of the same pattern |
+| Adherence < 60 % | Reduce days or minutes; never raise volume |
+| Adherence ≥ 90 % for 4 weeks, ≤ 1 yellow or red day per week, and the user asks | +1 day at most |
+
+- **Inputs:** sessions done, skipped and partial; adherence (load weeks only); main-lift trend; RIR drift; pain events by area; yellow and red days; session RPE; substitutions by reason; optional 👍/👎 per exercise; real vs planned minutes; place or equipment changes.
+- **Rotation:** accessories rotate every mesocycle; main compounds stay unless pain, missing equipment, a stall ≥ 3 weeks or rejection.
+- **Limits:** +2 sets per muscle per week and absolute caps per level (novice 20, intermediate 24, advanced 28), as in `proposal_validation`.
+- **Needs confirmation always:** days, minutes, place or equipment, volume up or down, a change of main compound, any change of phase or goal. **No confirmation, with notice:** the day's load suggestion and the substitution for active pain.
+- **Handoff to `nutrition-coach`** is mandatory when a proposal changes days per week, minutes per session, steps or cardio, or adds a sport. Changes of sets or exercises only do not trigger it.
+- **`physio-recovery`** before the first plan for any declared pain or injury or a PAR-Q question 5 "Yes"; during use for the same area in pain in ≥ 2 sessions within 14 days, persistent pain over 1–2 weeks, tingling or numbness, night pain, swelling or instability.
+- **In the user test:** whoever reaches only 2–3 weeks sees the closing proposal built from their real data and accepts or rejects it, but does not live the next mesocycle.
 
 ### 6.5 Coach proposals
 
@@ -335,11 +602,150 @@ graph TD
 - Max one pending proposal at a time, so the user is never asked to review a queue.
 - Proposals need a network; accepting one offline is queued and applied on sync.
 
+### 6.6 Place or equipment change in the middle of a cycle **[v3]**
+
+| Case | Rule |
+| ---- | ---- |
+| One-off ("I train at home today", up to 2 times a week) | The plan is not touched. Per-session substitution filtered by inventory. Probe sets for loads. No progression credit to the original exercise |
+| Persistent change (≥ 3 sessions, or the user confirms) | The rest of the mesocycle is rebuilt with a one-tap proposal. Structure kept (split, days, minutes, deload week, sets per muscle, RIR target). Each exercise is replaced by pattern and main muscle with the best available. No load conversion between equipment: replaced exercises start with probe sets; unchanged ones keep their load if the weight exists, otherwise the closest lower weight |
+| Less than 2 weeks to the closing | No rebuild: only substitutions until the closing |
+| Equipment not enough for the days the user had | Propose fewer days, with confirmation and a handoff to `nutrition-coach` |
+
+First session after a persistent change: RIR target +1 while it recalibrates; replaced exercises are left out of stall and regression metrics for 2 weeks. Mixed gym and home mode (a location per session) is **not** in the test.
+
+### 6.7 Loads, progression and units **[v3]**
+
+- **First load without a 1RM:** up to 3 probe sets (not counted as effective), starting with the lightest available weight at 8–10 reps, one step up each set until about 3 reps in reserve (novices underestimate, so 4+ also stops).
+- **Double progression:** compounds 6–12 reps, isolations 8–12. When all sets reach the top of the range at the target RIR, move to the next available load and return to the bottom of the range. No progression in deload, yellow band or green band with low confidence. Cadence: novice every session, intermediate weekly, advanced every 2–4 weeks.
+- **Load not available:** let `T` be the target, `A_low` the highest available ≤ `T` and `A_high` the lowest ≥ `T`. First load: `A_low`. Progression: `A_high` only if it is ≤ +10 % over the current one; otherwise keep the load and use the levers below. If `A_low` is more than 15 % under `T`, extend the rep range instead of changing the load.
+- **Fixed dumbbells (large jumps `j`):** `j` ≤ 10 % normal double progression; 10–25 % move up at the top of the range and drop to the low end of the range; `j` > 25 % do not jump yet: (1) extend reps to 20 for compounds and 25 for isolations, (2) 3 s lowering and a 1 s stretch pause, (3) go unilateral, (4) a harder variant, (5) only then the heavier dumbbell. Do not shorten rest below 60 s as a lever. If the heaviest dumbbell is under 15 kg (about 33 lb), leg sessions are unilateral by default.
+- **Units:** percentages above do not change with the unit, but the real jumps do (a 10 lb to 15 lb dumbbell is +50 %, so it uses the levers). The US typical increments (5 lb dumbbell steps, 45 lb bar, plates of 2.5, 5, 10, 25, 35 and 45 lb) are a market assumption, not yet validated by the Training Coach.
+
+### 6.8 Rule changes needed before building v3
+
+Existing and reusable: splits for 2–6 days, mesocycle by level with deload (−40 % sets, RIR ≥ 3), band adjustment, substitution by pain area, limited mode for PAR-Q. Missing:
+
+- New blueprints for 2-day plans (today chest and back are trained once a week).
+- Session types **minimal** (3 exercises × 2 sets, 20–25 min) and **return** (≥ 14 days without sessions; may stay out of the test).
+- Exercise catalog fields: `equipment_required` (`all_of`/`any_of`), `load_type`, `unit`, `unilateral`, `ladder_id`/`ladder_step`, ordered `substitutes[]`, `rest_class`, `rep_range`, `tempo`, `cue_keys`, `media_ref`. Fix `pull_up`, `dip`, `inverted_row` (marked bodyweight but need a bar, parallel bars or a table).
+- Data model: per-set logs, the `partial` outcome, the place of each session, pain flag per set, substitutions.
+- **[v3] Week structure and walk-day count (§5.1, "Week structure and day kinds"):** `day_kind` per weekday (`strength`, `complementary`, `walk`, `rest`) stored in the plan; days asked = strength days (2–4); fixed 7-day formula (S=2 → 2 C + 2 W + 1 R; S=3 → 2 C + 1 W + 1 R; S=4 → 1 C + 1 W + 1 R); exactly one `rest` per week; walk-day count (a logged deliberate walk of ≥ 10 min on any day counts) against a goal of 5; short walk on strength days (level 1: 10 min, 15 once at 30; level 2: 15; level 3: 20) shown only while below goal and never on red; rest by band for complementary and walk days; `low_ea_signals` → no short walks, goal = full-walk days; `ed_signals` → no goal or count. Fixtures per S (2, 3, 4) × band (green, yellow, red) × flag (none, `low_ea_signals`, `ed_signals`), TS and Python parity, semver bump. Planned weekly minutes must never exceed the nominal level target (5 × full walk).
+- **Walk levels and blocks (pending PO decision C1, C2, §5.1):** a new walk-level ruleset input. Default level 2 for every goal (including `fat_loss`); level 3 only by user choice or as the single change of a review window; level 3 **blocked** when `food_setup_completed` is false or any of `ed_signals`, `low_ea_signals`, `obstetric_or_lactation`, `clinical_exclusion` is true; with `ed_signals` also no steps or minutes targets and no compensation framing. These flags must be **inputs** to the function (as for `anchors.v1`), with parity fixtures in TS and Python, and a semver bump. The 1 min ≈ 100 steps conversion applies to the walk form only, never to steps of the day.
+- Safety copy: emergency and crisis numbers by region (911 and 988 in the US, to verify; 123 in Colombia) as copy keys, not hard-coded in messages.
+- Closing decision function, new proposal diff operations (change days, change equipment, new mesocycle) and the walk and complementary session kinds.
+- Any change under `rulesets/` needs a semver bump, parity fixtures and a matching change in `back/app/modules/proposals/domain/safety.py`.
+- Known gaps in the current code: `weeklyReview` has `liftsDown` fixed to `false`; `swapForPain` drops an exercise silently when there is no substitute.
+
 ---
 
 ## 7. Food (Comida)
 
 Owner: Nutrition Coach, paired with Training Coach. Source: [nutrition-planning output-contract §2](../.claude/skills/nutrition-planning/references/output-contract.md#2-client-mode-nutrition-reply) and `rulesets/nutrition/anchors.v1.json` (client-mode anchors; no calorie or macro counting in the app).
+
+### 7.0 Food mini-onboarding **[v3]**
+
+Owner: `nutrition-coach`. Shown the first time the user opens Food or taps a Food row in Today. Anchors, the weight-rate target and weight tracking stay hidden until it ends (same lock logic as Strength). Target ≈ 90 s: **6 screens** on the common path (F1–F6), plus up to 2 conditional screens when the shared data is missing. MVP scope holds: no calories, no macros, no logging beyond habits. Sources: [populations-safety.md](../.claude/skills/nutrition-planning/references/populations-safety.md), [coach-handoff.md §2](../.claude/skills/nutrition-planning/references/coach-handoff.md#2-shared-intake), `rulesets/nutrition/anchors.v1.json`.
+
+**Rules of the mini-onboarding**
+
+1. **Ask only what changes a decision.** Restrictions and liked foods change the example foods; meals per day changes the anchor count; the medical, eating and period questions change the safety branch; the weight opt-in changes the trend UI. Everything else is deferred (below).
+2. **Never ask twice.** Food reads what onboarding, Training and the shared health check already hold (table below).
+3. **Safety screens are never skipped.** They have no "Skip", Back is always available, and no anchor, target or weight prompt appears before they are answered. Optional screens say "Skip" in plain words.
+4. **Order = easy first, sensitive after rapport**, with every sensitive screen before anything is shown. If the user leaves midway, progress is saved per screen (server is the source of truth, §12.2b) and Food stays locked until F4 is done.
+5. **Not asked in the test (deferred):** budget, who cooks, eating out, alcohol, caffeine, supplements, training fasted, waist, body fat, diet history, tracking willingness. They change no MVP rule; the coach may ask one conversationally when it matters (one question per reply).
+6. **Neutral language:** no "good" or "bad" foods, no body or food shaming, no "burn it off" or "earn your food" framing, in both locales.
+
+**What Food reads and what it asks (no double questions with the Training health check)**
+
+| Data | Where it lives | What Food does |
+| ---- | -------------- | -------------- |
+| Sex, date of birth (age), weight, height, units | Onboarding (§4.1, §1.5) | Reads. BMI is computed internally, never shown |
+| **Health check Q1–Q7** | **One shared record** (`health_screenings`), asked by whichever block the user opens first | Reads. If it does not exist (user opened Food first), Food shows the **same §4.2 screen, same wording**, saves it once, and Training then skips it |
+| Q6 pregnancy or postpartum | Health check | Reads → obstetric flag. **Never asked again.** Only one Food addition: a breastfeeding option on F3 (shown if sex is female and Q6 is not Yes) |
+| Q4 chronic condition or medication | Health check | Reads. If Q4 is Yes, F3 asks only **which one** (a follow-up, not the same question) |
+| Goal (`build_muscle`, `recomposition`, `fat_loss`, `health`, `performance`) | Training mini-onboarding (§6.0) | Reads. If missing, Food shows the **same goal screen** and saves it once; Training then reuses it |
+| Pain, days, minutes, equipment | Training | Not used |
+
+**Flow**
+
+```mermaid
+graph TD
+    Start["First time in Food"] --> HC{"Health check done?"}
+    HC -- No --> H["Shared health check (§4.2)"] --> Goal
+    HC -- Yes --> Goal{"Goal set?"}
+    Goal -- No --> GS["Goal screen (same as Training)"] --> F1
+    Goal -- Yes --> F1["F1 Foods you do not eat"]
+    F1 --> F2["F2 Meals per day, liked proteins"]
+    F2 --> F3["F3 Health and medication"]
+    F3 --> F4["F4 How food feels (+ periods if it applies)"]
+    F4 --> Branch{"Any safety branch?"}
+    Branch -- None --> F5["F5 Track your weight? (opt-in)"] --> F6["F6 Your anchors"]
+    Branch -- Yes --> Card["One referral card + restricted anchors (branch table)"]
+    Card --> F5b["F5 only where weight tracking is allowed"] --> F6r["F6 restricted reveal"]
+```
+
+**Screens**
+
+| # | Screen | Required | Exact questions and options | Control | Feeds |
+| - | ------ | -------- | --------------------------- | ------- | ----- |
+| F1 | **Foods you do not eat** | Yes (choose "None" to continue) | "Is there anything you don't eat or can't eat?" Options: *None* (exclusive) · Vegetarian (eggs and dairy are fine) · Vegan · No dairy (lactose or allergy) · Gluten-free · Peanut or tree-nut allergy · Fish or shellfish allergy · Egg allergy · Soy allergy · Halal · Kosher · Other (free text, 40 characters). Helper: "We only use this to choose example foods. With a serious allergy, follow your doctor's advice." | Multi-select chips | Filters every example food and swap; never prescribes around an allergy |
+| F2 | **Your day of eating** | Meals: yes. Liked proteins: **optional** | "How many meals do you usually eat on a normal day? Snacks don't count." *2 · 3 (preselected) · 4 · 5 or more*. Then, optional: "Which protein foods do you like?" Eggs · Chicken · Turkey · Beef · Pork · Fish · Canned tuna · Greek yogurt · Cottage cheese · Milk · Tofu or tempeh · Beans or lentils · Protein shake · Other (options already excluded by F1 are hidden) | Segmented control + chips | Anchor count (anchors.v1 uses 3–4 protein meals; with 2 meals the card suggests a third protein serving, and with 5+ it still shows 3–4); the 3 example foods shown. Skipped liked proteins → default examples |
+| F3 | **Health and medication** | Yes | **Only if Q4 is Yes:** "Which of these applies to you?" Diabetes · Kidney disease · Heart or blood pressure · Lung condition · Digestive or liver condition · Cancer treatment · Other. **Always:** "Do any of these apply?" I take a weight-loss medication (for example GLP-1 shots or pills such as Ozempic, Wegovy, Mounjaro or Zepbound) · I have had weight-loss (bariatric) surgery · A doctor or dietitian gave me a specific diet to follow · I'm breastfeeding or pumping (shown only if sex is female and Q6 is not Yes) · *None of these* (exclusive) | Multi-select list | Clinical-exclusion branches below. No "Prefer not to say" here: "None of these" is the neutral answer |
+| F4 | **How food feels** | Yes (every row answered) | Intro: "A few quick questions so we never give advice that could hurt. Your answers are private." Each row *Yes / No / Prefer not to say*: **E1** "Do you often feel guilty or anxious about what or how much you eat?" · **E2** "Do you skip meals or eat very little on purpose to control your weight?" · **E3** "Have you made yourself throw up, used laxatives, or exercised extra hard to make up for eating?" · **E4** "Have you ever had an eating disorder, or do you worry you might have one now?" **P1, only if sex is female, age 18–50 and Q6 is not Yes:** "In the last 3 months, have your periods stopped or become much less regular?" *Yes / No / Doesn't apply* (helper: choose "Doesn't apply" if you are on birth control that stops periods, or it doesn't apply) | One screen, list of rows | ED branch (any E-row Yes or Prefer not to say) and low-energy-availability branch (P1 Yes). Detection criteria answer PRD Q4 for the test |
+| F5 | **Track your weight?** | Optional, **not preselected** | "Do you want to track your weight?" *Yes, I'll log it / Not now*. Helper: "Optional. We show a weekly average, never a single day. You can turn it off any time in Profile." | Two buttons | `weight_tracking_enabled` (§7.3). The onboarding weight is the first data point. Not shown where tracking is locked (branch table) |
+| F6 | **Your anchors** | — | The reveal (below). CTA "Got it" → Food tab | Card | Nothing is asked |
+
+**Safety branches** (the most conservative rule wins; several can apply at once, but **one referral card** is shown at a time by priority: eating signals > low energy availability > clinical exclusions > obstetric or lactation > limited screening. The rest are kept and listed in Profile → Health check):
+
+| Trigger | Food shows | Hidden or disabled | Weight tracking | Referral copy | Training is told |
+| ------- | ---------- | ------------------ | --------------- | ------------- | ---------------- |
+| Under 18 | Nothing | Everything | — | Blocked (§3) | — |
+| Any health-check Yes (ActiveLimited) | Maintenance (`health`) anchors | Deficit, any negative weight-rate target (anchors.v1 `limited_screening_effective_goal`) | Allowed, stable band only | `nutrition.referral.limitedScreening` | Light activity only (§4.3) |
+| Pregnancy, postpartum (Q6) or breastfeeding (F3) | Regular meals, produce, a protein food at each meal (no numbers) | Deficit, weight-rate target, gram numbers | **Locked** | `nutrition.referral.obstetric` (obstetric care) | Light activity until clearance (§4.3) |
+| Diabetes (any type or medication unknown) | Habit anchors only: regular meals, produce | Deficit, weight-rate target, gram numbers | Allowed, average only, no target band | Physician or dietitian first (hypoglycemia risk with insulin or sulfonylureas) | No deficit-driven cardio; no change to steps |
+| Kidney disease | Regular meals, produce | **All protein amounts and "more protein" copy**, deficit, weight-rate target | Allowed, average only | Nephrologist or dietitian sets protein | No steps or cardio targets tied to food |
+| Weight-loss medication (GLP-1) | `health` anchors **with the protein-at-each-meal anchor kept** (protect muscle) | Deficit, weight-rate target, any dosing or tapering advice | Allowed, average only | Prescriber owns dosing; "protect your muscle: strength training and protein at every meal" | Keep strength training central; no extra cardio as a weight tool |
+| Bariatric surgery, cancer treatment, digestive or liver condition, doctor-prescribed diet | General healthy-eating guidance only | All targets, protein amounts, deficit | Allowed, average only | Physician or dietitian; the diet they were given wins | No food-driven changes |
+| **Eating signals** (any E1–E4 Yes **or** Prefer not to say) | Habit anchors in examples only ("a protein food at each meal"), effective goal `health`, coach tone "feel strong" | Weight-rate target, **gram numbers**, weight UI, any "burn", "make up" or "earn" wording | **Locked** (`weight_tracking_locked_at`) | `nutrition.referral.disorderedEating`; for E3 Yes: see a doctor soon, plus the local crisis resource if there is any sign of crisis (US numbers pending, see below) | No steps targets, **walk level 3 not offered**, no compensation framing; focus on strength and feeling strong |
+| **Low energy availability** (P1 Yes) | Maintenance anchors | Deficit, weight-rate target, gram numbers | **Locked** | Physician check-up ([populations-safety.md §11](../.claude/skills/nutrition-planning/references/populations-safety.md#11-referral-phrasing-es--en) low-energy-availability phrasing) | Lower load, no extra cardio, **walk level 3 not offered** |
+| BMI under 18.5 (computed) with goal `fat_loss` or `recomposition` | Maintenance anchors | Deficit, negative weight-rate target | Allowed, average only | Physician check-up | No steps or cardio target for weight |
+| Vegetarian or vegan (F1) | Plant-based example foods, same per-meal band | — | Per phase | — | — |
+
+- **Prefer not to say** is gated like a Yes but the copy is neutral ("We'll keep Food simple for now"); it never asks the user to justify the answer.
+- **Where the answers live:** the ED and low-energy-availability result reuses the existing encrypted `guardrail_reason_ciphertext` (store the trigger code, never the free text) and `weight_tracking_locked_at`. Medical answers follow the `health_screenings` protection (special-category data, minimal retention, excluded from analytics and from LLM grounding except as a status). Both need an Agent 17 review. The consent in §4.1 covers them; F4 adds one privacy line.
+- **Re-screening:** Profile → Food → "Redo these questions" reruns F3 and F4. The coach re-asks only if the user's own words show new signals. A changed answer reruns the branch table immediately.
+
+**What Food hands to Training** (read from the Food setup, no new question for the user):
+
+| Output | Used by Training for |
+| ------ | -------------------- |
+| `food_setup_completed` | Walk level 3 stays locked until it is true (the conservative default while the ED and period screens are unanswered) |
+| `ed_signals`, `low_ea_signals`, `obstetric_or_lactation`, `clinical_exclusion` | Walk levels, steps and cardio targets, session load (see the branch table) |
+| `goal` (shared) | Phase naming only; Training keeps owning days, minutes, steps and cardio |
+
+**What Training changes trigger a Food energy re-check** (FR-B29 / TRD T20; resolved by `nutrition-coach` 2026-11-11):
+
+| Training change | Food / anchors effect | Runtime |
+| --------------- | --------------------- | ------- |
+| Days/week, session minutes, walk level (steps), cardio, or a new sport | **No change** to per-meal protein grams or weight-rate % bands. Re-run `walk_levels.v1` + `anchors.v2` (branch flags only). Level ↑ is **the one change** of that review window (no concurrent energy cut — N/A as kcal in MVP) | Server `nutrition_handoff_check` (deterministic; no LLM). **Allow** proposal if flags permit the proposed load; **refuse** (409 `handoff_unresolved`) if flags block an increase or level 3 |
+| Sets or exercises only | None | No handoff |
+| Complementary checklist content (10–15 min) alone | Negligible EE; none | No handoff |
+| Equipment / place alone (no days/minutes/steps/sport) | None for energy | **No nutrition handoff** (FR-B29). Confirmation UX may still use `needs_confirmation` |
+
+**F6 — the reveal (what the user sees)**
+
+1. **Phase line** from the goal ("Your focus: build muscle steadily").
+2. **Protein context, once:** "About {g} g of protein per meal for you" (per-meal grams from `anchors.v1`, §7.2). Then, **in this order**: the hand portion ("a palm"), the cooked weight in oz, the household measure, and the grams in small text. Example: "A palm of chicken, fish or lean beef (3–4 oz cooked) ≈ 25–30 g". At most **3 examples**, filtered by F1 and F2 and taken from the US set when the device region is US (§7.2). Always say *cooked*. Units for food follow the same toggle as the body (§1.5): **oz and cups with imperial, g and ml with metric**; grams of protein are shown in both because US Nutrition Facts labels use grams.
+3. **Weight-rate target**, only if enabled by the branch table: the percentage first, then the amount in the user's unit (§7.3), for example "−0.5 to −1.0 % a week, about 0.8 to 1.6 lb for you". The weight shown is the user's own, in the unit they typed (§1.5); the reference weight used for protein is never shown.
+4. **One extra anchor** for the goal (§7.2).
+5. **Assumptions line:** "Based on 3 meals a day and no food restrictions."
+6. **No calories, no macros, no daily protein total** anywhere in the screen or in the copy of any branch.
+
+**Dependencies before build** (proposals, none are applied by this section):
+
+- `anchors.v1` today still returns gram numbers in `limited` and obstetric states and has no inputs for kidney, diabetes, eating signals, low energy availability or BMI under 18.5. A ruleset proposal (semver bump, parity fixtures in TS and Python) must add: hidden grams for those states, the BMI override, and the ED and low-energy-availability flags as **inputs** instead of profile state outside the function.
+- The imperial path needs parity fixtures: weights typed in lb convert with the exact factor 0.45359237 and round half-up only at the end, in both twins.
+- Training's safety guardrails now list emergency numbers by region (US 911 and 988, to verify; Colombia 123); verify them before the F4 crisis copy ships.
 
 ### 7.1 Main view
 
@@ -363,6 +769,24 @@ graph TD
 | `performance`   | Maintenance / performance | Same                                                                 | Stable                             | Carbohydrate before long or hard sessions       |
 
 - The **per-meal target in grams** (0.4–0.55 g/kg) is computed from a **reference weight**: current weight, or, when BMI ≥ 30, the weight at BMI 25 for the user's height (`25 × height_m²`) `[Heuristic]`. Weight-rate percentages always use current weight. The reference weight is internal and never shown. The target is shown once as context ("≈ 30 g per meal for you"), and then expressed as food examples available in LatAm: eggs, dairy, legumes, chicken, fish, tuna.
+- **[v3] Example set by device region, language by locale.** US region → the US set below; elsewhere → the LatAm set. Grams are the source of truth for the target; the palm and oz are visual helpers (a palm of cooked meat or fish ≈ 3–4 oz ≈ 25–30 g `[Heuristic]`). Oz are always **cooked** weight (meat loses about a quarter of its weight when cooked).
+
+| US example (⚠ approximate) | Household portion | Protein (≈ g) |
+| -------------------------- | ----------------- | ------------- |
+| Chicken or turkey breast, cooked | 1 palm (3–4 oz) | 25–35 |
+| Lean ground beef (90 %), cooked | 1 palm (3–4 oz) | 22–30 |
+| Salmon or white fish, cooked | 1 palm (3–4 oz) | 20–28 |
+| Canned tuna in water, drained | 1 can | 20–25 |
+| Eggs, large | 1 egg · 3 eggs | 6 · 18 |
+| Greek yogurt, plain | ¾ cup | 15–18 |
+| Cottage cheese | ½ cup | 12–14 |
+| Milk | 1 cup | 8 |
+| Tofu, firm | ½ cup | 10–20 (check the label) |
+| Lentils, cooked · black beans, cooked | 1 cup | ~18 · ~15 |
+| Peanut butter | 2 tbsp | 7–8 |
+| Protein powder | 1 scoop | 20–25 (check the label) |
+
+  Example plates for about 30–35 g: a palm of chicken or fish · 3 eggs and ¾ cup Greek yogurt · 1 cup of lentils and 2 eggs. **Values are international reference figures, not yet checked against USDA FoodData Central**; replace them with verified values before any numeric copy ships, as with the Colombian table. Labels win for branded products.
 - **Adherence scale** stays 1–3 ("Off my plan / More or less / On my plan") and keeps feeding the index as today.
 - **Plateau** (weight trend off target for 2–3 weeks): the coach proposes a habit change (e.g. +2,000 steps/day, one more protein meal), never a kcal number.
 
@@ -372,6 +796,7 @@ graph TD
 - Suggest 3+ morning weigh-ins per week. Show the **weekly average**, never a single weigh-in as progress.
 - Trend appears after 2 weeks of data, as a range with the target band of the phase.
 - **Disabled automatically** (and weight-rate targets hidden) when: the goal is not compatible (pregnancy flag), or the coach detects eating-disorder signals; then Food shows only adherence and gentle anchors, plus referral copy ([safety-guardrails.md §4](../.claude/skills/training-planning/references/safety-guardrails.md#4-populations-needing-oversight)).
+- **[v3] Units (§1.5).** Entries are stored as typed, with their unit, and converted only for display and for the weekly average, so switching lb ↔ kg never asks for data again and never rounds history. Numeric entry in lb or kg, to 0.1. The percentage target stays the source of truth; the amount is shown in the user's unit, rounded to 0.1, as a range (160 lb at −0.5 to −1.0 % → "about 0.8 to 1.6 lb a week"; at ±0.25 % → "within about ±0.4 lb"). Day-to-day swings of a couple of pounds (about 1 kg) are normal and the copy says so. Where the branch table (§7.0) says "average only", the weekly average shows without a target band.
 - **Language:** neutral about bodies; no "good/bad" foods; a weight increase in `build_muscle` is framed as on track.
 
 ---
@@ -382,7 +807,7 @@ Unchanged from v1, with two links to the rest of the flow:
 
 - **Log sleep:** hours + quality (1–5), "Same as yesterday" in one tap, editable the same day.
 - **Trend:** last 7–14 days vs baseline.
-- **Baseline:** set in onboarding, editable here and in Profile.
+- **Baseline:** **[v3]** set in a short Sleep mini-onboarding the first time the block is opened (usual bedtime and wake-up time, quality), editable here and in Profile.
 - **Reminder:** morning prompt time.
 - **New:** after saving the morning log from the Today next action, the check-in sheet opens next (§5.1).
 - **New:** chronic short sleep (7-day average ≥ 1 h under baseline) adds a line to the session card ("Short on sleep this week: we kept your volume steady") and is a review input for the plan (§6.4).
@@ -402,9 +827,10 @@ Unchanged from v1, with two links to the rest of the flow:
 
 | Section                 | Content                                                                                       |
 | ----------------------- | --------------------------------------------------------------------------------------------- |
-| **About you**           | Birth year, sex, weight, height                                                               |
+| **About you**           | Birth year (the full date is not kept; editing it asks the full date again), biological sex, weight, height |
+| **Units** **[v3]**      | Imperial or metric (default by device region); changes how weight, height and loads are shown |
 | **Health check**        | Current status (cleared / limited and why), "My doctor cleared me", "Redo health check"        |
-| **Goal and training**   | Goal, experience, days, weekdays, minutes, equipment, other activity → regenerate plan (confirm) |
+| **Goal and training**   | Goal, experience, days, weekdays, minutes, place, equipment inventory with weights, other activity → regenerate plan (confirm) |
 | **Sleep**               | Baseline hours                                                                                |
 | **Food**                | Weight tracking on/off                                                                        |
 | **Notifications**       | Morning check-in, session reminder on training days, evening food reminder, band alerts      |
@@ -420,12 +846,12 @@ Unchanged from v1, with two links to the rest of the flow:
 
 ```mermaid
 graph LR
-    W[Welcome] --> I["Email or phone"] --> C[Code] --> K[Consent] --> O["6 question screens"] --> R["Plan reveal"] --> T[Today] --> S["Log sleep"] --> CK[Check-in] --> IX["First index + today's session"]
+    W[Welcome] --> I["Email or phone"] --> C[Code] --> K[Consent] --> O["4 data points"] --> T[Today] --> M["Training mini-onboarding + plan reveal"] --> S["Today's routine"] --> L["First session or walk logged"]
 ```
 
-Target: first index and first session visible in < 3 minutes from opening the app.
+Target: **[v3]** the 4 data points in ≈ 30 s; the plan and today's routine visible in < 3 minutes from opening the app, including the Training mini-onboarding.
 
-### 10.2 Training day (< 30 s of logging)
+### 10.2 Training day (< 30 s of logging for the minimum loop; the guided session itself takes as long as the workout)
 
 ```mermaid
 graph LR
@@ -470,15 +896,25 @@ Proposals for Agents 13/14/12. Nothing here is implemented.
 
 ### 12.2 Profile and screening data
 
-- `user_profiles` additions: `weight_kg`, `height_cm`, `training_experience` (enum), `session_minutes`, `equipment` (enum), `other_activities` (enum array), `training_weekdays` (smallint array), `weight_tracking_enabled`.
+- `user_profiles` additions (**v3: see §12.2b for the weight, height and equipment changes**: weight and height are stored with their unit, and the `equipment` enum is replaced by the inventory): `weight`, `height`, `training_experience` (enum), `session_minutes`, `other_activities` (enum array), `training_weekdays` (smallint array), `weight_tracking_enabled`.
 - `goal` enum migration: `recover_better | performance | health | fat_loss` → `build_muscle | recomposition | fat_loss | health | performance` (map `recover_better` → `health`). Check the coach prompt and any ruleset reference to `goal`.
 - New table `health_screenings`: answers (7 booleans), `flags`, `answered_at`, `clearance_confirmed_at`. **Special-category health data**: encrypted at rest, minimal retention, excluded from analytics and from LLM grounding except as a status (`cleared` / `limited`). Requires Agent 17 review.
+
+### 12.2b v3 data additions
+
+- `user_profiles`: `birth_year` and `age_confirmed_at` (**[PO decision 2026-11-11]** the UI asks the full date of birth, uses it once to confirm 18+ and does **not** store it; age bands are derived from the birth year), `biological_sex`, `unit_system` (`imperial` | `metric`, default from device region), `training_place` (`gym` | `home`). Weight and height are stored with their unit.
+- **Equipment inventory:** new table or JSON on the plan inputs (type, exact weights **with their unit**, pair or single, band levels, bar weight, plates). It replaces the 3-value `equipment` enum.
+- **Shared screening (no double questions, §6.0 and §7.0):** `health_screenings` holds one current record per user (re-screening adds a new version, history kept); add `answered_in` (`training` | `food`) for audit only. `goal` is one field in `user_profiles`, written by whichever block asks it first. Training and Food both read them; neither writes the other's follow-ups (Food: F3, F4; Training: pain, days, place).
+- **Per-block setup state:** `training_setup_completed_at`, `food_setup_completed_at`, `sleep_setup_completed_at` (the server stays the source of truth). `onboarding_step` now covers only consent and the 4 data points.
+- **Logs:** per-set records (`exercise_logs` becomes required, with `set_type`, load and unit, reps or seconds, RIR, state, pain flag and area, real rest); session outcome adds `partial`; session adds `place`. New **walk log** (`minutes` or `steps`, which one was entered) and **complementary log** (done or skipped per exercise).
+- **Plan:** mesocycle closing result and its proposal (diff operations: change days, change equipment, new mesocycle).
+- Same protection as `health_screenings` for pain areas; units never change what was stored, only how it is shown.
 
 ### 12.3 Plan model
 
 - Formalize `training_plan.v0` ([output-contract.md §3](../.claude/skills/training-planning/references/output-contract.md#3-machine-readable-plan-draft-v0-not-implemented)) into: `training_plans` (version, status, mesocycle weeks, inputs snapshot), `plan_sessions` (day index, weekday, exercises JSON), `session_logs` (extends `workout_logs` with `plan_session_id`, `outcome` = done / adjusted / skipped / replaced, `band_applied`), `exercise_logs` (optional: exercise id, set index, load, reps, rir), `body_weight_logs`, `plan_proposals` (diff JSON, reason, status), `recurring_activities` (type, weekdays, minutes, effort), `pain_areas` (area, reported_at, cleared_at; health data, same protection as `health_screenings`).
 - `mesocycle_weeks` is derived from training status (4 / 6 / 8) at generation and stored in the plan's inputs snapshot.
-- Protein reference weight is computed on read from `weight_kg` and `height_cm`, not stored.
+- Protein reference weight is computed on read from the stored weight and height (converted if needed), not stored.
 - Same sync skeleton as current logs (`client_id`, last-write-wins, tombstones).
 
 ### 12.4 Template and proposal validation
@@ -495,16 +931,18 @@ Proposals for Agents 13/14/12. Nothing here is implemented.
 
 ## 13. Gates before build
 
-| Step | Owner | Output |
-| ---- | ----- | ------ |
-| 1. PRD update: guided plan, mandatory onboarding, anchors, weight tracking, scope conflicts in §1.3 | Agent 03 (Product Manager) | `planing/PRD.md` v2 |
-| 2. Learning gate: pre-registered experiment covering the guided plan (e.g. "users with a plan complete ≥ 4 check-in days/week more often than users without"), with threshold and kill criteria | Agent 24 (Lean Strategist) | `experiment-card.md` |
-| 3. Tech spec update from §12 | Agent 04 | `planing/TRD.md` |
-| 4. Data layer and API | Agents 13, 14 | Migrations, endpoints, sync |
-| 5. Screens | Agent 12 (with 09 for components: next-action card, session screen, proposal card, health-check list) | `front/` |
-| 6. Security review (health screening data, LLM proposal validation, onboarding state) | Agents 16 and 17 | No open Critical/High |
-| 7. Accessibility review (band + icon + text, session dots, steppers) | Agent 15 | AA |
-| 8. Coach content: es/en copy, coach system prompt with plan grounding, eval cases for proposals | Training Coach | Proposals, applied through the gate |
+| Step | Owner | Output | Status (2026-11-11) |
+| ---- | ----- | ------ | ------------------- |
+| 1. PRD update: guided plan, **minimal onboarding with per-block setup**, daily routine home, equipment inventory, units, anchors, weight tracking, scope conflicts in §1.3 | Agent 03 (Product Manager) | `planing/PRD.md` **v3** | **Done** |
+| 2. Learning gate. `lean/experiment-card.md` (Cycle 1, pre-registered 2026-10-29, immutable thresholds) covers PRD/app-flow **v3** under the 2026-10-29 override ("build slices A–E now; revisit G1/G2 once user personas validate in person"). **[v3]** No A/B at the start; hypotheses later from observed flows. Conditions in `lean/learning-log.md` (2026-11-11 + addendum + planning-chain entry); card **Covers** line updated; thresholds not edited | Agent 24 (Lean Strategist) | Entry in `learning-log.md` | **Done** (covered; no new experiment ID) |
+| 3. Tech spec update from §12 / §12.2b | Agent 04 | `planing/TRD.md` **v3**, `planing/back-schema.md` **v3**, `implementation-plan.md` **v3**, `qa-mvp-checklist.md` **v3** | **Done** (paper). Header cohort wording still to align with A-022 (Agent 04) |
+| 3b. UI/UX brief for v3 surfaces | Agent 09 | `planing/ui-ux-brief.md` **v3** | **Done** (paper). §1.1 cohort/platform risk still to align with PO A-022 (Agent 09) |
+| 4. Data layer and API | Agents 13, 14 | Migrations, endpoints, sync | **Not started** (blocked by steps 9 and open PO items below) |
+| 5. Screens | Agent 12 (with 09 for components: daily routine list, guided exercise screen, walk form, equipment inventory, proposal card, health-check list) | `front/` | **Not started** |
+| 6. Security review (health screening data, LLM proposal validation, onboarding state, year-only birth storage) | Agents 16 and 17 | No open Critical/High | **Required on every v3 slice** (never overridden) |
+| 7. Accessibility review (band + icon + text, session dots, steppers) | Agent 15 | AA | **Required on every new screen** (never overridden) |
+| 8. Coach content: es/en copy, coach system prompt with plan grounding, eval cases for proposals | Training Coach | Proposals, applied through the gate | **Pending** with §6.8 content |
+| 9. **[v3]** Rule changes in §6.8 (ruleset semver bump, parity fixtures, proposal validation) and the `nutrition-coach` handoff. Planning items (walk levels, complementary, minimal session, 4-day cap, trigger rule) **confirmed by nutrition-coach 2026-11-11**. **T20 runtime defined** (§7.0 table + paste block for TRD): deterministic `nutrition_handoff_check` (`walk_levels.v1` + `anchors.v2` flags); allow when flags permit, else 409. **T19 physio** still Training Coach. **C1 and C2 pending PO**; conservative option applies | Training Coach, Nutrition Coach | TRD T20 / D6 paste by PM; `rulesets/` still to ship | **T20 decided (nutrition); rulesets + T19 still open** |
 
 ---
 
@@ -512,13 +950,38 @@ Proposals for Agents 13/14/12. Nothing here is implemented.
 
 | # | Decision | Resolution | Applied in |
 | - | -------- | ---------- | ---------- |
-| 1 | Onboarding length vs drop-off | Keep all ~6 question screens mandatory. Onboarding completion is a metric in the experiment card; if it falls below the threshold, move "Body" and "Your sleep" to the first week (asked from Today). Safety screens never move | §4.1, §13 |
+| 1 | Onboarding length vs drop-off | **Superseded by decision 7 (v3).** Keep all ~6 question screens mandatory. Onboarding completion is a metric in the experiment card; if it falls below the threshold, move "Body" and "Your sleep" to the first week (asked from Today). Safety screens never move | §4.1, §13 |
 | 2 | Pain area from the check-in | Persists until the user clears it, with a daily "Still bothering you?" in the check-in | §5.4, §12.3 |
 | 3 | Mesocycle length | By training status: novice 4 weeks, intermediate 6, advanced 8 (within the 4–8 week heuristic) | §4.4, §6.4, §12.3 |
 | 4 | Protein for higher body weight | Reference weight = weight at BMI 25 for the user's height when BMI ≥ 30; current weight otherwise. Weight-rate targets use current weight | §7.2, §12.3 |
 | 5 | Recurring sports | Pre-scheduled as fixed blocks in the plan; the generator keeps hard lower-body work away from the day before, and they count toward load | §4.1, §6.1, §6.4 |
 | 6 | Free log on a planned day | Counts toward tomorrow's load. The planned session stays pending and the user picks: move it, count the free log instead (`replaced`), or keep it for later today | §6.1, §12.3 |
 
-**Build scope:** full flow (§12.5).
+### 14.1 Decisions of November 2026 (v3)
 
-**Next step:** PRD update (Agent 03), then the learning gate (Agent 24), then the TRD (Agent 04).
+| # | Decision | Resolution | Applied in |
+| - | -------- | ---------- | ---------- |
+| 7 | Onboarding | Only sex, date of birth, weight and height (plus consent). Everything else moves into a mini-onboarding per block. Supersedes decision 1: Body stays in onboarding, "Your sleep" moves to the Sleep block | §4, §6.0, §7.0, §8 |
+| 8 | Home | Daily routine: strength, complementary work, walk or rest, each opening its own component | §5.1 |
+| 9 | Training place and equipment | One place per plan (no mixed mode in the test); home users enter an inventory with exact weights; plans only use what they have | §6.0.1, §6.6 |
+| 10 | Strength | Guided step by step, per set; session types are not equal | §6.2, §6.3 |
+| 11 | Mesocycle | 4 weeks for the test, closed with a decision function and a proposal the user accepts or rejects; week-2 mini-review is real | §6.4 |
+| 12 | Walk | Form with minutes or steps **of this walk** (not steps of the day), entered by hand in the MVP; sensors and watches later. Levels: 1 = 20 min × 5, 2 = 30 min × 5 (default), 3 = 40–45 min × 5. **Level 3 rules C1 and C2 are pending PO decision** | §5.1, §6.8 |
+| 13 | Units | Imperial by default for US devices, metric elsewhere, always editable; values stored as typed | §1.5, §12.2b |
+| 14 | Experiments | No A/B tests at the start; hypotheses later from observed flows | §13 |
+| 15 | Shared health check and goal | One record asked by the first block opened (Training or Food), read by the other; no double questions | §4.2, §4.5, §6.0, §7.0, §12.2b |
+| 16 | Emergency numbers | By region, never fixed to Colombia: US 911 and 988 (to verify), Colombia 123, elsewhere local | §6.3, safety-guardrails.md §2 |
+| 17 | Week structure and walk goal | **Proposed by Training Coach; confirmed by PO 2026-11-11** (including the split of the 5-day walk goal into full and optional short walks). Four day kinds (`strength`, `complementary`, `walk`, `rest`); a 7-day week with exactly 1 real rest day; "days" in the mini-onboarding = strength days only (2–4), the plan adds complementary days, walks and the rest day; walk goal of 5 walk days per week with optional short walks on strength days; rest by band on complementary and walk days; count-up copy with no guilt; fallback "3 strength + 2 complementary" when equipment cannot cover 4 strength days | §5.1, §6.0, §6.0.1, §6.2, §6.8 |
+| 18 | Date of birth (PO, 2026-11-11, option B of Agent 17) | The UI asks the **full date of birth**, uses it **once** to confirm 18+ (under 18 → Blocked), and **does not store it**. The server keeps only `birth_year` and `age_confirmed_at`. Age bands are derived from the birth year | §4.1, §9.2, §12.2b |
+| 19 | Test cohort and platform (PO, 2026-11-11) | The test with real clients **stays in Colombia** (A-022). The US cohort is **descriptive only**. Imperial units, US example foods and US emergency numbers are a **design target**, not the initial cohort. **No iOS platform decision now** | §1.5, §6.3, §7.2 |
+
+**Pending PO decision (conflicts raised by `nutrition-coach`; the conservative option applies until the founder decides):**
+
+- **C1.** Walk level 3 (40–45 min × 5 days) is **not the default** in `fat_loss`: default is level 2; level 3 is the user's choice or the single change of a review window (§5.1).
+- **C2.** Walk level 3 is **blocked** when `food_setup_completed` is false or there are `ed_signals`, `low_ea_signals`, `obstetric_or_lactation` or `clinical_exclusion`; with `ed_signals` also no steps targets and no compensation framing (§5.1, §6.8).
+
+**Open questions (only the PO or the users can answer):** video or animation for technique and who produces it; whether "medical clearance" is self-declared or a document; whether the app may suggest buying equipment; the success thresholds; whether the check-in stays inside Strength for the user test; whether "prefer not to say" returns for biological sex.
+
+**Build scope:** full flow (§12.5). **[v3]** v2 is built; v3 is built in slices: onboarding and units → Training mini-onboarding and inventory → daily routine home → guided session → mesocycle closing.
+
+**Next step:** Planning docs (PRD / TRD / schema / brief / impl-plan / QA) and the learning gate are **done**. Before Agents 12/13/14 start v3 code: finish §6.8 `rulesets/` (Training Coach), decide nutrition handoff runtime **T20** (Training + Nutrition Coaches; server refuse stands until then), close or explicitly defer open PO items in this section (C1/C2, check-in placement, clearance, thresholds), then build behind flags with gates 15/16/17 on every slice.

@@ -16,6 +16,7 @@ from app.db.models import (
     CoachMessage,
     Consent,
     DailyCheckin,
+    EquipmentInventory,
     ExerciseLog,
     HealthScreening,
     NotificationPreferences,
@@ -27,6 +28,7 @@ from app.db.models import (
     RecurringActivity,
     SleepLog,
     TrainingPlan,
+    UnitSystem,
     User,
     UserGoal,
     UserProfile,
@@ -37,8 +39,8 @@ from app.modules.pain.sync import decrypt_area
 from app.modules.plan.service import supersede_active_plans
 from app.shared.crypto import decrypt_json, health_screening_aad, user_profile_guardrail_aad
 
-EXPORT_FORMAT_VERSION = 1
-SUPERSEDED_SCREENING_RETENTION = timedelta(days=365)
+EXPORT_FORMAT_VERSION = 2
+SUPERSEDED_SCREENING_RETENTION = timedelta(days=30)
 BLOCKED_ACCOUNT_RETENTION = timedelta(days=30)
 
 
@@ -50,20 +52,35 @@ async def block_account(session: AsyncSession, profile: UserProfile, now: dateti
     profile.age_confirmed_at = None
     profile.birth_year = None
     profile.biological_sex = BiologicalSex.unspecified
-    profile.weight_kg = None
-    profile.height_cm = None
     profile.goal = UserGoal.health
     profile.training_experience = None
     profile.training_days_per_week = 3
     profile.training_weekdays = None
     profile.session_minutes = None
-    profile.equipment = None
     profile.target_sleep_hours = Decimal("7.0")
     profile.weight_tracking_enabled = False
     profile.display_name = None
+    profile.region_source = None
+    profile.country = None
+    profile.unit_system = UnitSystem.metric
+    profile.weight_value = None
+    profile.weight_unit = None
+    profile.height_value = None
+    profile.height_unit = None
+    profile.training_place = None
+    profile.training_setup_completed_at = None
+    profile.food_setup_completed_at = None
+    profile.sleep_setup_completed_at = None
+    profile.training_setup_step = 0
+    profile.food_setup_step = 0
+    profile.sleep_setup_step = 0
+    profile.usual_bedtime = None
+    profile.usual_wake_time = None
+    profile.sleep_quality_baseline = None
     profile.updated_at = now
     await supersede_active_plans(session, user_id, now)
     await session.execute(delete(Consent).where(Consent.user_id == user_id))
+    await session.execute(delete(EquipmentInventory).where(EquipmentInventory.user_id == user_id))
     await session.execute(delete(HealthScreening).where(HealthScreening.user_id == user_id))
     await session.execute(delete(RecurringActivity).where(RecurringActivity.user_id == user_id))
 
@@ -148,6 +165,9 @@ async def build_export(
     session: AsyncSession, user: User, profile_v2: dict[str, Any]
 ) -> dict[str, Any]:
     uid = user.id
+    from app.modules.food_setup.service import load_food_envelope
+
+    food_envelope = await load_food_envelope(session, uid)
 
     async def rows(model: Any) -> list[Any]:
         return list((await session.scalars(select(model).where(model.user_id == uid))).all())
@@ -172,6 +192,7 @@ async def build_export(
     plan_id_to_client = {p.id: p.client_id for p in plans}
 
     profile_export = dict(profile_v2)
+    profile_export.pop("birth_date", None)
     if profile_row is not None:
         profile_export["weight_tracking_locked_at"] = _iso(profile_row.weight_tracking_locked_at)
         if profile_row.guardrail_reason_ciphertext and profile_row.guardrail_reason_encryption_key_id:
@@ -218,6 +239,8 @@ async def build_export(
                 "date": s.date.isoformat(),
                 "hours": float(s.hours),
                 "quality": s.quality,
+                "bed_time": s.bed_time.strftime("%H:%M") if s.bed_time else None,
+                "wake_time": s.wake_time.strftime("%H:%M") if s.wake_time else None,
                 "deleted_at": _iso(s.deleted_at),
             }
             for s in sleep
@@ -278,7 +301,13 @@ async def build_export(
                 "workout_log_client_id": str(e.workout_log_client_id),
                 "exercise_id": e.exercise_id,
                 "set_index": e.set_index,
-                "load_kg": float(e.load_kg) if e.load_kg is not None else None,
+                "load_kg": (
+                    float(e.load_value)
+                    if e.load_value is not None
+                    and e.load_unit is not None
+                    and e.load_unit.value == "kg"
+                    else None
+                ),
                 "reps": e.reps,
                 "rir": e.rir,
                 "deleted_at": _iso(e.deleted_at),
@@ -311,7 +340,8 @@ async def build_export(
             {
                 "client_id": str(b.client_id),
                 "measured_on": b.measured_on.isoformat(),
-                "weight_kg": float(b.weight_kg),
+                "weight_value": float(b.weight_value),
+                "weight_unit": b.weight_unit.value,
                 "deleted_at": _iso(b.deleted_at),
             }
             for b in body_weights
@@ -349,6 +379,7 @@ async def build_export(
             {"role": m.role.value, "content": m.content, "created_at": _iso(m.created_at)}
             for m in coach
         ],
+        "food_setup": food_envelope,
         "notification_preferences": (
             {
                 "checkin_reminder_enabled": prefs.checkin_reminder_enabled,

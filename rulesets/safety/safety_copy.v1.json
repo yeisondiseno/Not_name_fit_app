@@ -1,0 +1,28 @@
+{
+  "version": "safety_copy.v1",
+  "schema_version": "1.0.0",
+  "locales": {
+    "en": {
+      "emergency.US": "In an emergency, call 911.",
+      "emergency.CO": "In an emergency, call 123.",
+      "emergency.default": "In an emergency, call your local emergency number.",
+      "crisis.US": "For mental-health crisis support, call or text 988.",
+      "crisis.CO": "For crisis support, call 123 or your local crisis line.",
+      "crisis.default": "For crisis support, contact your local crisis line.",
+      "session.stopSymptom": "Stop training now. {{emergencyLine}}",
+      "blocked.hint": "If you are in immediate danger, {{emergencyLine}}",
+      "limited.hint": "Before you raise training intensity, talk with a health professional. {{emergencyLine}}"
+    },
+    "es": {
+      "emergency.US": "En una emergencia, llama al 911.",
+      "emergency.CO": "En una emergencia, llama al 123.",
+      "emergency.default": "En una emergencia, llama al número de emergencias de tu país.",
+      "crisis.US": "Para crisis de salud mental, llama o escribe al 988.",
+      "crisis.CO": "Para apoyo en crisis, llama al 123 o a tu línea local.",
+      "crisis.default": "Para apoyo en crisis, contacta la línea de crisis de tu región.",
+      "session.stopSymptom": "Detén el entrenamiento ahora. {{emergencyLine}}",
+      "blocked.hint": "Si estás en peligro inmediato, {{emergencyLine}}",
+      "limited.hint": "Antes de subir la intensidad del entrenamiento, habla con un profesional de salud. {{emergencyLine}}"
+    }
+  }
+}

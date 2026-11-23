@@ -1,0 +1,11 @@
+{
+  "ruleset_version": "region_config.v1",
+  "inputs": { "device_region": "US" },
+  "expected": {
+    "region_key": "US",
+    "unit_system_default": "imperial",
+    "emergency_key": "safety.emergency.default",
+    "crisis_key": "safety.crisis.default",
+    "copy_verified": false
+  }
+}

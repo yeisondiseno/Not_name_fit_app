@@ -1,5 +1,7 @@
 // React
 import { useCallback, useEffect, useState } from "react";
+// Libraries
+import { useIsFocused } from "@react-navigation/native";
 
 // Utils
 import { offsetIsoDate, todayIsoDate } from "@/db/database";
@@ -47,10 +49,16 @@ const empty: TrainingHomeData = {
 };
 
 export const useTrainingHome = (locale: string, refreshKey = 0) => {
+  const focused = useIsFocused();
   const userId = useSessionStore((state) => state.userId);
   const accountState = useSessionStore((state) => state.accountState);
   const date = todayIsoDate();
-  const { data: recovery } = useRecoveryIndex(userId, date, locale, refreshKey);
+  const { data: recovery } = useRecoveryIndex(
+    focused ? userId : null,
+    date,
+    locale,
+    refreshKey,
+  );
   const [data, setData] = useState<TrainingHomeData>(empty);
 
   const load = useCallback(async (): Promise<void> => {
@@ -95,8 +103,11 @@ export const useTrainingHome = (locale: string, refreshKey = 0) => {
   }, [userId, date]);
 
   useEffect(() => {
+    if (!focused) {
+      return;
+    }
     void load();
-  }, [load, refreshKey]);
+  }, [focused, load, refreshKey]);
 
   return {
     userId,

@@ -26,21 +26,29 @@ from app.modules.auth.service import AuthService
 from app.modules.coach.rate_limit import check_auth_rate, check_coach_rate, check_verify_rate
 from app.modules.coach.service import CoachCapError, coach_service
 from app.modules.config.router import router as config_router
+from app.modules.food_setup.router import router as food_setup_router
+from app.modules.inventory.router import router as inventory_router
 from app.modules.logs.sync_service import apply_push, pull_changes
 from app.modules.notifications.scheduler import process_due_notifications, schedule_checkin_reminder
 from app.modules.onboarding.router import router as onboarding_router
 from app.modules.onboarding.service import load_context
+from app.modules.plan_reviews.router import router as plan_reviews_router
 from app.modules.profile.router import router as profile_router
 from app.modules.proposals.router import router as proposals_router
 from app.modules.recovery.recompute import ensure_active_ruleset, load_ruleset_json
 from app.modules.screening.router import router as screening_router
+from app.modules.setup.router import router as setup_router
 from app.shared.errors import AppError, RateLimitedError
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(onboarding_router)
+router.include_router(setup_router)
+router.include_router(food_setup_router)
+router.include_router(inventory_router)
 router.include_router(screening_router)
 router.include_router(profile_router)
 router.include_router(proposals_router)
+router.include_router(plan_reviews_router)
 router.include_router(account_router)
 router.include_router(config_router)
 
@@ -79,6 +87,9 @@ class SyncPushRequest(BaseModel):
     plan_sessions: list[dict[str, Any]] = Field(default_factory=list)
     exercise_logs: list[dict[str, Any]] = Field(default_factory=list)
     pain_areas: list[dict[str, Any]] = Field(default_factory=list)
+    walk_logs: list[dict[str, Any]] = Field(default_factory=list)
+    complementary_logs: list[dict[str, Any]] = Field(default_factory=list)
+    rest_logs: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class NotificationPrefsResponse(BaseModel):

@@ -15,6 +15,7 @@ type WeekdayChipsProps = {
   a11yLabels?: string[];
   selected: number[];
   onChange: (weekdays: number[]) => void;
+  maxSelected?: number;
   testID?: string;
 };
 
@@ -23,6 +24,7 @@ export const WeekdayChips = ({
   a11yLabels,
   selected,
   onChange,
+  maxSelected,
   testID,
 }: WeekdayChipsProps) => {
   const theme = useTheme();
@@ -40,11 +42,18 @@ export const WeekdayChips = ({
             accessibilityState={{ checked: isOn }}
             accessibilityLabel={a11yLabels?.[index] ?? label}
             testID={testID ? `${testID}-${weekday}` : undefined}
-            onPress={() =>
+            onPress={() => {
+              if (
+                !isOn &&
+                maxSelected !== undefined &&
+                selected.length >= maxSelected
+              ) {
+                return;
+              }
               onChange(
                 isOn ? selected.filter((day) => day !== weekday) : [...selected, weekday].sort(),
-              )
-            }
+              );
+            }}
             style={[styles.chip, isOn ? styles.chipOn : null]}
           >
             <Text

@@ -10,6 +10,9 @@ on:
 jobs:
   maestro:
     runs-on: ubuntu-latest
+    env:
+      # Newer emulator builds refuse -accel off unless TCG is explicitly allowed.
+      ANDROID_I_WANT_MY_TCG: yes
     steps:
       - uses: actions/checkout@v4
 
@@ -55,5 +58,5 @@ jobs:
             cd front && pnpm start --android &
             sleep 45
             export PATH="$PATH:$HOME/.maestro/bin"
-            export MAESTRO_APP_ID=host.exp.exponent
-            maestro test --config .maestro/config.yaml .maestro/flows/02-log-index-happy-path.yaml
+            export APP_ID=host.exp.exponent
+            bash scripts/maestro-with-env.sh .maestro/flows/02-log-index-happy-path.yaml

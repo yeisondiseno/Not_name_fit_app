@@ -21,6 +21,8 @@ type PlanRow = {
   mesocycle_weeks: number;
   starts_on: string;
   ends_on: string;
+  walk_level?: number;
+  day_kinds_json?: string | null;
   updated_at: string;
   deleted_at: string | null;
 };
@@ -39,6 +41,10 @@ const mapRow = (row: PlanRow): LocalTrainingPlan => ({
   mesocycleWeeks: row.mesocycle_weeks,
   startsOn: row.starts_on,
   endsOn: row.ends_on,
+  walkLevel: (row.walk_level === 1 || row.walk_level === 2 || row.walk_level === 3
+    ? row.walk_level
+    : 2) as 1 | 2 | 3,
+  dayKindsJson: row.day_kinds_json ?? null,
   updatedAt: row.updated_at,
   deletedAt: row.deleted_at,
 });
@@ -55,6 +61,8 @@ export type TrainingPlanWrite = {
   mesocycleWeeks: number;
   startsOn: string;
   endsOn: string;
+  walkLevel?: 1 | 2 | 3;
+  dayKindsJson?: string | null;
 };
 
 export const supersedeActivePlans = async (userId: string): Promise<void> => {
@@ -79,8 +87,8 @@ export const insertTrainingPlan = async (
     `INSERT INTO training_plans (
       id, user_id, client_id, version, status, template_version, generator_version,
       inputs_snapshot, inputs_hash, output_hash, mesocycle_weeks, starts_on, ends_on,
-      updated_at, deleted_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL);`,
+      walk_level, day_kinds_json, updated_at, deleted_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL);`,
     [
       id,
       userId,
@@ -95,6 +103,8 @@ export const insertTrainingPlan = async (
       write.mesocycleWeeks,
       write.startsOn,
       write.endsOn,
+      write.walkLevel ?? 2,
+      write.dayKindsJson ?? null,
       now,
     ],
   );
@@ -118,7 +128,8 @@ export const upsertTrainingPlanByClientId = async (
     await db.runAsync(
       `UPDATE training_plans SET version = ?, status = ?, template_version = ?,
         generator_version = ?, inputs_snapshot = ?, inputs_hash = ?, output_hash = ?,
-        mesocycle_weeks = ?, starts_on = ?, ends_on = ?, updated_at = ?, deleted_at = ?
+        mesocycle_weeks = ?, starts_on = ?, ends_on = ?, walk_level = ?, day_kinds_json = ?,
+        updated_at = ?, deleted_at = ?
        WHERE id = ?;`,
       [
         write.version,
@@ -131,6 +142,8 @@ export const upsertTrainingPlanByClientId = async (
         write.mesocycleWeeks,
         write.startsOn,
         write.endsOn,
+        write.walkLevel ?? existing.walk_level ?? 2,
+        write.dayKindsJson ?? existing.day_kinds_json ?? null,
         write.updatedAt,
         write.deletedAt,
         existing.id,
@@ -139,6 +152,20 @@ export const upsertTrainingPlanByClientId = async (
     return;
   }
   await insertTrainingPlan(userId, write);
+};
+
+export const updatePlanWalkLevel = async (
+  userId: string,
+  clientId: string,
+  walkLevel: 1 | 2 | 3,
+  updatedAt: string,
+): Promise<void> => {
+  const db = await getDatabase();
+  await db.runAsync(
+    `UPDATE training_plans SET walk_level = ?, updated_at = ?
+     WHERE user_id = ? AND client_id = ?;`,
+    [walkLevel, updatedAt, userId, clientId],
+  );
 };
 
 export const getActivePlan = async (userId: string): Promise<LocalTrainingPlan | null> => {

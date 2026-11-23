@@ -24,6 +24,19 @@ export type OnboardingStackParamList = {
   PlanReveal: undefined;
 };
 
+export type TrainingSetupStackParamList = {
+  TrainingSetupHealth: { mode?: "training_setup" | "food_setup" } | undefined;
+  TrainingSetupGoal: undefined;
+  TrainingSetupExperience: undefined;
+  TrainingSetupDays: undefined;
+  TrainingSetupPain: undefined;
+  TrainingSetupActivity: undefined;
+  TrainingSetupPlace: undefined;
+  TrainingSetupInventory: undefined;
+  TrainingSetupReveal: undefined;
+  TrainingSetupLimited: undefined;
+};
+
 export type TrainingStackParamList = {
   TrainingHome: undefined;
   TrainingSession: { sessionClientId: string };
@@ -31,6 +44,17 @@ export type TrainingStackParamList = {
   TrainingPlan: undefined;
   TrainingHistory: undefined;
   TrainingLogAnother: undefined;
+  TrainingSetup: NavigatorScreenParams<TrainingSetupStackParamList> | undefined;
+};
+
+export type FoodSetupStackParamList = {
+  FoodSetupGoal: undefined;
+  FoodSetupF1: undefined;
+  FoodSetupF2: undefined;
+  FoodSetupF3: undefined;
+  FoodSetupF4: undefined;
+  FoodSetupF5: undefined;
+  FoodSetupF6: undefined;
 };
 
 export type MainTabParamList = {

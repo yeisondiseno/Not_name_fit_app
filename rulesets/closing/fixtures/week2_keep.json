@@ -1,0 +1,18 @@
+{
+  "name": "week2_keep",
+  "mode": "week2",
+  "inputs": {
+    "sessions_with_set_logs": 5,
+    "adherence_rate": 0.82,
+    "progress_main_lifts_rate": 0.62,
+    "rir_drift_max": 0.5,
+    "yellow_red_days_max_per_week": 1,
+    "pain_events_total": 0,
+    "pain_substitutions": 0,
+    "avg_rpe": 7,
+    "lifts_down_sessions": 0
+  },
+  "expected": {
+    "decision_code": "keep_progress"
+  }
+}

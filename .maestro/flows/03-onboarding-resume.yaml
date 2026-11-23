@@ -1,12 +1,7 @@
-# Kill the app on the goal screen and reopen at the same step.
+# v3: stop on About You, relaunch, same step. v2 goal resume needs v3_onboarding_minimal=false.
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: welcome-start
-    timeout: 30000
+- runFlow: _cold-launch-welcome.yaml
 - tapOn:
     id: welcome-start
 - tapOn:
@@ -39,33 +34,13 @@ appId: ${APP_ID}
     visible:
       id: aboutyou-continue
     timeout: 10000
-- tapOn: "Prefiero no decirlo"
-- tapOn:
-    id: aboutyou-continue
-- extendedWaitUntil:
-    visible:
-      id: healthcheck-none
-    timeout: 10000
-- tapOn:
-    id: healthcheck-none
-- tapOn:
-    id: healthcheck-continue
-- extendedWaitUntil:
-    visible:
-      id: body-continue
-    timeout: 10000
-- tapOn:
-    id: body-continue
-- extendedWaitUntil:
-    visible:
-      id: goal-continue
-    timeout: 10000
+- tapOn: "Female"
 - stopApp
 - launchApp:
     clearState: false
 - extendedWaitUntil:
     visible:
-      id: goal-continue
+      id: aboutyou-continue
     timeout: 30000
 - assertVisible:
-    id: goal-continue
+    id: aboutyou-continue

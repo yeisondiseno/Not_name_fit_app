@@ -12,6 +12,17 @@ import {
 // SCHEMA_VERSION 6 (Slices D–E) is applied by the loop below via MIGRATIONS[5–6].
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+let dbSerial: Promise<void> = Promise.resolve();
+let serialDepth = 0;
+
+const ASYNC_DB_METHODS = [
+  "execAsync",
+  "runAsync",
+  "getFirstAsync",
+  "getAllAsync",
+  "prepareAsync",
+  "closeAsync",
+] as const satisfies readonly (keyof SQLite.SQLiteDatabase)[];
 
 const runMigrations = async (db: SQLite.SQLiteDatabase): Promise<void> => {
   await db.execAsync(SCHEMA_MIGRATIONS_TABLE_STATEMENT);
@@ -47,7 +58,7 @@ const runMigrations = async (db: SQLite.SQLiteDatabase): Promise<void> => {
   }
 };
 
-export const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
+const openRawDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
   if (!dbPromise) {
     dbPromise = (async () => {
       const db = await SQLite.openDatabaseAsync(DB_NAME);
@@ -56,6 +67,47 @@ export const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
     })();
   }
   return dbPromise;
+};
+
+const serialProxy = (raw: SQLite.SQLiteDatabase): SQLite.SQLiteDatabase => {
+  const queued = Object.create(raw) as SQLite.SQLiteDatabase;
+  for (const method of ASYNC_DB_METHODS) {
+    const call = raw[method].bind(raw) as (...args: unknown[]) => Promise<unknown>;
+    (queued as unknown as Record<string, unknown>)[method] = (...args: unknown[]) =>
+      withDatabase(() => call(...args));
+  }
+  queued.withTransactionAsync = (task: () => Promise<void>) =>
+    withDatabase((db) => db.withTransactionAsync(task));
+  return queued;
+};
+
+/** Serialize native SQLite async work (expo-sqlite prepareAsync is not concurrency-safe). */
+export const withDatabase = async <T>(fn: (db: SQLite.SQLiteDatabase) => Promise<T>): Promise<T> => {
+  const raw = await openRawDatabase();
+  if (serialDepth > 0) {
+    return fn(raw);
+  }
+  const run = dbSerial.then(async () => {
+    serialDepth += 1;
+    try {
+      return await fn(raw);
+    } finally {
+      serialDepth -= 1;
+    }
+  });
+  dbSerial = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+};
+
+export const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
+  const raw = await openRawDatabase();
+  if (serialDepth > 0) {
+    return raw;
+  }
+  return serialProxy(raw);
 };
 
 export const isoNow = (): string => new Date().toISOString();
@@ -81,19 +133,19 @@ export const offsetIsoDate = (base: string, dayDelta: number): string => {
 export const randomId = (): string =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-export const getMeta = async (key: string): Promise<string | null> => {
-  const db = await getDatabase();
-  const row = await db.getFirstAsync<{ value: string }>(
-    "SELECT value FROM sync_metadata WHERE key = ?;",
-    [key],
-  );
-  return row?.value ?? null;
-};
+export const getMeta = async (key: string): Promise<string | null> =>
+  withDatabase(async (db) => {
+    const row = await db.getFirstAsync<{ value: string }>(
+      "SELECT value FROM sync_metadata WHERE key = ?;",
+      [key],
+    );
+    return row?.value ?? null;
+  });
 
-export const setMeta = async (key: string, value: string): Promise<void> => {
-  const db = await getDatabase();
-  await db.runAsync("INSERT OR REPLACE INTO sync_metadata (key, value) VALUES (?, ?);", [
-    key,
-    value,
-  ]);
-};
+export const setMeta = async (key: string, value: string): Promise<void> =>
+  withDatabase(async (db) => {
+    await db.runAsync("INSERT OR REPLACE INTO sync_metadata (key, value) VALUES (?, ?);", [
+      key,
+      value,
+    ]);
+  });

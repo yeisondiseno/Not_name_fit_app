@@ -10,20 +10,25 @@ from typing import Final
 
 from app.config import Settings, get_settings
 
-FLAGS_VERSION: Final = "2026-10-29.4"
+FLAGS_VERSION: Final = "2026-11-16.1"
 
 DEFAULT_FLAGS: Final[dict[str, bool]] = {
-    "onboarding_body_sleep": True,
     "analytics_enabled": True,
-    "slice_b_guided_plan": True,
-    "slice_c_today_v2": True,
-    "slice_d_food_anchors": True,
-    "slice_e_coach_proposals": True,
+    "v3_onboarding_minimal": True,
+    "v3_training_setup": True,
+    "v3_today_routine": True,
+    "v3_guided_session": True,
+    "v3_mesocycle_closing": True,
+    "v3_food_setup": True,
+    "v3_sleep_setup": True,
+    "analytics_us_enabled": True,
+    "sex_prefer_not_to_say": False,
 }
 
 
 def get_flags(settings: Settings | None = None) -> dict[str, bool]:
-    overrides = (settings or get_settings()).feature_flags
+    settings = settings or get_settings()
+    overrides = dict(settings.feature_flags)
     return {name: bool(overrides.get(name, default)) for name, default in DEFAULT_FLAGS.items()}
 
 

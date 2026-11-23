@@ -1,0 +1,12 @@
+# User with v3 onboarding but incomplete training setup is sent to training setup (not home).
+appId: ${APP_ID}
+---
+- runFlow: 05-onboarding-v3-minimal.yaml
+- tapOn:
+    id: today-setup-training
+- extendedWaitUntil:
+    visible:
+      id: healthcheck-none
+    timeout: 25000
+- assertNotVisible:
+    id: training-week

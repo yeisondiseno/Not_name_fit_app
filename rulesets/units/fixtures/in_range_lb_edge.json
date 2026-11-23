@@ -1,0 +1,5 @@
+{
+  "ruleset_version": "units.v1",
+  "inputs": { "value": 66.2, "unit": "lb", "category": "body_weight" },
+  "expected": { "in_range": true }
+}

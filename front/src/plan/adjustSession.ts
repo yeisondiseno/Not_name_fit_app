@@ -22,16 +22,22 @@ const bandRule = (
 const reduceSets = (sets: number, remainingPct: number): number =>
   Math.max(1, roundHalfUp(sets * remainingPct));
 
-const swapForPain = (
+type PainSwapResult = {
+  exercises: PlanExercise[];
+  unresolvedPainExerciseIds: string[];
+};
+
+export const swapForPain = (
   exercises: PlanExercise[],
   painAreas: string[],
   templates: PlanTemplates,
-): PlanExercise[] => {
+): PainSwapResult => {
   if (painAreas.length === 0) {
-    return exercises;
+    return { exercises, unresolvedPainExerciseIds: [] };
   }
   const byId = catalogById(templates);
   const result: PlanExercise[] = [];
+  const unresolvedPainExerciseIds: string[] = [];
   for (const exercise of exercises) {
     const catalog = byId[exercise.id];
     const loads = catalog?.loads_area ?? [];
@@ -43,6 +49,8 @@ const swapForPain = (
       .map((id) => byId[id])
       .find((item) => item && !item.loads_area.some((area) => painAreas.includes(area)));
     if (!substitution) {
+      unresolvedPainExerciseIds.push(exercise.id);
+      result.push(exercise);
       continue;
     }
     result.push({
@@ -54,7 +62,7 @@ const swapForPain = (
       muscles_secondary: [...substitution.muscles_secondary],
     });
   }
-  return result;
+  return { exercises: result, unresolvedPainExerciseIds };
 };
 
 const applyTrim = (session: PlanSession, rule: BandRule): PlanSession => {
@@ -127,9 +135,10 @@ export const adjustSession = (
 ): AdjustedSession => {
   const rule = bandRule(templates, band, confidence);
   const mode = rule.mode;
+  const painSwap = swapForPain(session.exercises, painAreas, templates);
   const swapped: PlanSession = {
     ...session,
-    exercises: swapForPain(session.exercises, painAreas, templates),
+    exercises: painSwap.exercises,
   };
   let next = MODE_APPLY[mode](swapped, rule);
   if (rule.intervals_to_easy_cardio && next.kind === "cardio") {
@@ -141,7 +150,9 @@ export const adjustSession = (
   const rirMin = next.exercises[0]?.rir_min ?? 0;
   const rirMax = next.exercises[0]?.rir_max ?? 0;
   const greenLow = mode === "as_planned" && Boolean(rule.no_top_sets);
-  const copyKey = greenLow ? "training.adjust.greenLow" : COPY_KEY[mode];
+  const painCopy =
+    painSwap.unresolvedPainExerciseIds.length > 0 ? "training.adjust.painUnresolved" : null;
+  const copyKey = painCopy ?? (greenLow ? "training.adjust.greenLow" : COPY_KEY[mode]);
 
   return {
     session: next,
@@ -158,5 +169,6 @@ export const adjustSession = (
     progression_allowed: Boolean(rule.progression_allowed),
     no_top_sets: Boolean(rule.no_top_sets),
     keep_loads: Boolean(rule.keep_loads),
+    unresolved_pain_exercise_ids: painSwap.unresolvedPainExerciseIds,
   };
 };

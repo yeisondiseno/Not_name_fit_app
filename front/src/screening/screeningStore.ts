@@ -4,10 +4,13 @@ import * as SecureStore from "expo-secure-store";
 // Utils
 import { QUESTIONNAIRE_VERSION } from "@/screening/questionnaire";
 
+export type ScreeningAnsweredIn = "training" | "food";
+
 export type PendingScreening = {
   questionnaire_version: string;
   answers: Record<string, boolean>;
   answered_at: string;
+  answered_in?: ScreeningAnsweredIn;
 };
 
 export type CurrentScreeningCache = {
@@ -48,11 +51,13 @@ export const savePendingScreening = async (
   clientId: string,
   answers: Record<string, boolean>,
   answeredAt: string,
+  answeredIn?: ScreeningAnsweredIn,
 ): Promise<void> => {
   const payload: PendingScreening = {
     questionnaire_version: QUESTIONNAIRE_VERSION,
     answers,
     answered_at: answeredAt,
+    ...(answeredIn ? { answered_in: answeredIn } : {}),
   };
   await SecureStore.setItemAsync(pendingKey(clientId), JSON.stringify(payload));
   const ids = await pendingIds();
