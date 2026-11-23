@@ -1,5 +1,5 @@
 // React
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 // Libraries
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
@@ -16,22 +16,23 @@ import { TrainingSetupLimitedSummaryScreen } from "@/app/training/setup/Training
 import { TrainingSetupRevealScreen } from "@/app/training/setup/TrainingSetupRevealScreen";
 
 // Utils
-import { getCompactHeaderOptions } from "@/navigation/headerOptions";
 import { routeForTrainingStep, TRAINING_STEP_REVEAL } from "@/setup/trainingSteps";
 import { trackEvent } from "@/analytics/events";
 import { useSessionStore } from "@/stores/appStores";
-import { useTheme } from "@/ui/theme/ThemeProvider";
 
 // Types
 import type { TrainingSetupStackParamList } from "@/navigation/types";
+import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
 
 const Stack = createNativeStackNavigator<TrainingSetupStackParamList>();
-const hiddenHeaderTitle = () => null;
-const setupScreenTitle = { title: "" };
-const setupScreenTitleNoGesture = { title: "", gestureEnabled: false as const };
+
+const trainingSetupNavigatorOptions: NativeStackNavigationOptions = {
+  headerShown: false,
+};
+
+const setupScreenTitleNoGesture: NativeStackNavigationOptions = { gestureEnabled: false };
 
 export const TrainingSetupStack = () => {
-  const theme = useTheme();
   const [initialRouteName] = useState(() =>
     routeForTrainingStep(useSessionStore.getState().trainingSetupStep ?? 0),
   );
@@ -50,45 +51,21 @@ export const TrainingSetupStack = () => {
     };
   }, []);
 
-  const stackScreenOptions = useMemo(
-    () => ({
-      ...getCompactHeaderOptions(theme),
-      headerTitle: hiddenHeaderTitle,
-      contentStyle: { backgroundColor: theme.colors.background },
-    }),
-    [theme],
-  );
   return (
-    <Stack.Navigator initialRouteName={initialRouteName} screenOptions={stackScreenOptions}>
+    <Stack.Navigator initialRouteName={initialRouteName} screenOptions={trainingSetupNavigatorOptions}>
       <Stack.Screen
         name="TrainingSetupHealth"
         component={HealthCheckScreen}
         initialParams={{ mode: "training_setup" }}
         options={setupScreenTitleNoGesture}
       />
-      <Stack.Screen
-        name="TrainingSetupGoal"
-        component={TrainingSetupGoalScreen}
-        options={setupScreenTitle}
-      />
-      <Stack.Screen
-        name="TrainingSetupExperience"
-        component={TrainingSetupExperienceScreen}
-        options={setupScreenTitle}
-      />
-      <Stack.Screen name="TrainingSetupDays" component={TrainingSetupDaysScreen} options={setupScreenTitle} />
-      <Stack.Screen name="TrainingSetupPain" component={TrainingSetupPainScreen} options={setupScreenTitle} />
-      <Stack.Screen
-        name="TrainingSetupActivity"
-        component={TrainingSetupActivityScreen}
-        options={setupScreenTitle}
-      />
-      <Stack.Screen name="TrainingSetupPlace" component={TrainingSetupPlaceScreen} options={setupScreenTitle} />
-      <Stack.Screen
-        name="TrainingSetupInventory"
-        component={TrainingSetupInventoryScreen}
-        options={setupScreenTitle}
-      />
+      <Stack.Screen name="TrainingSetupGoal" component={TrainingSetupGoalScreen} />
+      <Stack.Screen name="TrainingSetupExperience" component={TrainingSetupExperienceScreen} />
+      <Stack.Screen name="TrainingSetupDays" component={TrainingSetupDaysScreen} />
+      <Stack.Screen name="TrainingSetupPain" component={TrainingSetupPainScreen} />
+      <Stack.Screen name="TrainingSetupActivity" component={TrainingSetupActivityScreen} />
+      <Stack.Screen name="TrainingSetupPlace" component={TrainingSetupPlaceScreen} />
+      <Stack.Screen name="TrainingSetupInventory" component={TrainingSetupInventoryScreen} />
       <Stack.Screen
         name="TrainingSetupReveal"
         component={TrainingSetupRevealScreen}

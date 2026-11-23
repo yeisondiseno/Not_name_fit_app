@@ -187,6 +187,7 @@ if ! "$ADB" devices | grep -qE '[[:space:]]device$'; then
 fi
 "$ADB" devices | grep 'device$' || true
 "$ADB" reverse "tcp:${API_PORT}" "tcp:${API_PORT}" >/dev/null 2>&1 || true
+"$ADB" reverse "tcp:${METRO_PORT}" "tcp:${METRO_PORT}" >/dev/null 2>&1 || true
 
 export APP_ID="${APP_ID:-${MAESTRO_APP_ID:-com.notnamefit.app}}"
 export TEST_EMAIL="${TEST_EMAIL:-${MAESTRO_TEST_EMAIL:-e2e.test@notnamefit.app}}"

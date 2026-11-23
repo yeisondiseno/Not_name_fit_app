@@ -72,7 +72,7 @@ export const Button = ({
       accessibilityState={{ disabled: isDisabled, busy: loading, ...accessibilityState }}
       testID={testID}
       disabled={isDisabled && !keepAccessible}
-      onPress={isDisabled ? undefined : onPress}
+      onPress={isDisabled && !keepAccessible ? undefined : onPress}
       android_ripple={{ color: theme.colors.border }}
       style={({ pressed }) => [
         ...containerStyle,

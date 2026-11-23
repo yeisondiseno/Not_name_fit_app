@@ -1,67 +1,145 @@
 // React
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 // Libraries
 import { useTranslation } from "react-i18next";
 
 // Components
 import { OnboardingScaffold } from "@/onboarding/OnboardingScaffold";
 import { GoalOptionGrid } from "@/ui/GoalOptionGrid";
+import { SegmentedControl } from "@/ui/SegmentedControl";
 
 // Utils
 import { isoNow } from "@/db/database";
-import { GOAL_OPTIONS } from "@/onboarding/limits";
+import { GOAL_OPTIONS, TRAINING_EXPERIENCE_OPTIONS } from "@/onboarding/limits";
 import { readCachedProfile } from "@/onboarding/useOnboardingState";
 import { trackEvent } from "@/analytics/events";
 import { persistTrainingSetupWrite, useTrainingSetup } from "@/setup/useTrainingSetup";
-import { TRAINING_STEP_GOAL } from "@/setup/trainingSteps";
+import { TRAINING_STEP_EXPERIENCE, TRAINING_STEP_GOAL } from "@/setup/trainingSteps";
 
 // Types
-import type { UserGoal } from "@/domain/types";
+import type { TrainingExperience, UserGoal } from "@/domain/types";
 
 export const TrainingSetupGoalScreen = () => {
-  const { t } = useTranslation(["onboarding", "common"]);
+  const { t, i18n } = useTranslation(["onboarding", "common"]);
   const { goNext } = useTrainingSetup();
   const [goal, setGoal] = useState<UserGoal | null>(null);
+  const goalRef = useRef<UserGoal | null>(null);
+  const experienceRef = useRef<TrainingExperience | null>(null);
+  const [phase, setPhase] = useState<"goal" | "experience">("goal");
+  const [experience, setExperience] = useState<TrainingExperience | null>(null);
+  const [loading, setLoading] = useState(false);
+
   useEffect(() => {
     void readCachedProfile().then((profile) => {
       if (profile.goal) {
+        goalRef.current = profile.goal;
         setGoal(profile.goal);
+      }
+      if (profile.training_experience) {
+        setExperience(profile.training_experience);
+        setPhase("experience");
       }
     });
   }, []);
 
-  const onContinue = (): void => {
-    if (!goal) {
+  const goalOptions = useMemo(
+    () => GOAL_OPTIONS.map((value) => ({ value, label: t(`goal.${value}`) })),
+    [i18n.language],
+  );
+
+  const experienceOptions = useMemo(
+    () =>
+      TRAINING_EXPERIENCE_OPTIONS.map((value) => ({
+        value,
+        label: t(`experience.${value}`),
+      })),
+    [i18n.language],
+  );
+
+  const onContinue = useCallback((): void => {
+    const resolvedGoal = goalRef.current ?? goal ?? "health";
+    const resolvedExperience = experienceRef.current ?? experience;
+    if (phase === "goal") {
+      if (!goal && resolvedGoal) {
+        goalRef.current = resolvedGoal;
+        setGoal(resolvedGoal);
+      }
+      setPhase("experience");
+      queueMicrotask(() => {
+        trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_GOAL });
+      });
       return;
     }
-    goNext(TRAINING_STEP_GOAL);
-    trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_GOAL });
-    queueMicrotask(() => {
-      void persistTrainingSetupWrite({
-        op: "setup_step",
-        payload: { step: TRAINING_STEP_GOAL, values: { goal }, client_updated_at: isoNow() },
-        step: TRAINING_STEP_GOAL,
-        profilePatch: { goal },
-      });
-    });
-  };
+    if (!resolvedExperience || !resolvedGoal) {
+      return;
+    }
+    void (async () => {
+      setLoading(true);
+      try {
+        const clientUpdatedAt = isoNow();
+        await persistTrainingSetupWrite({
+          op: "setup_step",
+          payload: {
+            step: TRAINING_STEP_GOAL,
+            values: { goal: resolvedGoal },
+            client_updated_at: clientUpdatedAt,
+          },
+          step: TRAINING_STEP_GOAL,
+          profilePatch: { goal: resolvedGoal },
+        });
+        goNext(TRAINING_STEP_EXPERIENCE);
+        trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_EXPERIENCE });
+        await persistTrainingSetupWrite({
+          op: "setup_step",
+          payload: {
+            step: TRAINING_STEP_EXPERIENCE,
+            values: { training_experience: resolvedExperience },
+            client_updated_at: isoNow(),
+          },
+          step: TRAINING_STEP_EXPERIENCE,
+          profilePatch: { training_experience: resolvedExperience },
+        });
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [experience, goal, goNext, phase]);
+
+  const onExperiencePhase = phase === "experience";
 
   return (
     <OnboardingScaffold
-      title={t("goalTitle")}
+      title={onExperiencePhase ? t("experienceTitle") : t("goalTitle")}
       continueLabel={t("common:continue")}
       continueTestID="training-setup-continue"
-      screenTestID="training-setup-goal"
+      screenTestID={onExperiencePhase ? "training-setup-experience" : "training-setup-goal"}
       onContinue={onContinue}
-      continueDisabled={!goal}
+      continueDisabled={onExperiencePhase ? !experienceRef.current && !experience : false}
+      continueHint={!onExperiencePhase ? t("continueHintGoal") : undefined}
+      loading={loading}
     >
-      <GoalOptionGrid
-        value={goal}
-        onChange={setGoal}
-        testID="training-goal"
-        label={t("goalLabel")}
-        options={GOAL_OPTIONS.map((value) => ({ value, label: t(`goal.${value}`) }))}
-      />
+      {onExperiencePhase ? (
+        <SegmentedControl
+          value={experience}
+          onChange={(value) => {
+            experienceRef.current = value;
+            setExperience(value);
+          }}
+          testID="training-experience"
+          options={experienceOptions}
+        />
+      ) : (
+        <GoalOptionGrid
+          value={goal}
+          onChange={(value) => {
+            goalRef.current = value;
+            setGoal(value);
+          }}
+          testID="training-goal"
+          label={t("goalLabel")}
+          options={goalOptions}
+        />
+      )}
     </OnboardingScaffold>
   );
 };

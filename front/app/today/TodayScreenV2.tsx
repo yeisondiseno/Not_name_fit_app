@@ -76,7 +76,7 @@ export const TodayScreenV2 = () => {
       refresh();
       void reload();
       void reloadRoutine();
-    }, [refresh, reload, reloadRoutine, nextAction.actionId]),
+    }, [refresh, reload, reloadRoutine]),
   );
 
   useEffect(() => {

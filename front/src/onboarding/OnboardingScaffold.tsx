@@ -44,8 +44,12 @@ export const OnboardingScaffold = ({
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
-    <View style={styles.root} testID={screenTestID}>
-      <ScreenScroll style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+    <View key={screenTestID ?? "onboarding-scaffold"} style={styles.root} testID={screenTestID}>
+      <ScreenScroll
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showSyncBanner={false}
+      >
         <Stack>
           {progressLabel ? (
             <OnboardingProgress label={progressLabel} testID="onboarding-progress" />
