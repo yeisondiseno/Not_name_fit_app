@@ -6,6 +6,9 @@ on:
     paths:
       - "front/**"
       - ".maestro/**"
+      - "scripts/ci-maestro-on-emulator.sh"
+      - "scripts/maestro-with-env.sh"
+      - ".github/workflows/e2e-maestro.yml"
 
 jobs:
   maestro:
