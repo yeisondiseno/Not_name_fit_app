@@ -31,6 +31,7 @@ from app.modules.profile.schemas import (
     RecurringActivityOut,
     RecurringActivityPatch,
 )
+from app.modules.setup.domain.sleep_schedule import clamp_target_hours
 from app.shared.errors import NotFoundError, UnprocessableError
 
 SEX_TO_DB = {
@@ -142,7 +143,8 @@ def apply_profile_values(profile: UserProfile, values: dict[str, Any]) -> None:
                 TrainingPlace.gym if access == EquipmentAccess.full_gym else TrainingPlace.home
             )
         elif name in ("sleep_baseline_hours", "target_sleep_hours"):
-            profile.target_sleep_hours = Decimal(str(value)).quantize(Decimal("0.1"))
+            # Usual hours become a 7–9 h target (investigation/08 §4; PRD C8).
+            profile.target_sleep_hours = clamp_target_hours(float(value))
         elif name == "weight_tracking_enabled":
             if value and profile.weight_tracking_locked_at is not None:
                 raise UnprocessableError(

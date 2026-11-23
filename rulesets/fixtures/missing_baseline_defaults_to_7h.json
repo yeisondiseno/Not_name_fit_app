@@ -1,0 +1,21 @@
+{
+  "name": "missing_baseline_defaults_to_7h",
+  "description": "No baseline: target falls back to 7 h on both interpreters",
+  "ruleset_version": "1.2.0",
+  "inputs": {
+    "date": "2026-11-23",
+    "locale": "es",
+    "sleep": {
+      "hours": 7.0,
+      "quality": 3
+    }
+  },
+  "expected": {
+    "value": 84,
+    "band": "green",
+    "confidence": "low",
+    "factors": {
+      "sleep": 0.34
+    }
+  }
+}

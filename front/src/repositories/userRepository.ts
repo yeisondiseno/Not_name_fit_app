@@ -3,6 +3,7 @@ import * as Crypto from "expo-crypto";
 
 // Utils
 import { isoNow, randomId, withDatabase } from "@/db/database";
+import { clampTarget } from "@/domain/sleepSchedule";
 
 // Types
 import {
@@ -189,7 +190,9 @@ export const updateUserProfile = async (userId: string, patch: UserPatch): Promi
     identifier: patch.identifier ?? current.identifier,
     goal: patch.goal ?? current.goal,
     training_days_per_week: patch.trainingDaysPerWeek ?? current.training_days_per_week,
-    target_sleep_hours: patch.targetSleepHours ?? current.target_sleep_hours,
+    // D1: any written target (onboarding "usual hours", setup, server) stays inside 7–9 h.
+    target_sleep_hours:
+      patch.targetSleepHours !== undefined ? clampTarget(patch.targetSleepHours) : current.target_sleep_hours,
     locale: patch.locale ?? current.locale,
     theme_override: patch.themeOverride ?? current.theme_override,
     onboarding_complete: derivedComplete,

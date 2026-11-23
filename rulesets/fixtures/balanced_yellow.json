@@ -1,7 +1,7 @@
 {
   "name": "balanced_yellow",
   "description": "Mixed mid signals → yellow band",
-  "ruleset_version": "1.1.0",
+  "ruleset_version": "1.2.0",
   "inputs": {
     "date": "2026-07-28",
     "locale": "en",

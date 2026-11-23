@@ -57,8 +57,11 @@ const scoreSleep = (
   baseline: NonNullable<ScoreInputs["baseline"]>,
   params: RecoveryRuleset["factor_params"]["sleep"],
 ): number => {
-  const durationRatio =
-    1 - Math.abs(sleep.hours - baseline.target_sleep_hours) / params.full_penalty_deficit_h;
+  // 1.2.0+: only a deficit costs points; a long (recovery) night is not scored down.
+  const penalizeSurplus = params.penalize_surplus ?? true;
+  const target = baseline.target_sleep_hours;
+  const gap = penalizeSurplus ? Math.abs(sleep.hours - target) : Math.max(0, target - sleep.hours);
+  const durationRatio = 1 - gap / params.full_penalty_deficit_h;
   const durationScore = clamp(100 * durationRatio, 0, 100);
   const qualityScore = 100 * (sleep.quality / params.quality_max);
   const mixed =
@@ -146,7 +149,7 @@ export const computeScore = (
   inputs: ScoreInputs,
   ruleset: RecoveryRuleset,
 ): ScoreOutput => {
-  const baseline = inputs.baseline ?? { target_sleep_hours: 8 };
+  const baseline = inputs.baseline ?? { target_sleep_hours: 7 };
   const scores = {} as Partial<Record<FactorName, number>>;
   const present: FactorName[] = [];
 

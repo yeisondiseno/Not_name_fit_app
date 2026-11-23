@@ -167,9 +167,9 @@ output with context. It never recomputes, overrides or competes with the index.
 |---|---|
 | 7-day average vs T, nights below T, deficit hours on short nights | Any 7-day balance or debt term inside the sleep factor |
 | Wake-time regularity and free-day shift | A regularity term in the index |
-| Recommended bedtime, wind-down reminder, 90-min suggestions | Not penalizing sleep above T (today the factor uses `abs(hours − target)`) |
+| Recommended bedtime, wind-down reminder, 90-min suggestions | ~~Not penalizing sleep above T~~ Done in ruleset 1.2.0 (`penalize_surplus: false`) |
 | Naps logged, wearable stages if ever shown | Naps, wearable data or stages as index inputs |
-| The *desgaste* reading and the pattern table above | Changing the 8 h fallback inside both interpreters, the sleep weights or `full_penalty_deficit_h` |
+| The *desgaste* reading and the pattern table above | The sleep weights or `full_penalty_deficit_h` (the 8 → 7 h fallback shipped in 1.2.0) |
 
 - No second 0–100 "desgaste" or "sleep" score. Context is words and simple counts, so
   the index stays the only number.
@@ -180,20 +180,15 @@ output with context. It never recomputes, overrides or competes with the index.
 
 ## 5. Known app gaps and the coach rule for each
 
-Audit of the `feat/re-desing` Sleep section (2026-11-23) against library 08. These are
-proposals only. Remove each row once the product fixes it.
+Audit of the `feat/re-desing` Sleep section (2026-11-23) against library 08. Remove each row
+once the product fixes it. Fixed on `feat/sleep_data` (2026-11-23): 7–9 h target from a fixed
+wake time (D1), editable schedule, nightly bed/wake times, 7 h fallback and no surplus penalty
+(ruleset 1.2.0, D8), schedule-based prefill and copy.
 
 | Sev. | Gap | Coach rule until fixed | Proposed product fix |
 |---|---|---|---|
-| High | Sleep setup derives `target_sleep_hours` from usual bed → wake, which is time in bed. A 00:30–06:30 habit gives a 6.0 h target that the index then scores as adequate, while 22:30–06:30 gives 8.0 h and penalizes a normal 7.5 h night. The setup overwrites the onboarding value; the API allows 3–14 h and the onboarding slider 5–10 h | T is sleep, with a 7 h floor. If the grounding target is below 7, never call a 6–7 h night "on target"; suggest raising it | Store bed/wake as the schedule, set T separately (default and minimum 7.0), and derive the bedtime from T (§2.2) |
-| High | The sleep factor penalizes sleep above target as much as sleep below it. With T = 7, an 8.5 h night at quality 4 scores 62 vs 92 for 7 h, and ≥10 h scores 0 on duration. The app's explanation calls it "se alejó de tu meta". Recovery sleep after debt is penalized (`Watson 2015`; `Kitamura 2016`) | Never frame a long night after short ones as bad. Explain it as recovery and adapt the session to the band | Ruleset bump: one-sided deficit penalty, plus surplus fixtures. Habitual >10 h becomes a coach prompt to ask about health (`Cappuccio 2010`), not an index penalty |
-| Medium | 8 h vs 7 h: the front (screen hint and state, local SQLite default, `DEFAULT_SLEEP_HOURS`), both interpreters' fallback and `recompute.py` use 8, while the server profile default is 7.0. All parity fixtures use 8 | The default is 7 h; never cite 8 h as the norm | Align on 7.0. The interpreter fallback needs a ruleset bump |
-| Medium | No nightly bed or wake times, so there is no regularity, free-day shift or debt signal, and each night is scored alone | Ask about wake-time consistency in conversation. Use the 7-day average for debt. Don't claim regularity data | Nightly log per §2.6, with display-only readouts first |
-| Medium | Sleep setup is write-once: the server returns early once it is completed, so the schedule cannot be edited | — | Make the schedule editable (needed for §2) |
-| Low | The log form is prefilled with 7.5 h, and "Igual que ayer" copies the night in one tap | Treat a run of identical nights as possibly copied; ask before drawing conclusions | Empty or schedule-based prefill; mark copied nights |
-| Low | Copy: "Registrar sueño de hoy" vs "no el registro de anoche"; "Hora de acostarte" (in bed, or asleep?); "Objetivo: 8 h" | Say "anoche" and "horas dormidas" | Copy per §6 |
-| Low | Setup stores a usual quality that nothing uses, and asks no screening questions | Insomnia and apnea triage happen in conversation (recovery-autoregulation §4) | Drop the field, or keep it as onboarding context only |
-| Low | The 7-day trend plots hours × 10 on a 0–100 scale (clips at 10 h) with no target line | — | Plot hours with a T line |
+| Low | "Igual que ayer" copies the whole night, quality included (PO decision D2, 2026-11-23); copied nights are not marked | Treat a run of identical nights as possibly copied; ask before drawing conclusions | Mark copied nights if this shows up in reviews |
+| Low | No in-app insomnia/apnea questions; the Sleep tab only has a static "¿Problemas para dormir?" referral sheet | Insomnia and apnea triage happen in conversation (recovery-autoregulation §4) | Signal-triggered screening items (UX spec D10) |
 
 ## 6. Copy (es / en)
 

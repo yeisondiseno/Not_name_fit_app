@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "message_cap_per_day": 15,
   "weights": {
     "sleep": 0.35,
@@ -24,6 +24,7 @@
     "sleep": {
       "quality_max": 5,
       "full_penalty_deficit_h": 3.0,
+      "penalize_surplus": false,
       "duration_weight": 0.6,
       "quality_weight": 0.4
     },

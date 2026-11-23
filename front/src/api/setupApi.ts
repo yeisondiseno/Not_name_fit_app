@@ -6,10 +6,16 @@ export type SetupBlockState = {
   completed_at: string | null;
 };
 
+export type SleepSetupBlockState = SetupBlockState & {
+  /** Wake anchor "HH:MM"; null until the schedule is set. */
+  wake_time?: string | null;
+  target_sleep_hours?: number;
+};
+
 export type SetupState = {
   training: SetupBlockState;
   food: SetupBlockState;
-  sleep: SetupBlockState;
+  sleep: SleepSetupBlockState;
   shared: {
     health_check_answered: boolean;
     goal_set: boolean;
@@ -33,7 +39,7 @@ export const patchSetupSleep = async (body: {
   step: number;
   values: Record<string, unknown>;
   client_updated_at: string;
-}): Promise<{ sleep: SetupBlockState }> =>
+}): Promise<{ sleep: SleepSetupBlockState }> =>
   apiRequest("/setup/sleep", {
     method: "PATCH",
     body: JSON.stringify(body),

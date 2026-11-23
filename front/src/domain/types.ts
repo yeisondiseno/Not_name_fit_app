@@ -48,6 +48,9 @@ export type SleepLog = {
   date: string;
   hours: number;
   quality: number;
+  /** "HH:MM" local time; null on logs saved before bed/wake logging existed. */
+  bedTime: string | null;
+  wakeTime: string | null;
   updatedAt: string;
   deletedAt: string | null;
 };
@@ -232,6 +235,9 @@ export type LocalRecoveryScore = {
 };
 
 export const DEFAULT_TRAINING_DAYS = 4;
-export const DEFAULT_SLEEP_HOURS = 8;
+// Evidence floor (investigation/08 §4): adults need ≥7 h; targets live in 7–9 h.
+export const DEFAULT_SLEEP_HOURS = 7;
+export const MIN_TARGET_SLEEP_HOURS = 7;
+export const MAX_TARGET_SLEEP_HOURS = 9;
 export const DEFAULT_GOAL: UserGoal = "health";
 export const DEFAULT_THEME: LocalUser["themeOverride"] = "dark";

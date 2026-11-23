@@ -15,11 +15,9 @@ tags:
     commands:
       - scrollUntilVisible:
           element:
-            id: sleep-setup-quality-3
+            id: sleep-setup-continue
           direction: DOWN
           timeout: 10000
-      - tapOn:
-          id: sleep-setup-quality-3
       - tapOn:
           id: sleep-setup-continue
 - extendedWaitUntil:
@@ -31,6 +29,11 @@ tags:
 - extendedWaitUntil:
     visible:
       id: sleep-save
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: sleep-save
+    direction: DOWN
     timeout: 5000
 - tapOn:
     id: sleep-quality-4

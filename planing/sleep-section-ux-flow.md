@@ -5,7 +5,7 @@
 | Owner | Agent 09 (UI/UX). Coaching rules, thresholds and copy belong to `training-coach` in [sleep-coaching.md](../.claude/skills/training-planning/references/sleep-coaching.md), which was being written in parallel when this spec was drafted |
 | Date | 2026-11-23 · branch `feat/sleep_data` |
 | Inputs | [app-flow.md](app-flow.md) §5, §8, §10 · [ui-ux-brief.md](ui-ux-brief.md) · [PRD.md](PRD.md) C8, FR-A11, FR-B16, FR-C02/03/10 · [08 evidence](../investigation/08_sleep_hygiene_recovery_evidence.md) §3, §10, §13, §14 · [ALGORITHM.md](../rulesets/ALGORITHM.md) · `feat/re-desing` Sleep code · `origin/feat/sleep` plan, code and threat model |
-| Status | Proposal. Changes no code, ruleset or schema |
+| Status | **Implemented (MVP) on `feat/sleep_data`, 2026-11-23.** PO decisions: D1 (7–9 h target, PRD updated), D2 (copy quality too), D5 ("Ritmo de sueño"), D8 (ruleset 1.2.0). See §11 for what shipped and what was deferred |
 
 **What the user asked for, and what this spec delivers honestly:**
 
@@ -381,12 +381,12 @@ Coach lines (`coach.slot.*`, bedtime, weekly, short and long nights, naps, refer
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | PRD C8 sets the baseline to the *usual* hours (5–10). The evidence and the coach (§2.1) set the target ≥ 7 h | Store both: `usual_sleep_hours` as habit and coach context, and `target_sleep_hours = clamp(usual, 7, 9)`, editable. This moves scores for users who sleep < 7 h, so it needs fixtures and a backfill decision (coach §4.2) |
-| D2 | Should "Igual que ayer" stay a one-tap copy that includes quality (FR-C10)? | Copy the times only, require the quality tap, and mark the night as copied. It still fits within 30 s |
+| D1 | PRD C8 sets the baseline to the *usual* hours (5–10). The evidence and the coach (§2.1) set the target ≥ 7 h | Store both: `usual_sleep_hours` as habit and coach context, and `target_sleep_hours = clamp(usual, 7, 9)`, editable. This moves scores for users who sleep < 7 h, so it needs fixtures and a backfill decision (coach §4.2) · **Resolved 2026-11-23:** PRD updated (FR-A23); target clamped to 7–9 h and backfilled in `0014`. |
+| D2 | Should "Igual que ayer" stay a one-tap copy that includes quality (FR-C10)? | Copy the times only, require the quality tap, and mark the night as copied. It still fits within 30 s · **Resolved 2026-11-23 (PO): copy quality too.** No `copied` flag yet. |
 | D4 | Exact delivery for the wind-down reminder | No `SCHEDULE_EXACT_ALARM` in the MVP. Measure lag in beta, and add an opt-in only if the median lag is > 10 min |
-| D5 | Section name: "Ciclos" (the user's word) or the coach's "Ritmo de sueño" / "Horario y regularidad" | "Ritmo de sueño", with "ciclos" only inside the labelled estimate. Also consider the coach's "ocultar datos" option for users who feel tracking anxiety |
+| D5 | Section name: "Ciclos" (the user's word) or the coach's "Ritmo de sueño" / "Horario y regularidad" | "Ritmo de sueño", with "ciclos" only inside the labelled estimate. Also consider the coach's "ocultar datos" option for users who feel tracking anxiety · **Resolved 2026-11-23:** "Ritmo de sueño". |
 | D7 | Where "Desgaste físico" lives | One screen, entered from the Today index card and from the Sleep tab. No fifth tab |
-| D8 | The `abs()` penalty for oversleeping and the 8 h fallback in the interpreters | Escalate to the ruleset owner (semver bump plus fixtures). Keep the summaries display-only until they are validated (08 §15) |
+| D8 | The `abs()` penalty for oversleeping and the 8 h fallback in the interpreters | Escalate to the ruleset owner (semver bump plus fixtures). Keep the summaries display-only until they are validated (08 §15) · **Resolved 2026-11-23:** ruleset 1.2.0 (`penalize_surplus: false`, 7 h fallback) with fixtures. |
 | D9 | Do Not Disturb control and night mode | Drop both from the MVP; a copy tip replaces them |
 | D10 | When to ask the insomnia and apnea screening items | Trigger on signals (quality ≤ 2 on 3+ nights, two weeks running) and keep a footer link that is always available. No recurring questionnaire |
 | D11 | A native time picker in addition to `TimeStepper` | Not now: it would add a dependency. Revisit if QA finds too many taps |
@@ -419,3 +419,32 @@ The wind-down lead time (45 min) and the regularity window (±60 min) were settl
 | Health Connect sleep permission and data shape | **To verify** (post-MVP) |
 
 **Sources:** [Android AlarmClock](https://developer.android.com/reference/android/provider/AlarmClock) · [Android 14 exact alarms](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms) · [Android notification permission](https://developer.android.com/develop/ui/views/notifications/notification-permission) · [Expo Notifications](https://docs.expo.dev/versions/latest/sdk/notifications/) · [expo PR #28830](https://www.Github.com/expo/expo/pull/28830) · [Apple AlarmKit](https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit.md) · [WWDC25 session 230](https://developer.apple.com/wwdc25/230)
+
+---
+
+## 11. Implementation status (2026-11-23)
+
+**Shipped:**
+
+- **Index (D8):** ruleset 1.2.0 with `penalize_surplus: false`, and a 7 h fallback in both interpreters and `recompute.py`. The server activates the bundled version at startup. Parity fixtures cover a surplus night and a missing baseline.
+- **Target (D1):** target clamped to 7–9 h everywhere: client writes, setup API (rejects values outside 7–9 with 422), profile API (clamps) and migration `0014`, which also clamps existing values. The setup is editable and returns `wake_time` and `target_sleep_hours`.
+- **Nightly log:** `sleep_logs.bed_time` and `wake_time` added on the server (`0014`) and the client (v13). They sync both ways and malformed times get a 422. The log sheet uses `TimeStepper` and `NumberStepper` and is pre-filled from the schedule.
+- **"Igual que ayer" (D2):** copies times, hours and quality.
+- **S1, the Sleep tab:**
+  - The schedule card shows wake time, the time to be in bed and the last coffee.
+  - The wind-down reminder (30/45/60 min) has explain-first priming and a blocked-to-Settings path.
+  - The wake alarm opens Clock (`expo-intent-launcher`), asks for confirmation on return, and falls back to a manual card.
+  - "Ritmo de sueño" (D5) shows the 7-night list, summaries from 3 nights, regularity and a labelled cycle estimate.
+  - "Desgaste físico" is a sheet: the engine's index, factor directions, display-only sleep context and one coach line. The coach line comes from `wearPattern`, which maps to the §4.1 pattern table.
+  - A static referral sheet.
+
+**Deferred** (each is a follow-up; nothing here contradicts the evidence):
+
+- **Clock repeat:** `EXTRA_DAYS` is not sent, because intent-launcher cannot pass an `ArrayList<Integer>`. The sheet tells the user to turn on "Repetir". Fixing this needs a small native module.
+- **Setup:** it is a single screen, not three steps. The first-run gate is kept behind `v3_sleep_setup`. The lead and plan chips, the snooze and the night banner are not built.
+- **Week view:** the bar chart is not built; the list is the only view, which was already the screen-reader default. The weekly review card (S7) is not built either.
+- **Screening:** the signal-triggered screening items (S8, D10) are not built.
+- **Entry points:** there is no "¿Por qué?" link from the Today index card to "Desgaste físico" yet.
+- **A4:** `useSyncLifecycle` still requests push permission on sync. Changing it touches the check-in reminders and needs its own decision.
+- **Buffer:** the onset buffer is fixed at 30 min, with no user setting yet.
+

@@ -1,6 +1,7 @@
 // Utils
 import type { SetupState } from "@/api/setupApi";
 import { getActiveUser, updateUserProfile } from "@/repositories/userRepository";
+import { saveSleepSchedulePrefs } from "@/repositories/sleepScheduleRepository";
 import { useSessionStore } from "@/stores/appStores";
 
 export const applySetupState = async (state: SetupState): Promise<void> => {
@@ -17,6 +18,12 @@ export const applySetupState = async (state: SetupState): Promise<void> => {
     sleepSetupCompletedAt: state.sleep.completed_at,
     serverFetchedAt: state.server_time,
   });
+  if (state.sleep.wake_time) {
+    await saveSleepSchedulePrefs(user.id, { wakeTime: state.sleep.wake_time });
+  }
+  if (state.sleep.target_sleep_hours !== undefined) {
+    await updateUserProfile(user.id, { targetSleepHours: state.sleep.target_sleep_hours });
+  }
   useSessionStore.getState().setSession({
     trainingSetupStep: updated.trainingSetupStep,
     trainingSetupCompletedAt: updated.trainingSetupCompletedAt,
