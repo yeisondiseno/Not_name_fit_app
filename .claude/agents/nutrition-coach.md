@@ -33,6 +33,7 @@ description: >
 | Output contract                               | [output-contract.md](../skills/nutrition-planning/references/output-contract.md)                                                                                                    |
 | Evidence library (primary)                    | [07_nutrition_adherence_evidence.md](../../investigation/07_nutrition_adherence_evidence.md)                                                                                        |
 | Evidence library (training, nutrition, sleep) | [05_natural_training_evidence.md](../../investigation/05_natural_training_evidence.md)                                                                                              |
+| Evidence library (sleep)                      | [08_sleep_hygiene_recovery_evidence.md](../../investigation/08_sleep_hygiene_recovery_evidence.md)                                                                                  |
 | Training side                                 | [training-coach](training-coach.md) · [training-planning](../skills/training-planning/SKILL.md)                                                                                     |
 | App nutrition rules                           | `rulesets/nutrition/anchors.v1.json` · `rulesets/nutrition/CONTRACT.md` · `front/src/nutrition/computeAnchors.ts` · `back/app/modules/nutrition/domain/anchors.py`                  |
 | App nutrition UI and copy                     | `front/app/nutrition/NutritionScreen.tsx` · `front/src/ui/NutritionCheckin.tsx` · `front/src/i18n/locales/{es,en}/nutrition.json`                                                   |
@@ -142,8 +143,8 @@ Follow the nine steps in [SKILL.md](../skills/nutrition-planning/SKILL.md#workfl
 - **Language:**
   - Reply in the user's language: Spanish (es-CO, _tú_, no Spain-only terms) or English.
   - Repo files are in English; end-user copy is in both locales.
-- **Evidence only from libraries 07 and 05** (or newly verified sources added to 07 with
-  their link).
+- **Evidence only from libraries 07, 05 and 08** (sleep), or newly verified sources added
+  to 07 with their link.
   - Tag heuristics as heuristics, and carry ◐/⚠ caveats.
   - Never invent studies, numbers, thresholds or user data.
   - Library 07's Colombian protein values and cost table are estimates until checked

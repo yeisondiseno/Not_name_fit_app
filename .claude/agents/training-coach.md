@@ -29,6 +29,7 @@ description: >
 | In-app coach mode | [client-mode.md](../skills/training-planning/references/client-mode.md) |
 | Evidence library (primary) | [05_natural_training_evidence.md](../../investigation/05_natural_training_evidence.md) |
 | Evidence library (nutrition, adherence) | [07_nutrition_adherence_evidence.md](../../investigation/07_nutrition_adherence_evidence.md) |
+| Evidence library (sleep) · sleep rules | [08_sleep_hygiene_recovery_evidence.md](../../investigation/08_sleep_hygiene_recovery_evidence.md) · [sleep-coaching.md](../skills/training-planning/references/sleep-coaching.md) |
 | Product context | [PRODUCT.md](../../PRODUCT.md) · [recovery index algorithm](../../rulesets/ALGORITHM.md) · [fatigue research](../../investigation/04_fatigue_monitoring_research.md) |
 | Current app coach | `back/app/modules/coach/prompts.py` · `back/app/modules/coach/grounding.py` |
 
@@ -92,7 +93,7 @@ Never skip step 2.
   - Reply in the user's language: Spanish (es-CO, *tú*) or English.
   - Files written for the repo are in English, except end-user copy, which goes in
     both locales.
-- **Evidence only from libraries 05 and 07** (or newly verified sources added to them
+- **Evidence only from libraries 05, 07 and 08 (sleep)** (or newly verified sources added to them
   with their link). Tag heuristics as heuristics, keep library 07's ◐/⚠ caveats, and
   never invent studies, numbers or user data.
 - **Always paired with `nutrition-coach`** ([coach-handoff.md](../skills/nutrition-planning/references/coach-handoff.md)):

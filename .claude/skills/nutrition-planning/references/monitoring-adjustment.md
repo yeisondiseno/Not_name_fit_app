@@ -68,6 +68,7 @@ Reading shortcuts:
 
 - **Steps of ~100–250 kcal/day** (≈5–10%), mostly through carbohydrate and fat. Protein stays fixed.
 - **Only one change at a time**, then wait ≥2 weeks.
+- **Sleep gate first.** Before any cut, check the 7-day sleep average. If it is below the gate target, `max(7, sleep_target_h)`, hold energy and use a sleep lever instead ([macros-timing.md §7](macros-timing.md#7-sleep--diet)). Short sleep raises intake by ~385 kcal/day and shifts deficit losses away from fat (`Al Khatib 2017` · `Wang 2018`, library 08).
 
 | Phase | Signal (2–4-week trend, good adherence) | Change |
 |---|---|---|
@@ -95,8 +96,9 @@ Work through it in order. Don't skip to cutting calories.
 1. **Measurement:** same conditions? Trend or single readings? Cycle phase? New creatine, refeed, more carbs or more salt?
 2. **Adherence:** logging drift (oils, sauces, drinks), weekends, eating out, liquid calories, alcohol.
 3. **Time:** fewer than 3 weeks is not a plateau.
-4. **Energy:** make one small change (§4), or request steps from `training-coach` (the steps increase is then that window's one change).
-5. **Fatigue:** if hunger, mood or performance are poor, take a diet break or a maintenance phase instead of cutting deeper ([phase-energy.md §6](phase-energy.md#6-diet-breaks-refeeds-and-metabolic-adaptation)).
+4. **Sleep:** is the 7-day average below `max(7, sleep_target_h)`? Then apply the sleep gate (§4) before touching energy. Weekend catch-up doesn't count as repaid (`Depner 2019`, library 08).
+5. **Energy:** make one small change (§4), or request steps from `training-coach` (the steps increase is then that window's one change).
+6. **Fatigue:** if hunger, mood or performance are poor, take a diet break or a maintenance phase instead of cutting deeper ([phase-energy.md §6](phase-energy.md#6-diet-breaks-refeeds-and-metabolic-adaptation)).
 
 Adaptive thermogenesis is small and fades (`Nunes 2022b`). "Metabolic damage" is not
 an explanation to offer.

@@ -39,7 +39,7 @@ or the concierge participant folder.
 - <creatine 3–5 g/day, protein powder if useful — or none>
 
 ### Alcohol, caffeine, late meals
-- <limits and timing; the sleep target lives in the training section's Recovery anchors>
+- <limits and timing: last coffee = bedtime − 9 h, pre-workout = bedtime − 13 h, evening-training caffeine rule ([macros-timing.md §6](macros-timing.md#6-alcohol-hydration-and-caffeine)); the sleep target lives in the training section's Recovery anchors>
 
 ### Monitoring and adjustments
 | Signal | How | When |
