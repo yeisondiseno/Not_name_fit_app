@@ -4,6 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+export PATH="$HOME/.maestro/bin:${ANDROID_HOME:+$ANDROID_HOME/platform-tools:}${PATH}"
 
 APP_ID="${APP_ID:-${MAESTRO_APP_ID:-com.notnamefit.app}}"
 TEST_EMAIL="${TEST_EMAIL:-${MAESTRO_TEST_EMAIL:-e2e.test@notnamefit.app}}"
