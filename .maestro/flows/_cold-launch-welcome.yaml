@@ -7,6 +7,13 @@ appId: ${APP_ID}
 - runFlow:
     when:
       visible:
+        text: "http://10.0.2.2:8081"
+    commands:
+      - tapOn:
+          text: "http://10.0.2.2:8081"
+- runFlow:
+    when:
+      visible:
         text: "http://.*"
     commands:
       - extendedWaitUntil:
@@ -15,6 +22,19 @@ appId: ${APP_ID}
           timeout: 90000
       - tapOn:
           text: "http://.*"
+# Fedora emulators often list a LAN Metro URL that does not connect; deep-link 10.0.2.2.
+- runFlow:
+    when:
+      visible:
+        text: "Development Build"
+    commands:
+      - openLink:
+          link: "exp+not-name-fit-app://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081"
+      - extendedWaitUntil:
+          notVisible:
+            text: "DEVELOPMENT SERVERS"
+          timeout: 120000
+          optional: true
 # After Metro URL tap, wait for the dev build shell (sheet and/or RN tree).
 - extendedWaitUntil:
     visible:
