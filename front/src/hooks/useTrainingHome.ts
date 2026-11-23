@@ -19,6 +19,7 @@ import {
   getWorkoutLogsRange,
 } from "@/repositories/workoutRepository";
 import { getExerciseLogsForWorkout } from "@/repositories/exerciseLogRepository";
+import { useFlag } from "@/flags/useFlag";
 import { useRecoveryIndex } from "@/recovery/useRecoveryIndex";
 import { useSessionStore } from "@/stores/appStores";
 
@@ -52,6 +53,11 @@ export const useTrainingHome = (locale: string, refreshKey = 0) => {
   const focused = useIsFocused();
   const userId = useSessionStore((state) => state.userId);
   const accountState = useSessionStore((state) => state.accountState);
+  const onboardingComplete = useSessionStore((state) => state.onboardingComplete);
+  const trainingSetupCompletedAt = useSessionStore((state) => state.trainingSetupCompletedAt);
+  const v3TrainingSetup = useFlag("v3_training_setup");
+  const suspendHeavyLoads =
+    v3TrainingSetup && onboardingComplete && trainingSetupCompletedAt === null;
   const date = todayIsoDate();
   const { data: recovery } = useRecoveryIndex(
     focused ? userId : null,
@@ -103,11 +109,11 @@ export const useTrainingHome = (locale: string, refreshKey = 0) => {
   }, [userId, date]);
 
   useEffect(() => {
-    if (!focused) {
+    if (!focused || suspendHeavyLoads) {
       return;
     }
     void load();
-  }, [focused, load, refreshKey]);
+  }, [focused, suspendHeavyLoads, load, refreshKey]);
 
   return useMemo(
     () => ({
