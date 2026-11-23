@@ -10,6 +10,9 @@ on:
 jobs:
   maestro:
     runs-on: ubuntu-latest
+    env:
+      # Newer emulator builds refuse -accel off unless TCG is explicitly allowed.
+      ANDROID_I_WANT_MY_TCG: yes
     steps:
       - uses: actions/checkout@v4
 

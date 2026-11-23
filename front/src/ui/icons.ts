@@ -1,5 +1,6 @@
 // Libraries
 import {
+  ArrowDownwardDuotone,
   ArrowRightDuotone,
   Bolt2Duotone,
   CalendarDaysDuotone,
@@ -9,15 +10,21 @@ import {
   CloudRefreshClockwiseDuotone,
   Dumbbell1Duotone,
   Gauge1Duotone,
+  HeartDuotone,
   Home2Duotone,
   KnifeFork1Duotone,
   Leaf1Duotone,
   MinusDuotone,
   MoonHalfRight5Duotone,
   PlusDuotone,
+  RefreshCircle1ClockwiseDuotone,
+  Trophy1Duotone,
   User4Duotone,
   type IconData,
 } from "@lineiconshq/free-icons";
+
+// Types
+import type { UserGoal } from "@/domain/types";
 
 export const AppIcons = {
   today: Home2Duotone,
@@ -40,3 +47,12 @@ export const AppIcons = {
 } as const satisfies Record<string, IconData>;
 
 export type AppIconName = keyof typeof AppIcons;
+
+/** One icon per onboarding / training goal option. */
+export const GoalIcons = {
+  build_muscle: Dumbbell1Duotone,
+  recomposition: RefreshCircle1ClockwiseDuotone,
+  fat_loss: ArrowDownwardDuotone,
+  health: HeartDuotone,
+  performance: Trophy1Duotone,
+} as const satisfies Record<UserGoal, IconData>;

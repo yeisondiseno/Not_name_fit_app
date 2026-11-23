@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 // Components
 import { OnboardingScaffold } from "@/onboarding/OnboardingScaffold";
-import { SegmentedControl } from "@/ui/SegmentedControl";
+import { GoalOptionGrid } from "@/ui/GoalOptionGrid";
 
 // Utils
 import { isoNow } from "@/db/database";
@@ -55,10 +55,11 @@ export const TrainingSetupGoalScreen = () => {
       onContinue={onContinue}
       continueDisabled={!goal}
     >
-      <SegmentedControl
+      <GoalOptionGrid
         value={goal}
         onChange={setGoal}
         testID="training-goal"
+        label={t("goalLabel")}
         options={GOAL_OPTIONS.map((value) => ({ value, label: t(`goal.${value}`) }))}
       />
     </OnboardingScaffold>
