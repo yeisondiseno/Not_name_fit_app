@@ -1,5 +1,5 @@
 // React
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 // Libraries
 import { useIsFocused } from "@react-navigation/native";
 
@@ -109,14 +109,17 @@ export const useTrainingHome = (locale: string, refreshKey = 0) => {
     void load();
   }, [focused, load, refreshKey]);
 
-  return {
-    userId,
-    accountState,
-    date,
-    recovery,
-    ...data,
-    reload: load,
-  };
+  return useMemo(
+    () => ({
+      userId,
+      accountState,
+      date,
+      recovery,
+      ...data,
+      reload: load,
+    }),
+    [userId, accountState, date, recovery, data, load],
+  );
 };
 
 export const exercisesOf = (session: LocalPlanSession): PlanExercise[] =>
