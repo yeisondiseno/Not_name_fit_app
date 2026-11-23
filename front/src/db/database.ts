@@ -104,9 +104,6 @@ export const withDatabase = async <T>(fn: (db: SQLite.SQLiteDatabase) => Promise
 
 export const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
   const raw = await openRawDatabase();
-  if (serialDepth > 0) {
-    return raw;
-  }
   return serialProxy(raw);
 };
 

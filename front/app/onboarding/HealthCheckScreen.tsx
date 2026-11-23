@@ -92,12 +92,12 @@ export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
         });
         navigation.navigate("TrainingSetupLimited" as never);
       } else {
-        trainingSetup.goNext(TRAINING_STEP_HEALTH);
-        void persistTrainingSetupWrite({
+        await persistTrainingSetupWrite({
           op: "health_screening",
           payload: { client_id: clientId, answered_in: "training" },
           step: TRAINING_STEP_HEALTH,
         });
+        trainingSetup.goNext(TRAINING_STEP_HEALTH);
       }
     } else if (resolvedMode === "food_setup") {
       trackEvent("setup_step_completed", { block: "food", step: "safety_screens_done" });

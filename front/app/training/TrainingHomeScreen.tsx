@@ -23,6 +23,7 @@ import { useLogAction } from "@/hooks/useLogAction";
 
 // Utils
 import { useFlag } from "@/flags/useFlag";
+import { useSessionStore } from "@/stores/appStores";
 import { adjustSession } from "@/plan/adjustSession";
 import { submitProposalDecision } from "@/plan/proposalService";
 import { getActivePainAreaIds } from "@/pain/painStore";
@@ -36,7 +37,12 @@ import type { LocalPlanSession } from "@/domain/types";
 
 export const TrainingHomeScreen = () => {
   const focused = useIsFocused();
-  if (!focused) {
+  const onboardingComplete = useSessionStore((s) => s.onboardingComplete);
+  const trainingSetupCompletedAt = useSessionStore((s) => s.trainingSetupCompletedAt);
+  const v3Training = useFlag("v3_training_setup");
+  const inTrainingSetup =
+    v3Training && onboardingComplete && trainingSetupCompletedAt === null;
+  if (!focused || inTrainingSetup) {
     return null;
   }
   return <TrainingHomeFocused />;

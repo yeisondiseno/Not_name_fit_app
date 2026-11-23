@@ -1,7 +1,5 @@
 // React
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-// React Native
-import { InteractionManager } from "react-native";
 // Libraries
 import { useTranslation } from "react-i18next";
 
@@ -67,8 +65,8 @@ export const TrainingSetupGoalScreen = () => {
         goalRef.current = resolvedGoal;
         setGoal(resolvedGoal);
       }
-      InteractionManager.runAfterInteractions(() => {
-        setPhase("experience");
+      setPhase("experience");
+      queueMicrotask(() => {
         trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_GOAL });
       });
       return;
