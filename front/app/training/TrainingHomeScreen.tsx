@@ -23,18 +23,12 @@ import { useLogAction } from "@/hooks/useLogAction";
 
 // Utils
 import { useFlag } from "@/flags/useFlag";
-import { strengthLocked, resolvedTrainingSetupRoute } from "@/setup/gates";
-import { getCurrentScreening } from "@/screening/screeningStore";
-import { useSessionStore } from "@/stores/appStores";
-import { readCachedProfile } from "@/onboarding/useOnboardingState";
 import { adjustSession } from "@/plan/adjustSession";
 import { submitProposalDecision } from "@/plan/proposalService";
 import { getActivePainAreaIds } from "@/pain/painStore";
 import { nextFreeDay } from "@/plan/persist";
 import { EFFORT_RPE, logPlanSession } from "@/plan/sessionLog";
 import { movePlanSession } from "@/repositories/planSessionRepository";
-import { getActiveUser } from "@/repositories/userRepository";
-import { isOnTrainingSetupScreen } from "@/navigation/trainingSetupNav";
 
 // Types
 import type { TrainingStackParamList } from "@/navigation/types";
@@ -49,7 +43,6 @@ export const TrainingHomeScreen = () => {
   const home = useTrainingHome(locale, tick);
   const { run, loading } = useLogAction();
   const coachProposals = useFlag("v3_mesocycle_closing");
-  const v3TrainingSetup = useFlag("v3_training_setup");
   const { proposal, reload: reloadProposal } = usePendingProposal(home.userId, tick);
   const [decisionBusy, setDecisionBusy] = useState(false);
 
@@ -71,49 +64,6 @@ export const TrainingHomeScreen = () => {
     useCallback(() => {
       setTick((value) => value + 1);
     }, []),
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!v3TrainingSetup) {
-        return;
-      }
-      let cancelled = false;
-      void (async () => {
-        const session = useSessionStore.getState();
-        const screening = await getCurrentScreening();
-        const profile = await readCachedProfile();
-        if (cancelled) {
-          return;
-        }
-        const user = await getActiveUser();
-        if (cancelled) {
-          return;
-        }
-        const trainingSetupStep = user?.trainingSetupStep ?? session.trainingSetupStep ?? 0;
-        const input = {
-          v3TrainingSetup: true,
-          onboardingVariant: session.onboardingVariant,
-          onboardingComplete: session.onboardingComplete,
-          trainingSetupCompletedAt: session.trainingSetupCompletedAt,
-          trainingSetupStep,
-          healthCheckAnswered: screening !== null,
-          goalSet: trainingSetupStep >= 2 || Boolean(profile.goal),
-          accountState: session.accountState,
-        };
-        if (!strengthLocked(input)) {
-          return;
-        }
-        if (isOnTrainingSetupScreen(navigation.getState())) {
-          return;
-        }
-        const route = resolvedTrainingSetupRoute(input, profile.training_place ?? null);
-        navigation.navigate("TrainingSetup", { screen: route });
-      })();
-      return () => {
-        cancelled = true;
-      };
-    }, [navigation, v3TrainingSetup]),
   );
 
   useEffect(() => {

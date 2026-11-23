@@ -15,6 +15,7 @@ import { useFlag } from "@/flags/useFlag";
 import { FOOD_STEP_DONE } from "@/setup/foodSteps";
 import { SLEEP_STEP_DONE } from "@/setup/sleepSteps";
 import { useSessionStore } from "@/stores/appStores";
+import { isOnTrainingSetupScreen } from "@/navigation/trainingSetupNav";
 
 // Types
 import type { MainTabParamList, TrainingStackParamList } from "@/navigation/types";
@@ -57,6 +58,9 @@ export const useBlockGate = () => {
       }
       if (session.trainingSetupCompletedAt !== null) {
         return false;
+      }
+      if (isOnTrainingSetupScreen(navigation.getState())) {
+        return true;
       }
       const [profile, screening, user] = await Promise.all([
         readCachedProfile(),

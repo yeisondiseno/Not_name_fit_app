@@ -22,8 +22,6 @@ export const TrainingSetupGoalScreen = () => {
   const { t } = useTranslation(["onboarding", "common"]);
   const { goNext } = useTrainingSetup();
   const [goal, setGoal] = useState<UserGoal | null>(null);
-  const [loading, setLoading] = useState(false);
-
   useEffect(() => {
     void readCachedProfile().then((profile) => {
       if (profile.goal) {
@@ -36,20 +34,16 @@ export const TrainingSetupGoalScreen = () => {
     if (!goal) {
       return;
     }
-    setLoading(true);
     goNext(TRAINING_STEP_GOAL);
-    void persistTrainingSetupWrite({
-      op: "setup_step",
-      payload: { step: TRAINING_STEP_GOAL, values: { goal }, client_updated_at: isoNow() },
-      step: TRAINING_STEP_GOAL,
-      profilePatch: { goal },
-    })
-      .then(() => {
-        trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_GOAL });
-      })
-      .finally(() => {
-        setLoading(false);
+    trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_GOAL });
+    queueMicrotask(() => {
+      void persistTrainingSetupWrite({
+        op: "setup_step",
+        payload: { step: TRAINING_STEP_GOAL, values: { goal }, client_updated_at: isoNow() },
+        step: TRAINING_STEP_GOAL,
+        profilePatch: { goal },
       });
+    });
   };
 
   return (
@@ -57,9 +51,9 @@ export const TrainingSetupGoalScreen = () => {
       title={t("goalTitle")}
       continueLabel={t("common:continue")}
       continueTestID="training-setup-continue"
+      screenTestID="training-setup-goal"
       onContinue={onContinue}
       continueDisabled={!goal}
-      loading={loading}
     >
       <SegmentedControl
         value={goal}

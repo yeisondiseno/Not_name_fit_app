@@ -23,6 +23,7 @@ type OnboardingScaffoldProps = {
   continueHint?: string;
   loading?: boolean;
   continueTestID?: string;
+  screenTestID?: string;
   footer?: ReactNode;
 };
 
@@ -36,13 +37,14 @@ export const OnboardingScaffold = ({
   continueHint,
   loading = false,
   continueTestID,
+  screenTestID,
   footer,
 }: OnboardingScaffoldProps) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   return (
-    <View style={styles.root}>
+    <View style={styles.root} testID={screenTestID}>
       <ScreenScroll style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <Stack>
           {progressLabel ? (

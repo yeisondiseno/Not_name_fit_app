@@ -1,8 +1,7 @@
 // React
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 // Libraries
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useTranslation } from "react-i18next";
 
 // Screens
 import { HealthCheckScreen } from "@/app/onboarding/HealthCheckScreen";
@@ -27,10 +26,12 @@ import { useTheme } from "@/ui/theme/ThemeProvider";
 import type { TrainingSetupStackParamList } from "@/navigation/types";
 
 const Stack = createNativeStackNavigator<TrainingSetupStackParamList>();
+const hiddenHeaderTitle = () => null;
+const setupScreenTitle = { title: "" };
+const setupScreenTitleNoGesture = { title: "", gestureEnabled: false as const };
 
 export const TrainingSetupStack = () => {
   const theme = useTheme();
-  const { t } = useTranslation("onboarding");
   const [initialRouteName] = useState(() =>
     routeForTrainingStep(useSessionStore.getState().trainingSetupStep ?? 0),
   );
@@ -49,65 +50,55 @@ export const TrainingSetupStack = () => {
     };
   }, []);
 
+  const stackScreenOptions = useMemo(
+    () => ({
+      ...getCompactHeaderOptions(theme),
+      headerTitle: hiddenHeaderTitle,
+      contentStyle: { backgroundColor: theme.colors.background },
+      detachInactiveScreens: true as const,
+    }),
+    [theme],
+  );
   return (
-    <Stack.Navigator
-      initialRouteName={initialRouteName}
-      screenOptions={{
-        ...getCompactHeaderOptions(theme),
-        headerTitle: () => null,
-        contentStyle: { backgroundColor: theme.colors.background },
-      }}
-    >
+    <Stack.Navigator initialRouteName={initialRouteName} screenOptions={stackScreenOptions}>
       <Stack.Screen
         name="TrainingSetupHealth"
         component={HealthCheckScreen}
         initialParams={{ mode: "training_setup" }}
-        options={{ title: t("healthCheckTitle"), gestureEnabled: false }}
+        options={setupScreenTitleNoGesture}
       />
       <Stack.Screen
         name="TrainingSetupGoal"
         component={TrainingSetupGoalScreen}
-        options={{ title: t("goalTitle") }}
+        options={setupScreenTitle}
       />
       <Stack.Screen
         name="TrainingSetupExperience"
         component={TrainingSetupExperienceScreen}
-        options={{ title: t("experienceTitle") }}
+        options={setupScreenTitle}
       />
-      <Stack.Screen
-        name="TrainingSetupDays"
-        component={TrainingSetupDaysScreen}
-        options={{ title: t("weekTitle") }}
-      />
-      <Stack.Screen
-        name="TrainingSetupPain"
-        component={TrainingSetupPainScreen}
-        options={{ title: t("painTitle", { defaultValue: "Pain or injury" }) }}
-      />
+      <Stack.Screen name="TrainingSetupDays" component={TrainingSetupDaysScreen} options={setupScreenTitle} />
+      <Stack.Screen name="TrainingSetupPain" component={TrainingSetupPainScreen} options={setupScreenTitle} />
       <Stack.Screen
         name="TrainingSetupActivity"
         component={TrainingSetupActivityScreen}
-        options={{ title: t("weekActivitiesTitle") }}
+        options={setupScreenTitle}
       />
-      <Stack.Screen
-        name="TrainingSetupPlace"
-        component={TrainingSetupPlaceScreen}
-        options={{ title: t("equipmentTitle") }}
-      />
+      <Stack.Screen name="TrainingSetupPlace" component={TrainingSetupPlaceScreen} options={setupScreenTitle} />
       <Stack.Screen
         name="TrainingSetupInventory"
         component={TrainingSetupInventoryScreen}
-        options={{ title: t("equipment.home_dumbbells") }}
+        options={setupScreenTitle}
       />
       <Stack.Screen
         name="TrainingSetupReveal"
         component={TrainingSetupRevealScreen}
-        options={{ title: t("revealTitle"), gestureEnabled: false }}
+        options={setupScreenTitleNoGesture}
       />
       <Stack.Screen
         name="TrainingSetupLimited"
         component={TrainingSetupLimitedSummaryScreen}
-        options={{ title: t("revealLimitedTitle"), gestureEnabled: false }}
+        options={setupScreenTitleNoGesture}
       />
     </Stack.Navigator>
   );

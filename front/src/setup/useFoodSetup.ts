@@ -1,3 +1,5 @@
+// React
+import { useCallback } from "react";
 // Libraries
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -95,14 +97,20 @@ export const useFoodSetup = () => {
   const navigation = useNavigation<NativeStackNavigationProp<FoodSetupStackParamList>>();
   const step = useSessionStore((s) => s.foodSetupStep ?? 0);
 
-  const goToStep = (targetStep: number, goalSet: boolean) => {
-    const route = routeForFoodStep(targetStep, goalSet);
-    navigation.navigate(route);
-  };
+  const goToStep = useCallback(
+    (targetStep: number, goalSet: boolean) => {
+      const route = routeForFoodStep(targetStep, goalSet);
+      navigation.navigate(route);
+    },
+    [navigation],
+  );
 
-  const goNext = (goalSet: boolean) => {
-    goToStep((useSessionStore.getState().foodSetupStep ?? step) + 1, goalSet);
-  };
+  const goNext = useCallback(
+    (goalSet: boolean) => {
+      goToStep((useSessionStore.getState().foodSetupStep ?? step) + 1, goalSet);
+    },
+    [goToStep, step],
+  );
 
   return { step, goNext, goToStep, persist: persistFoodSetupWrite, serverPatch: patchSetupFood };
 };

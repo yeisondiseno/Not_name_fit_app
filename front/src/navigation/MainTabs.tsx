@@ -34,6 +34,8 @@ export const MainTabs = () => {
 
   const screenOptions = {
     headerShown: false,
+    lazy: true,
+    unmountOnBlur: true,
     ...compactHeader,
     tabBarActiveTintColor:
       theme.scheme === "light" ? theme.colors.primaryOnSurface : theme.colors.primary,

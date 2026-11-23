@@ -39,6 +39,7 @@ export const TrainingSetupExperienceScreen = () => {
     setLoading(true);
     try {
       goNext(TRAINING_STEP_EXPERIENCE);
+      trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_EXPERIENCE });
       await persistTrainingSetupWrite({
         op: "setup_step",
         payload: {
@@ -49,7 +50,6 @@ export const TrainingSetupExperienceScreen = () => {
         step: TRAINING_STEP_EXPERIENCE,
         profilePatch: { training_experience: experience },
       });
-      trackEvent("setup_step_completed", { block: "training", step: TRAINING_STEP_EXPERIENCE });
     } finally {
       setLoading(false);
     }
@@ -60,6 +60,7 @@ export const TrainingSetupExperienceScreen = () => {
       title={t("experienceTitle")}
       continueLabel={t("common:continue")}
       continueTestID="training-setup-continue"
+      screenTestID="training-setup-experience"
       onContinue={() => void onContinue()}
       continueDisabled={!experience}
       loading={loading}

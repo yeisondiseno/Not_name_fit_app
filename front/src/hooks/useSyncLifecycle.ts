@@ -33,24 +33,24 @@ export const useSyncLifecycle = (): { syncNow: () => Promise<void> } => {
       setStatus("idle");
       return;
     }
+    const session = useSessionStore.getState();
+    const trainingSetupInProgress =
+      getFlag("v3_training_setup") &&
+      session.onboardingComplete &&
+      session.trainingSetupCompletedAt === null;
+    if (trainingSetupInProgress) {
+      setStatus("idle");
+      return;
+    }
     setStatus("syncing");
     try {
       await refreshFlags();
-      const session = useSessionStore.getState();
       const accountState = session.accountState;
-      const trainingSetupInProgress =
-        getFlag("v3_training_setup") &&
-        session.onboardingComplete &&
-        session.trainingSetupCompletedAt === null;
       if (accountState === "onboarding" || accountState === "blocked") {
         await flushOutbox();
         await reconcileOnboarding();
       } else {
         await flushOutbox();
-      }
-      if (trainingSetupInProgress) {
-        setSynced(new Date().toISOString());
-        return;
       }
       await refreshRulesetIfNeeded();
       await runFullSync();

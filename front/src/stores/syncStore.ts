@@ -16,7 +16,7 @@ export const useSyncStore = create<SyncState>((set) => ({
   status: "idle",
   lastSyncedAt: null,
   lastError: null,
-  setStatus: (status) => set({ status }),
+  setStatus: (status) => set((state) => (state.status === status ? state : { status })),
   setError: (lastError) => set({ lastError, status: lastError ? "error" : "idle" }),
   setSynced: (lastSyncedAt) => set({ lastSyncedAt, status: "idle", lastError: null }),
 }));

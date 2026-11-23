@@ -49,7 +49,10 @@ export const persistTrainingSetupWrite = async (input: {
       (input.profilePatch?.days_per_week as number | undefined) ?? user.trainingDaysPerWeek,
     accountState: input.accountState ?? user.accountState,
     goal:
-      (input.profilePatch?.goal as import("@/domain/types").UserGoal | undefined) ?? user.goal,
+      input.op === "setup_step"
+        ? user.goal
+        : ((input.profilePatch?.goal as import("@/domain/types").UserGoal | undefined) ??
+          user.goal),
   });
   await enqueueOutbox(input.op, input.payload);
   if (input.op === "setup_complete_training" || input.trainingSetupCompletedAt !== undefined) {
@@ -59,14 +62,17 @@ export const persistTrainingSetupWrite = async (input: {
   }
   const session = useSessionStore.getState();
   const patch: {
+    trainingSetupStep?: number;
     trainingSetupCompletedAt?: string | null;
     accountState?: import("@/domain/types").AccountState;
   } = {};
-  if (
-    input.trainingSetupCompletedAt !== undefined &&
-    input.trainingSetupCompletedAt !== session.trainingSetupCompletedAt
-  ) {
-    patch.trainingSetupCompletedAt = input.trainingSetupCompletedAt;
+  if (input.trainingSetupCompletedAt !== undefined) {
+    if (input.trainingSetupCompletedAt !== session.trainingSetupCompletedAt) {
+      patch.trainingSetupCompletedAt = input.trainingSetupCompletedAt;
+    }
+    patch.trainingSetupStep = TRAINING_STEP_DONE;
+  } else if (nextStep !== session.trainingSetupStep) {
+    patch.trainingSetupStep = nextStep;
   }
   if (input.accountState !== undefined && input.accountState !== session.accountState) {
     patch.accountState = input.accountState;
