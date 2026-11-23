@@ -383,6 +383,15 @@ async def patch_food_setup(
     return _food_block(profile)
 
 
+def sleep_schedule_fields(profile: UserProfile) -> dict[str, Any]:
+    """Schedule the client needs to hydrate the Sleep tab (wake anchor + target)."""
+    wake = profile.usual_wake_time
+    return {
+        "wake_time": wake.strftime("%H:%M") if wake else None,
+        "target_sleep_hours": float(profile.target_sleep_hours),
+    }
+
+
 def _sleep_block(profile: UserProfile) -> dict[str, Any]:
     return {
         "step": profile.sleep_setup_step,
@@ -391,6 +400,7 @@ def _sleep_block(profile: UserProfile) -> dict[str, Any]:
             if profile.sleep_setup_completed_at
             else None
         ),
+        **sleep_schedule_fields(profile),
     }
 
 
@@ -402,9 +412,18 @@ async def patch_sleep_setup(
     values: dict[str, Any],
     client_updated_at: datetime,
 ) -> dict[str, Any]:
-    from decimal import Decimal
+    """Save (or edit) the sleep schedule: fixed wake time + a 7–9 h target.
 
-    from app.modules.setup.domain.sleep_schedule import target_sleep_hours_from_schedule
+    Editable: re-sending replaces the schedule. Older clients still send
+    `usual_bedtime` + `usual_wake_time` (+ `sleep_quality_baseline`); their target is
+    derived from time in bed and clamped to 7–9 h.
+    """
+    from app.modules.setup.domain.sleep_schedule import (
+        clamp_target_hours,
+        parse_hhmm,
+        planned_bedtime,
+        target_sleep_hours_from_schedule,
+    )
     from app.modules.setup.domain.sleep_steps import SLEEP_STEP_BASELINE, SLEEP_STEP_DONE
 
     profile = ctx.profile
@@ -413,39 +432,42 @@ async def patch_sleep_setup(
         raise ConflictError("Complete the earlier steps first", code="step_out_of_order")
     if step != SLEEP_STEP_BASELINE:
         raise UnprocessableError("Unsupported sleep step", fields=["step"])
-    if profile.sleep_setup_completed_at is not None:
-        return _sleep_block(profile)
 
     _reject_unknown_keys(
         values,
-        frozenset({"usual_bedtime", "usual_wake_time", "sleep_quality_baseline"}),
+        frozenset(
+            {"usual_bedtime", "usual_wake_time", "sleep_quality_baseline", "target_sleep_hours"}
+        ),
     )
     quality = values.get("sleep_quality_baseline")
-    if quality not in (1, 2, 3, 4, 5):
+    if quality is not None and quality not in (1, 2, 3, 4, 5):
         raise UnprocessableError("Invalid sleep_quality_baseline", fields=["sleep_quality_baseline"])
     try:
-        target = target_sleep_hours_from_schedule(
-            str(values["usual_bedtime"]),
-            str(values["usual_wake_time"]),
-        )
-    except ValueError as exc:
-        code = str(exc)
-        if code == "hours_out_of_range":
-            raise UnprocessableError("Sleep hours out of range", fields=["usual_wake_time"]) from exc
-        raise UnprocessableError("Invalid time", fields=["usual_bedtime", "usual_wake_time"]) from exc
+        wake = parse_hhmm(str(values["usual_wake_time"]))
+    except (KeyError, ValueError) as exc:
+        raise UnprocessableError("Invalid time", fields=["usual_wake_time"]) from exc
 
-    from datetime import time as time_type
-
-    def _t(raw: str) -> time_type:
-        h, m = raw.split(":")
-        return time_type(int(h), int(m))
+    raw_target = values.get("target_sleep_hours")
+    if raw_target is not None:
+        if isinstance(raw_target, bool) or not isinstance(raw_target, int | float):
+            raise UnprocessableError("Invalid target", fields=["target_sleep_hours"])
+        if not 7.0 <= float(raw_target) <= 9.0:
+            raise UnprocessableError("Target must be 7–9 h", fields=["target_sleep_hours"])
+        target = clamp_target_hours(float(raw_target))
+    else:
+        try:
+            target = target_sleep_hours_from_schedule(str(values["usual_bedtime"]), str(wake)[:5])
+        except (KeyError, ValueError) as exc:
+            raise UnprocessableError("Invalid time", fields=["usual_bedtime"]) from exc
 
     now = datetime.now(UTC)
-    profile.usual_bedtime = _t(str(values["usual_bedtime"]))
-    profile.usual_wake_time = _t(str(values["usual_wake_time"]))
-    profile.sleep_quality_baseline = int(quality)
-    profile.target_sleep_hours = Decimal(str(target))
-    profile.sleep_setup_completed_at = now
+    profile.usual_wake_time = wake
+    # Stored as the planned time to be in bed, derived from wake − target − buffer.
+    profile.usual_bedtime = planned_bedtime(wake, target)
+    if quality is not None:
+        profile.sleep_quality_baseline = int(quality)
+    profile.target_sleep_hours = target
+    profile.sleep_setup_completed_at = profile.sleep_setup_completed_at or now
     profile.sleep_setup_step = SLEEP_STEP_DONE
     profile.updated_at = now
     await session.commit()

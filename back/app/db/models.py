@@ -1019,6 +1019,8 @@ class SleepLog(Base):
     date: Mapped[date] = mapped_column(Date, nullable=False)
     hours: Mapped[Decimal] = mapped_column(Numeric(3, 1), nullable=False)
     quality: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    bed_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+    wake_time: Mapped[time | None] = mapped_column(Time, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     server_updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False

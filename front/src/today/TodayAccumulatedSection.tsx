@@ -13,6 +13,7 @@ import { AppIcons } from "@/ui/icons";
 
 // Utils
 import { offsetIsoDate } from "@/db/database";
+import { DEFAULT_SLEEP_HOURS } from "@/domain/types";
 import { getActiveUser } from "@/repositories/userRepository";
 import { getSleepLogsRange } from "@/repositories/sleepRepository";
 import { getNutritionCheckinsRange } from "@/repositories/checkinRepository";
@@ -84,7 +85,7 @@ export const TodayAccumulatedSection = ({
     void (async () => {
       const from = offsetIsoDate(logicalDate, -6);
       const user = await getActiveUser();
-      setBaseline(user?.targetSleepHours ?? 8);
+      setBaseline(user?.targetSleepHours ?? DEFAULT_SLEEP_HOURS);
       const [sleepLogs, nutrition, workouts] = await Promise.all([
         getSleepLogsRange(userId, from, logicalDate),
         getNutritionCheckinsRange(userId, from, logicalDate),

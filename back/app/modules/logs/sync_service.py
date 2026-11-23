@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -57,6 +57,7 @@ from app.modules.plan.service import (
 )
 from app.modules.plan.walk_level_sync import offered_walk_levels
 from app.modules.recovery.recompute import recompute_dates
+from app.modules.setup.domain.sleep_schedule import parse_hhmm
 from app.modules.setup.guards import assert_strength_writes_allowed
 from app.shared.errors import UnprocessableError
 
@@ -92,6 +93,16 @@ def _required_uuid(value: Any, field: str) -> UUID:
     return parsed
 
 
+def _optional_hhmm(record: dict[str, Any], key: str) -> time | None:
+    raw = record.get(key)
+    if raw is None or raw == "":
+        return None
+    try:
+        return parse_hhmm(str(raw))
+    except ValueError as exc:
+        raise UnprocessableError("Invalid time", fields=[key]) from exc
+
+
 async def upsert_sleep(session: AsyncSession, user_id: UUID, record: dict[str, Any]) -> date:
     now = datetime.now(UTC)
     stmt = insert(SleepLog).values(
@@ -100,6 +111,8 @@ async def upsert_sleep(session: AsyncSession, user_id: UUID, record: dict[str, A
         date=date.fromisoformat(record["date"]),
         hours=record["hours"],
         quality=record["quality"],
+        bed_time=_optional_hhmm(record, "bed_time"),
+        wake_time=_optional_hhmm(record, "wake_time"),
         updated_at=parse_dt(record["updated_at"]),
         deleted_at=parse_dt(record["deleted_at"]) if record.get("deleted_at") else None,
         server_updated_at=now,
@@ -110,6 +123,8 @@ async def upsert_sleep(session: AsyncSession, user_id: UUID, record: dict[str, A
             "date": stmt.excluded.date,
             "hours": stmt.excluded.hours,
             "quality": stmt.excluded.quality,
+            "bed_time": stmt.excluded.bed_time,
+            "wake_time": stmt.excluded.wake_time,
             "updated_at": stmt.excluded.updated_at,
             "deleted_at": stmt.excluded.deleted_at,
             "server_updated_at": stmt.excluded.server_updated_at,
@@ -889,6 +904,8 @@ async def pull_changes(
                 "date": r.date.isoformat(),
                 "hours": float(r.hours),
                 "quality": r.quality,
+                "bed_time": r.bed_time.strftime("%H:%M") if r.bed_time else None,
+                "wake_time": r.wake_time.strftime("%H:%M") if r.wake_time else None,
                 "updated_at": r.updated_at.isoformat(),
                 "deleted_at": _iso(r.deleted_at),
                 "server_updated_at": r.server_updated_at.isoformat(),

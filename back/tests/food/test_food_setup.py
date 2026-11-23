@@ -153,4 +153,36 @@ async def test_sleep_baseline_patch(client, slice6_flags) -> None:
         },
     )
     assert resp.status_code == 200, resp.text
-    assert resp.json()["sleep"]["completed_at"] is not None
+    body = resp.json()["sleep"]
+    assert body["completed_at"] is not None
+    # Legacy payload: 8 h in bed − 30 min buffer → 7.5 h target.
+    assert body["target_sleep_hours"] == 7.5
+    assert body["wake_time"] == "06:30"
+
+
+async def test_sleep_schedule_is_editable_and_target_floor_is_7(client, slice6_flags) -> None:
+    tokens = await start_and_verify(client)
+    await _v3_ready(client, tokens)
+    headers = auth_client_headers(tokens)
+
+    def patch(values: dict) -> object:
+        return client.patch(
+            f"{API}/setup/sleep",
+            headers=headers,
+            json={"step": 0, "values": values, "client_updated_at": iso_now()},
+        )
+
+    first = await patch({"usual_wake_time": "06:00", "target_sleep_hours": 7.5})
+    assert first.status_code == 200, first.text
+    edited = await patch({"usual_wake_time": "05:30", "target_sleep_hours": 8})
+    assert edited.status_code == 200, edited.text
+    assert edited.json()["sleep"]["wake_time"] == "05:30"
+    assert edited.json()["sleep"]["target_sleep_hours"] == 8.0
+
+    too_low = await patch({"usual_wake_time": "06:00", "target_sleep_hours": 6})
+    assert too_low.status_code == 422
+    bad_time = await patch({"usual_wake_time": "10pm", "target_sleep_hours": 7})
+    assert bad_time.status_code == 422
+
+    status = await client.get(f"{API}/setup", headers=headers)
+    assert status.json()["sleep"]["wake_time"] == "05:30"

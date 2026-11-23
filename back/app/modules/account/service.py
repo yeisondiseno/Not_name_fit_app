@@ -239,6 +239,8 @@ async def build_export(
                 "date": s.date.isoformat(),
                 "hours": float(s.hours),
                 "quality": s.quality,
+                "bed_time": s.bed_time.strftime("%H:%M") if s.bed_time else None,
+                "wake_time": s.wake_time.strftime("%H:%M") if s.wake_time else None,
                 "deleted_at": _iso(s.deleted_at),
             }
             for s in sleep

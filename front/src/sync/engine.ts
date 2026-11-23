@@ -50,6 +50,8 @@ export const collectPushPayload = async (userId: string) => {
       date: row.date,
       hours: row.hours,
       quality: row.quality,
+      bed_time: row.bedTime,
+      wake_time: row.wakeTime,
       updated_at: row.updatedAt,
       deleted_at: row.deletedAt,
     })),
@@ -98,10 +100,11 @@ export const applyPullPayload = async (userId: string, payload: Record<string, u
       continue;
     }
     await db.runAsync(
-      `INSERT INTO sleep_logs (id, user_id, client_id, date, hours, quality, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+      `INSERT INTO sleep_logs (id, user_id, client_id, date, hours, quality, bed_time, wake_time, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
        ON CONFLICT(user_id, date) DO UPDATE SET
-         hours = excluded.hours, quality = excluded.quality, updated_at = excluded.updated_at, client_id = excluded.client_id;`,
+         hours = excluded.hours, quality = excluded.quality, bed_time = excluded.bed_time,
+         wake_time = excluded.wake_time, updated_at = excluded.updated_at, client_id = excluded.client_id;`,
       [
         `${str(record.client_id)}-sleep`,
         userId,
@@ -109,6 +112,8 @@ export const applyPullPayload = async (userId: string, payload: Record<string, u
         str(record.date),
         num(record.hours),
         num(record.quality),
+        typeof record.bed_time === "string" ? record.bed_time : null,
+        typeof record.wake_time === "string" ? record.wake_time : null,
         str(record.updated_at),
       ],
     );

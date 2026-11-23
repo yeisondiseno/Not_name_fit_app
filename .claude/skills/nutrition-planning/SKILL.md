@@ -9,8 +9,8 @@ description: >
   structure, tracking tier, if–then plans, lapse recovery, maintenance), then monitors
   weight, waist and strength trends and adjusts intake. Use whenever someone asks what
   or how much to eat for muscle, fat loss or recomp; protein, calories or macros; a meal
-  plan with Colombian food; supplements (creatine, whey, fat burners, BCAAs);
-  intermittent fasting; alcohol; how to stick to a diet, lapses, weekend overeating,
+  plan with Colombian food; supplements (creatine, whey, fat burners, BCAAs, melatonin
+  and other sleep aids); intermittent fasting; alcohol; caffeine and sleep; how to stick to a diet, lapses, weekend overeating,
   plateaus or regain; or when authoring nutrition coach content, rules, anchors or eval
   cases for this app — even if they never say "nutrition" (e.g. "¿cuánta proteína
   necesito?", "me comí todo el fin de semana", "¿cómo armo mi plato?", "¿sirve el
@@ -177,8 +177,8 @@ Use [monitoring-adjustment.md](references/monitoring-adjustment.md).
 |---|---|
 | [coach-handoff.md](references/coach-handoff.md) | Every task: pairing protocol with `training-coach`, shared intake, `coaching_brief`, ownership, conflicts |
 | [phase-energy.md](references/phase-energy.md) | Phase choice, maintenance estimate, energy targets, rates, floors, expectations, diet breaks, phase switches |
-| [macros-timing.md](references/macros-timing.md) | Protein, fat, carbs, meal distribution, peri-workout, fasting, food quality, alcohol, hydration, sleep × diet |
-| [supplements.md](references/supplements.md) | Any supplement question |
+| [macros-timing.md](references/macros-timing.md) | Protein, fat, carbs, meal distribution, peri-workout, fasting, food quality, alcohol, hydration, caffeine cut-offs, sleep × diet (sleep gate on energy), the app sleep section's nutrition signals |
+| [supplements.md](references/supplements.md) | Any supplement question, including melatonin and other sleep supplements (§5) |
 | [adherence-behavior.md](references/adherence-behavior.md) | Diet structure, tracking, habits, if–then plans, lapses, hunger, maintenance, GLP-1 users |
 | [monitoring-adjustment.md](references/monitoring-adjustment.md) | Measuring progress, the 2-week review, plateaus, adjustment steps |
 | [populations-safety.md](references/populations-safety.md) | Every intake; women, older adults, obesity, lean/advanced, vegans; red flags; referral; scope of practice |
@@ -186,6 +186,7 @@ Use [monitoring-adjustment.md](references/monitoring-adjustment.md).
 | [output-contract.md](references/output-contract.md) | Producing a nutrition plan, a client reply, or concierge deliverables |
 | [training-planning/references/safety-guardrails.md](../training-planning/references/safety-guardrails.md) | Shared guardrails: screening, populations, PEDs, medical boundaries, language |
 | [investigation/07](../../../investigation/07_nutrition_adherence_evidence.md) | You need a citation, a link, or to check a claim (§26 myths, §27 unverified) |
+| [investigation/08](../../../investigation/08_sleep_hygiene_recovery_evidence.md) | Sleep evidence: caffeine and alcohol (§7.5–7.6), sleep × energy (§5.3), food (§7.8), sleep supplements and the INVIMA melatonin note (§9), claims not to make (§14) |
 
 ## Boundaries
 

@@ -1,0 +1,34 @@
+{
+  "name": "surplus_sleep_not_penalized",
+  "description": "Recovery night (9 h vs 7 h target) keeps full duration credit since 1.2.0",
+  "ruleset_version": "1.2.0",
+  "inputs": {
+    "date": "2026-11-23",
+    "locale": "es",
+    "baseline": {
+      "target_sleep_hours": 7.0,
+      "training_days_per_week": 4
+    },
+    "sleep": {
+      "hours": 9.0,
+      "quality": 4
+    },
+    "workouts": [],
+    "checkin": {
+      "energy": 4,
+      "mood": 4,
+      "soreness": 2
+    },
+    "nutrition": null
+  },
+  "expected": {
+    "value": 75,
+    "band": "green",
+    "confidence": "high",
+    "factors": {
+      "sleep": 0.1633,
+      "load": 0.0,
+      "checkin": 0.0833
+    }
+  }
+}

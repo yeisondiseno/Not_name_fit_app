@@ -26,6 +26,8 @@ export type RecoveryRuleset = {
     sleep: {
       quality_max: number;
       full_penalty_deficit_h: number;
+      /** Absent = true (1.1.0). false since 1.2.0: sleeping past target is not penalized. */
+      penalize_surplus?: boolean;
       duration_weight: number;
       quality_weight: number;
     };

@@ -15,6 +15,7 @@ from app.modules.setup.service import (
     complete_training_setup,
     patch_setup_block,
     shared_goal_set,
+    sleep_schedule_fields,
 )
 
 router = APIRouter(tags=["setup"])
@@ -29,7 +30,10 @@ def _setup_payload(ctx: UserContext) -> dict[str, Any]:
     return {
         "training": block(profile.training_setup_step, profile.training_setup_completed_at),
         "food": block(profile.food_setup_step, profile.food_setup_completed_at),
-        "sleep": block(profile.sleep_setup_step, profile.sleep_setup_completed_at),
+        "sleep": {
+            **block(profile.sleep_setup_step, profile.sleep_setup_completed_at),
+            **sleep_schedule_fields(profile),
+        },
         "shared": {
             "health_check_answered": ctx.screening is not None,
             "goal_set": shared_goal_set(profile),
