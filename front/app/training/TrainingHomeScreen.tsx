@@ -1,7 +1,7 @@
 // React
 import { useCallback, useMemo, useState, useEffect } from "react";
 // Libraries
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 
@@ -35,6 +35,14 @@ import type { TrainingStackParamList } from "@/navigation/types";
 import type { LocalPlanSession } from "@/domain/types";
 
 export const TrainingHomeScreen = () => {
+  const focused = useIsFocused();
+  if (!focused) {
+    return null;
+  }
+  return <TrainingHomeFocused />;
+};
+
+const TrainingHomeFocused = () => {
   const { t, i18n } = useTranslation(["training", "plan", "today", "common"]);
   const navigation = useNavigation<NativeStackNavigationProp<TrainingStackParamList>>();
   const locale = i18n.language.startsWith("en") ? "en" : "es";
@@ -155,7 +163,7 @@ export const TrainingHomeScreen = () => {
   const weekIndex = strengthToday?.weekIndex ?? home.weekSessions[0]?.weekIndex ?? 1;
 
   return (
-    <ScreenScroll>
+    <ScreenScroll showSyncBanner={false}>
       <Stack>
         {limited ? (
           <Card>

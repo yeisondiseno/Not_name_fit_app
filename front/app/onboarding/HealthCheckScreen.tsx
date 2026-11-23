@@ -125,7 +125,7 @@ export const HealthCheckScreen = ({ mode }: HealthCheckScreenProps) => {
   };
 
   return (
-    <ScreenScroll>
+    <ScreenScroll showSyncBanner={resolvedMode === "onboarding"}>
       <Stack>
         {resolvedMode === "onboarding" ? (
           <OnboardingProgress
