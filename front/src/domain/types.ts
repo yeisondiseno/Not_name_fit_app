@@ -218,6 +218,8 @@ export type NutritionCheckin = {
   date: string;
   adherence: number;
   hydration: boolean | null;
+  /** `meals` = derived from meal logs; `manual` (or legacy NULL) = set by the user. */
+  adherenceSource: "meals" | "manual";
   updatedAt: string;
   deletedAt: string | null;
 };

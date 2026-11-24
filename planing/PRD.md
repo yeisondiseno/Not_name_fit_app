@@ -372,7 +372,8 @@ Priority: **P0** = required for the slice to ship; **P1** = ships in the slice i
 ## 8. Out of scope / non-goals (this cycle)
 
 **Product scope**
-- Calorie or macro counting, food diary, food photos/voice, body-fat estimation, **any body photos**; any daily protein total or calories in Food copy.
+- Calorie or macro counting, food photos/voice, body-fat estimation, **any body photos**; any daily protein total or calories in Food copy.
+- **Food diary — changed by PO decision 2026-11-23:** a per-meal log (recipe eaten / something else from a fixed catalog / skipped, no quantities, no free text) is **in scope** and ranks weekly meal options; spec in [nutrition-flow-coaching.md](nutrition-flow-coaching.md) and [nutrition-flow-ux.md](nutrition-flow-ux.md). C4 (no kcal/macros) still holds.
 - LLM-generated plans or LLM edits applied without user acceptance; free-text plan changes.
 - Medical diagnosis, clinical or medically supervised programs, rehab protocols for reported pain.
 - Users under 18.

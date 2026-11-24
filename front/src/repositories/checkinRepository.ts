@@ -27,6 +27,7 @@ type NutritionRow = {
   date: string;
   adherence: number;
   hydration: number | null;
+  adherence_source: string | null;
   updated_at: string;
   deleted_at: string | null;
 };
@@ -51,6 +52,7 @@ const mapNutrition = (row: NutritionRow): NutritionCheckin => ({
   date: row.date,
   adherence: row.adherence,
   hydration: row.hydration === null ? null : row.hydration === 1,
+  adherenceSource: row.adherence_source === "meals" ? "meals" : "manual",
   updatedAt: row.updated_at,
   deletedAt: row.deleted_at,
 });
@@ -110,6 +112,7 @@ export const upsertNutritionCheckin = async (
   date: string,
   adherence: number,
   hydration: boolean | null,
+  source: "meals" | "manual" = "manual",
 ): Promise<NutritionCheckin> => {
   const db = await getDatabase();
   const existing = await db.getFirstAsync<NutritionRow>(
@@ -123,14 +126,14 @@ export const upsertNutritionCheckin = async (
 
   if (existing) {
     await db.runAsync(
-      "UPDATE nutrition_checkins SET adherence = ?, hydration = ?, updated_at = ? WHERE id = ?;",
-      [adherence, hydrationValue, now, id],
+      "UPDATE nutrition_checkins SET adherence = ?, hydration = ?, adherence_source = ?, updated_at = ? WHERE id = ?;",
+      [adherence, hydrationValue, source, now, id],
     );
   } else {
     await db.runAsync(
-      `INSERT INTO nutrition_checkins (id, user_id, client_id, date, adherence, hydration, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NULL);`,
-      [id, userId, clientId, date, adherence, hydrationValue, now],
+      `INSERT INTO nutrition_checkins (id, user_id, client_id, date, adherence, hydration, adherence_source, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL);`,
+      [id, userId, clientId, date, adherence, hydrationValue, source, now],
     );
   }
 

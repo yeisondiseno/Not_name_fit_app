@@ -3,7 +3,7 @@
  * Structured for future WatermelonDB migration — table/column names mirror back-schema.md.
  */
 export const DB_NAME = "not_name_fit.db";
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 export const MIGRATION_V1_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -400,6 +400,27 @@ export const MIGRATION_V13_STATEMENTS = [
   `UPDATE users SET target_sleep_hours = MIN(MAX(target_sleep_hours, 7), 9);`,
 ] as const;
 
+/** Meal log (planing/nutrition-flow-coaching.md §2.2). Local only for now. */
+export const MIGRATION_V14_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS meal_logs (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    date TEXT NOT NULL,
+    slot TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    recipe_id TEXT,
+    ingredient_codes TEXT,
+    plate_match INTEGER,
+    catalog_version TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_meal_logs_slot ON meal_logs (user_id, date, slot) WHERE deleted_at IS NULL;`,
+  `ALTER TABLE nutrition_checkins ADD COLUMN adherence_source TEXT;`,
+] as const;
+
 export const MIGRATIONS: Record<number, readonly string[]> = {
   1: MIGRATION_V1_STATEMENTS,
   2: MIGRATION_V2_STATEMENTS,
@@ -414,6 +435,7 @@ export const MIGRATIONS: Record<number, readonly string[]> = {
   11: MIGRATION_V11_STATEMENTS,
   12: MIGRATION_V12_STATEMENTS,
   13: MIGRATION_V13_STATEMENTS,
+  14: MIGRATION_V14_STATEMENTS,
 };
 
 // Must exist before any migration-version check runs, so it is created
