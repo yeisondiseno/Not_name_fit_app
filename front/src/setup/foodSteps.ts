@@ -63,4 +63,11 @@ export const FOOD_EXCLUDE_CODES = [
   "dairy",
   "gluten",
   "fish",
+  "vegetarian",
+  "vegan",
+  "egg",
+  "soy",
+  "peanut_tree_nut",
+  "halal",
+  "kosher",
 ] as const;

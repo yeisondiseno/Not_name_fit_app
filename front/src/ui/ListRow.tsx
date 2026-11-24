@@ -24,6 +24,8 @@ type ListRowProps = {
   disabled?: boolean;
   /** Hairline above the row, for rows after the first in a list. */
   divider?: boolean;
+  /** Accordion header state, announced by screen readers. */
+  expanded?: boolean;
   onPress: () => void;
   testID?: string;
 };
@@ -37,6 +39,7 @@ export const ListRow = ({
   emphasized = false,
   disabled = false,
   divider = false,
+  expanded,
   onPress,
   testID,
 }: ListRowProps) => {
@@ -48,7 +51,7 @@ export const ListRow = ({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={supporting ? `${title}. ${supporting}` : title}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, expanded }}
       disabled={disabled}
       onPress={onPress}
       testID={testID}

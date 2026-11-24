@@ -20,6 +20,8 @@ type NutritionCheckinProps = {
   onHydrationChange: (value: boolean) => void;
   onSubmit: () => void;
   loading?: boolean;
+  /** Where the value came from (derived from meals or set by hand). */
+  note?: string;
 };
 
 export const NutritionCheckin = ({
@@ -29,6 +31,7 @@ export const NutritionCheckin = ({
   onHydrationChange,
   onSubmit,
   loading,
+  note,
 }: NutritionCheckinProps) => {
   const { t } = useTranslation(["nutrition", "common"]);
   const theme = useTheme();
@@ -45,13 +48,9 @@ export const NutritionCheckin = ({
     { value: "no" as const, label: t("common:no") },
   ];
   const hydrationValue = hydration === null ? null : hydration ? "yes" : "no";
-  const canSubmit = adherence !== null && hydration !== null;
-  const submitHint =
-    adherence === null
-      ? t("submitHintAdherence")
-      : hydration === null
-        ? t("submitHintHydration")
-        : undefined;
+  // Hydration is optional (FR-D05).
+  const canSubmit = adherence !== null;
+  const submitHint = adherence === null ? t("submitHintAdherence") : undefined;
 
   return (
     <View style={styles.wrap}>
@@ -68,6 +67,11 @@ export const NutritionCheckin = ({
         onChange={(value) => onAdherenceChange(Number(value))}
         vertical
       />
+      {note ? (
+        <Text variant="meta" muted>
+          {note}
+        </Text>
+      ) : null}
       <Text variant="labelLg" accessible={false}>
         {t("hydrationLabel")}
       </Text>
@@ -77,9 +81,6 @@ export const NutritionCheckin = ({
         value={hydrationValue}
         onChange={(value) => onHydrationChange(value === "yes")}
       />
-      <Text variant="meta" muted>
-        {t("photoVoiceNotice")}
-      </Text>
       <Button
         label={t("common:save")}
         testID="nutrition-save"

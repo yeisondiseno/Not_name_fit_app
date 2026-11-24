@@ -1,0 +1,1390 @@
+{
+  "version": "recipes.v1",
+  "schema_version": "1.0.0",
+  "plate_order": [
+    "protein_palms",
+    "veg_fists",
+    "carb_hands",
+    "fat_thumbs"
+  ],
+  "slots_by_meals_per_day": {
+    "2": [
+      "lunch",
+      "dinner",
+      "snack"
+    ],
+    "3": [
+      "breakfast",
+      "lunch",
+      "dinner"
+    ],
+    "4": [
+      "breakfast",
+      "lunch",
+      "dinner",
+      "snack"
+    ],
+    "5": [
+      "breakfast",
+      "lunch",
+      "dinner",
+      "snack"
+    ]
+  },
+  "options_per_meal": {
+    "min": 1,
+    "max": 3,
+    "default": 2
+  },
+  "protein_palms_by_display_grams": [
+    {
+      "max_g": 32,
+      "palms": 1
+    },
+    {
+      "max_g": 42,
+      "palms": 1.5
+    },
+    {
+      "max_g": null,
+      "palms": 2
+    }
+  ],
+  "goal_modifiers": {
+    "fat_loss": {
+      "carb_hands": 0,
+      "carb_hands_strength_day": 0,
+      "fat_thumbs": 0
+    },
+    "recomposition": {
+      "carb_hands": 0,
+      "carb_hands_strength_day": 0.5,
+      "fat_thumbs": 0
+    },
+    "health": {
+      "carb_hands": 0.5,
+      "carb_hands_strength_day": 0.5,
+      "fat_thumbs": 0
+    },
+    "performance": {
+      "carb_hands": 0.5,
+      "carb_hands_strength_day": 1,
+      "fat_thumbs": 0
+    },
+    "build_muscle": {
+      "carb_hands": 1,
+      "carb_hands_strength_day": 1,
+      "fat_thumbs": 1
+    }
+  },
+  "plate_floor": {
+    "main_carb_hands": 0.5,
+    "snack_protein_palms": 0.5
+  },
+  "plate_match": {
+    "main": {
+      "protein_min": 1,
+      "starch_max": 1,
+      "sugary_drink_max": 0
+    },
+    "snack": {
+      "protein_min": 0,
+      "starch_max": 1,
+      "sugary_drink_max": 0
+    }
+  },
+  "adherence_from_meals": {
+    "ratio_for_3": 0.75,
+    "ratio_for_2": 0.4
+  },
+  "ranking": {
+    "window_days": 28,
+    "eaten": 3,
+    "eaten_cap": 3,
+    "liked_protein": 2,
+    "affinity": 1,
+    "affinity_cap": 3,
+    "top_ingredients": 10,
+    "picker_frequent_chips": 8,
+    "swapped": -4,
+    "ignored_week": -2,
+    "ignored_min_slot_logs": 3,
+    "cooldown_swaps": 2,
+    "cooldown_ignored_weeks": 2,
+    "cold_start_max_logs": 6,
+    "cold_cost_tier": 1,
+    "cold_prep_max_min": 15,
+    "favorite_min_eaten": 3,
+    "favorites_carryover_max": 1,
+    "no_repeat_weeks": 1,
+    "explore_last_option": true
+  },
+  "restrictions": {
+    "pork": {
+      "kind": "pattern",
+      "excludes": [
+        "pork"
+      ]
+    },
+    "beef": {
+      "kind": "pattern",
+      "excludes": [
+        "beef",
+        "liver"
+      ]
+    },
+    "fish": {
+      "kind": "allergy",
+      "excludes": [
+        "fish_white",
+        "tuna",
+        "sardine"
+      ]
+    },
+    "shellfish": {
+      "kind": "allergy",
+      "excludes": [
+        "shellfish"
+      ]
+    },
+    "dairy": {
+      "kind": "allergy",
+      "excludes": [
+        "cheese_fresh",
+        "milk",
+        "yogurt",
+        "kumis",
+        "whey"
+      ]
+    },
+    "gluten": {
+      "kind": "allergy",
+      "excludes": [
+        "bread_wheat",
+        "pasta_wheat",
+        "oats"
+      ]
+    },
+    "egg": {
+      "kind": "allergy",
+      "excludes": [
+        "egg"
+      ]
+    },
+    "soy": {
+      "kind": "allergy",
+      "excludes": [
+        "soy"
+      ]
+    },
+    "peanut_tree_nut": {
+      "kind": "allergy",
+      "excludes": [
+        "peanut",
+        "tree_nuts"
+      ]
+    },
+    "vegetarian": {
+      "kind": "pattern",
+      "excludes": [
+        "chicken",
+        "beef",
+        "pork",
+        "liver",
+        "fish_white",
+        "tuna",
+        "sardine",
+        "shellfish"
+      ]
+    },
+    "vegan": {
+      "kind": "pattern",
+      "excludes": [
+        "chicken",
+        "beef",
+        "pork",
+        "liver",
+        "fish_white",
+        "tuna",
+        "sardine",
+        "shellfish",
+        "egg",
+        "cheese_fresh",
+        "milk",
+        "yogurt",
+        "kumis",
+        "whey"
+      ]
+    },
+    "halal": {
+      "kind": "pattern",
+      "excludes": [
+        "pork"
+      ]
+    },
+    "kosher": {
+      "kind": "pattern",
+      "excludes": [
+        "pork",
+        "shellfish"
+      ],
+      "excludes_if_both": [
+        [
+          "chicken",
+          "beef",
+          "liver"
+        ],
+        [
+          "cheese_fresh",
+          "milk",
+          "yogurt",
+          "kumis",
+          "whey"
+        ]
+      ]
+    }
+  },
+  "liked_protein_map": {
+    "eggs": [
+      "egg"
+    ],
+    "chicken": [
+      "chicken"
+    ],
+    "beef": [
+      "beef",
+      "liver"
+    ],
+    "pork": [
+      "pork"
+    ],
+    "fish": [
+      "fish_white",
+      "sardine"
+    ],
+    "canned_tuna": [
+      "tuna"
+    ],
+    "greek_yogurt": [
+      "yogurt"
+    ],
+    "cottage_cheese": [
+      "cheese_fresh"
+    ],
+    "milk": [
+      "milk"
+    ],
+    "tofu_tempeh": [
+      "soy"
+    ],
+    "beans_lentils": [
+      "lentils",
+      "beans",
+      "chickpeas"
+    ],
+    "protein_shake": [
+      "whey"
+    ]
+  },
+  "ingredients": {
+    "egg": [
+      "protein",
+      "Huevo",
+      "Egg"
+    ],
+    "chicken": [
+      "protein",
+      "Pollo",
+      "Chicken"
+    ],
+    "beef": [
+      "protein",
+      "Carne de res",
+      "Beef"
+    ],
+    "pork": [
+      "protein",
+      "Cerdo",
+      "Pork"
+    ],
+    "liver": [
+      "protein",
+      "Hígado de res",
+      "Beef liver"
+    ],
+    "fish_white": [
+      "protein",
+      "Pescado blanco",
+      "White fish"
+    ],
+    "tuna": [
+      "protein",
+      "Atún",
+      "Tuna"
+    ],
+    "sardine": [
+      "protein",
+      "Sardinas",
+      "Sardines"
+    ],
+    "shellfish": [
+      "protein",
+      "Mariscos",
+      "Shellfish"
+    ],
+    "cheese_fresh": [
+      "protein",
+      "Queso campesino",
+      "Fresh white cheese"
+    ],
+    "milk": [
+      "protein",
+      "Leche",
+      "Milk"
+    ],
+    "yogurt": [
+      "protein",
+      "Yogur",
+      "Yogurt"
+    ],
+    "kumis": [
+      "protein",
+      "Kumis",
+      "Kumis"
+    ],
+    "lentils": [
+      "protein",
+      "Lentejas",
+      "Lentils"
+    ],
+    "beans": [
+      "protein",
+      "Fríjoles",
+      "Beans"
+    ],
+    "chickpeas": [
+      "protein",
+      "Garbanzos",
+      "Chickpeas"
+    ],
+    "soy": [
+      "protein",
+      "Soya",
+      "Soy"
+    ],
+    "whey": [
+      "protein",
+      "Proteína en polvo",
+      "Protein powder"
+    ],
+    "arepa_corn": [
+      "starch",
+      "Arepa",
+      "Arepa"
+    ],
+    "rice": [
+      "starch",
+      "Arroz",
+      "Rice"
+    ],
+    "potato": [
+      "starch",
+      "Papa",
+      "Potato"
+    ],
+    "plantain": [
+      "starch",
+      "Plátano",
+      "Plantain"
+    ],
+    "yuca": [
+      "starch",
+      "Yuca",
+      "Cassava"
+    ],
+    "bread_wheat": [
+      "starch",
+      "Pan",
+      "Bread"
+    ],
+    "pasta_wheat": [
+      "starch",
+      "Pasta",
+      "Pasta"
+    ],
+    "oats": [
+      "starch",
+      "Avena",
+      "Oats"
+    ],
+    "tomato": [
+      "produce",
+      "Tomate",
+      "Tomato"
+    ],
+    "onion": [
+      "produce",
+      "Cebolla",
+      "Onion"
+    ],
+    "carrot": [
+      "produce",
+      "Zanahoria",
+      "Carrot"
+    ],
+    "squash": [
+      "produce",
+      "Ahuyama",
+      "Squash"
+    ],
+    "green_beans": [
+      "produce",
+      "Habichuela",
+      "Green beans"
+    ],
+    "cabbage": [
+      "produce",
+      "Repollo",
+      "Cabbage"
+    ],
+    "lettuce": [
+      "produce",
+      "Lechuga",
+      "Lettuce"
+    ],
+    "cucumber": [
+      "produce",
+      "Pepino",
+      "Cucumber"
+    ],
+    "spinach": [
+      "produce",
+      "Espinaca",
+      "Spinach"
+    ],
+    "bell_pepper": [
+      "produce",
+      "Pimentón",
+      "Bell pepper"
+    ],
+    "cilantro": [
+      "produce",
+      "Cilantro",
+      "Cilantro"
+    ],
+    "fruit": [
+      "produce",
+      "Fruta",
+      "Fruit"
+    ],
+    "avocado": [
+      "fat",
+      "Aguacate",
+      "Avocado"
+    ],
+    "oil": [
+      "fat",
+      "Aceite",
+      "Oil"
+    ],
+    "peanut": [
+      "fat",
+      "Maní",
+      "Peanuts"
+    ],
+    "tree_nuts": [
+      "fat",
+      "Nueces y almendras",
+      "Tree nuts"
+    ],
+    "empanada": [
+      "dish",
+      "Empanada",
+      "Empanada"
+    ],
+    "bandeja_paisa": [
+      "dish",
+      "Bandeja paisa",
+      "Bandeja paisa"
+    ],
+    "fast_food": [
+      "dish",
+      "Hamburguesa, perro o pizza",
+      "Burger, hot dog or pizza"
+    ],
+    "fried_side": [
+      "dish",
+      "Papas fritas, patacón o buñuelo",
+      "Fries, patacón or buñuelo"
+    ],
+    "bakery": [
+      "dish",
+      "Pan dulce o pandebono",
+      "Sweet bread or cheese bread"
+    ],
+    "sweets": [
+      "dish",
+      "Postre o dulce",
+      "Dessert or sweets"
+    ],
+    "packaged_snack": [
+      "dish",
+      "Mecato de paquete",
+      "Packaged snack"
+    ],
+    "sugary_drink": [
+      "drink",
+      "Gaseosa o jugo con azúcar",
+      "Soda or sweetened juice"
+    ]
+  },
+  "dish_counts": {
+    "empanada": {
+      "starch": 1,
+      "fat": 1
+    },
+    "bandeja_paisa": {
+      "protein": 2,
+      "starch": 3,
+      "fat": 2
+    },
+    "fast_food": {
+      "protein": 1,
+      "starch": 1,
+      "fat": 2
+    },
+    "fried_side": {
+      "starch": 1,
+      "fat": 1
+    },
+    "bakery": {
+      "starch": 1,
+      "fat": 1
+    },
+    "sweets": {
+      "starch": 1
+    },
+    "packaged_snack": {
+      "starch": 1,
+      "fat": 1
+    },
+    "sugary_drink": {
+      "sugary_drink": 1
+    }
+  },
+  "recipes": [
+    {
+      "id": "co_bf_01",
+      "slots": [
+        "breakfast"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "egg",
+      "plate": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "prep_min": 10,
+      "cost_tier": 1,
+      "ingredients": [
+        "egg",
+        "tomato",
+        "onion",
+        "arepa_corn",
+        "cheese_fresh",
+        "fruit"
+      ],
+      "optional": [
+        "onion",
+        "cheese_fresh"
+      ],
+      "name": {
+        "es": "Huevos pericos con arepa y queso",
+        "en": "Eggs with tomato and onion, arepa and cheese"
+      },
+      "portion": {
+        "es": "3 huevos pericos + 1 arepa pequeña + 1 tajada delgada de queso campesino + 1 fruta",
+        "en": "3 eggs scrambled with tomato and onion + 1 small arepa + 1 thin slice of fresh cheese + 1 fruit"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_bf_02",
+      "slots": [
+        "breakfast"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "egg",
+      "plate": [
+        1,
+        0.5,
+        1,
+        1
+      ],
+      "prep_min": 10,
+      "cost_tier": 1,
+      "ingredients": [
+        "rice",
+        "beans",
+        "egg",
+        "tomato",
+        "onion"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Calentado ligero",
+        "en": "Light calentado (rice and beans with eggs)"
+      },
+      "portion": {
+        "es": "½ taza de arroz + ½ taza de fríjoles del día anterior + 2 huevos + hogao",
+        "en": "½ cup leftover rice + ½ cup beans + 2 eggs + tomato-onion sauce"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_bf_03",
+      "slots": [
+        "breakfast"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "egg",
+      "plate": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "prep_min": 15,
+      "cost_tier": 1,
+      "ingredients": [
+        "milk",
+        "egg",
+        "onion",
+        "cilantro",
+        "arepa_corn",
+        "fruit"
+      ],
+      "optional": [
+        "cilantro"
+      ],
+      "name": {
+        "es": "Changua con arepa",
+        "en": "Changua (milk and egg soup) with arepa"
+      },
+      "portion": {
+        "es": "1 taza de leche + ½ taza de agua + 2 huevos + cebolla larga y cilantro + 1 arepa pequeña + 1 fruta",
+        "en": "1 cup milk + ½ cup water + 2 poached eggs + scallion and cilantro + 1 small arepa + 1 fruit"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_bf_04",
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "regions": [
+        "CO",
+        "US"
+      ],
+      "protein": "yogurt",
+      "plate": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "prep_min": 3,
+      "cost_tier": 2,
+      "ingredients": [
+        "yogurt",
+        "oats",
+        "fruit",
+        "peanut"
+      ],
+      "optional": [
+        "peanut"
+      ],
+      "name": {
+        "es": "Yogur con avena, fruta y maní",
+        "en": "Yogurt with oats, fruit and peanuts"
+      },
+      "portion": {
+        "es": "1 taza de yogur natural sin azúcar o griego + 3 cucharadas de avena + 1 fruta + 1 cucharada de maní",
+        "en": "1 cup plain unsweetened or Greek yogurt + 3 tbsp oats + 1 fruit + 1 tbsp peanuts"
+      },
+      "boost": {
+        "es": "+½ taza de yogur",
+        "en": "+½ cup yogurt"
+      }
+    },
+    {
+      "id": "co_bf_05",
+      "slots": [
+        "breakfast"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "chicken",
+      "plate": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "prep_min": 10,
+      "cost_tier": 2,
+      "ingredients": [
+        "chicken",
+        "arepa_corn",
+        "tomato",
+        "onion",
+        "fruit"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Arepa con pollo desmechado y hogao",
+        "en": "Arepa with shredded chicken and hogao"
+      },
+      "portion": {
+        "es": "1 arepa pequeña + 1 palma de pollo desmechado + hogao + 1 fruta",
+        "en": "1 small arepa + 1 palm of shredded chicken + tomato-onion sauce + 1 fruit"
+      },
+      "boost": {
+        "es": "+½ palma de pollo",
+        "en": "+½ palm of chicken"
+      }
+    },
+    {
+      "id": "co_lu_01",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "regions": [
+        "CO",
+        "US"
+      ],
+      "protein": "chicken",
+      "plate": [
+        1,
+        2,
+        1,
+        1
+      ],
+      "prep_min": 20,
+      "cost_tier": 2,
+      "ingredients": [
+        "chicken",
+        "rice",
+        "cabbage",
+        "carrot",
+        "tomato",
+        "avocado"
+      ],
+      "optional": [
+        "avocado"
+      ],
+      "name": {
+        "es": "Pollo a la plancha con arroz y ensalada",
+        "en": "Grilled chicken with rice and salad"
+      },
+      "portion": {
+        "es": "1 palma de pechuga o 1 presa sin piel + ½ taza de arroz + medio plato de repollo, zanahoria y tomate + 2 tajadas de aguacate",
+        "en": "1 palm of chicken breast or 1 skinless piece + ½ cup rice + half a plate of cabbage, carrot and tomato + 2 slices of avocado"
+      },
+      "boost": {
+        "es": "+½ palma de pollo",
+        "en": "+½ palm of chicken"
+      }
+    },
+    {
+      "id": "co_lu_02",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "regions": [
+        "CO",
+        "US"
+      ],
+      "protein": "lentils",
+      "plate": [
+        1,
+        2,
+        1,
+        1
+      ],
+      "prep_min": 30,
+      "cost_tier": 1,
+      "ingredients": [
+        "lentils",
+        "rice",
+        "egg",
+        "tomato",
+        "onion",
+        "carrot",
+        "lettuce"
+      ],
+      "optional": [
+        "egg",
+        "onion"
+      ],
+      "name": {
+        "es": "Lentejas con arroz, huevo y ensalada",
+        "en": "Lentils with rice, egg and salad"
+      },
+      "portion": {
+        "es": "1 taza de lentejas + ½ taza de arroz + 1 huevo cocido + medio plato de ensalada",
+        "en": "1 cup lentils + ½ cup rice + 1 boiled egg + half a plate of salad"
+      },
+      "boost": {
+        "es": "+½ taza de lentejas",
+        "en": "+½ cup lentils"
+      }
+    },
+    {
+      "id": "co_lu_03",
+      "slots": [
+        "lunch"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "chicken",
+      "plate": [
+        1,
+        2,
+        1,
+        1
+      ],
+      "prep_min": 35,
+      "cost_tier": 1,
+      "ingredients": [
+        "chicken",
+        "potato",
+        "squash",
+        "carrot",
+        "tomato",
+        "onion"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Sudado de pollo con papa y ahuyama",
+        "en": "Chicken stew with potato and squash"
+      },
+      "portion": {
+        "es": "1 presa de pollo sin piel + 1 papa mediana + ahuyama y zanahoria en el guiso",
+        "en": "1 skinless chicken piece + 1 medium potato + squash and carrot in the stew"
+      },
+      "boost": {
+        "es": "+½ palma de pollo",
+        "en": "+½ palm of chicken"
+      }
+    },
+    {
+      "id": "co_lu_04",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "beef",
+      "plate": [
+        1,
+        2,
+        1,
+        1
+      ],
+      "prep_min": 25,
+      "cost_tier": 2,
+      "ingredients": [
+        "beef",
+        "rice",
+        "green_beans",
+        "carrot",
+        "tomato",
+        "onion"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Carne molida guisada con arroz y habichuelas",
+        "en": "Stewed lean ground beef with rice and green beans"
+      },
+      "portion": {
+        "es": "1 palma de carne molida magra + ½ taza de arroz + medio plato de habichuelas y zanahoria",
+        "en": "1 palm of lean ground beef + ½ cup rice + half a plate of green beans and carrot"
+      },
+      "boost": {
+        "es": "+½ palma de carne",
+        "en": "+½ palm of beef"
+      }
+    },
+    {
+      "id": "co_lu_05",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "sardine",
+      "plate": [
+        1,
+        2,
+        1,
+        1
+      ],
+      "prep_min": 15,
+      "cost_tier": 1,
+      "ingredients": [
+        "sardine",
+        "potato",
+        "tomato",
+        "onion",
+        "lettuce",
+        "cucumber"
+      ],
+      "optional": [
+        "onion",
+        "cucumber"
+      ],
+      "name": {
+        "es": "Sardinas guisadas con papa y ensalada",
+        "en": "Sardines in tomato sauce with potato and salad"
+      },
+      "portion": {
+        "es": "1 lata de sardinas en tomate + 1 papa mediana cocida + medio plato de lechuga, tomate y pepino",
+        "en": "1 can of sardines in tomato sauce + 1 medium boiled potato + half a plate of lettuce, tomato and cucumber"
+      },
+      "boost": {
+        "es": "+½ lata de sardinas",
+        "en": "+½ can of sardines"
+      }
+    },
+    {
+      "id": "co_lu_06",
+      "slots": [
+        "lunch"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "liver",
+      "plate": [
+        1,
+        2,
+        1,
+        1
+      ],
+      "prep_min": 20,
+      "cost_tier": 1,
+      "ingredients": [
+        "liver",
+        "onion",
+        "rice",
+        "tomato",
+        "lettuce"
+      ],
+      "optional": [],
+      "name": {
+        "es": "Hígado encebollado con arroz y ensalada",
+        "en": "Beef liver with onions, rice and salad"
+      },
+      "portion": {
+        "es": "1 palma de hígado de res + ½ taza de arroz + medio plato de lechuga y tomate",
+        "en": "1 palm of beef liver + ½ cup rice + half a plate of lettuce and tomato"
+      },
+      "boost": {
+        "es": "+½ palma de hígado",
+        "en": "+½ palm of liver"
+      }
+    },
+    {
+      "id": "co_di_01",
+      "slots": [
+        "dinner",
+        "breakfast"
+      ],
+      "regions": [
+        "CO",
+        "US"
+      ],
+      "protein": "egg",
+      "plate": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "prep_min": 10,
+      "cost_tier": 1,
+      "ingredients": [
+        "egg",
+        "spinach",
+        "cheese_fresh",
+        "onion",
+        "arepa_corn"
+      ],
+      "optional": [
+        "onion",
+        "cheese_fresh"
+      ],
+      "name": {
+        "es": "Omelette de espinaca y queso con arepa",
+        "en": "Spinach and cheese omelet with arepa"
+      },
+      "portion": {
+        "es": "3 huevos + 1 taza de espinaca + 1 tajada delgada de queso campesino + 1 arepa pequeña",
+        "en": "3 eggs + 1 cup spinach + 1 thin slice of fresh cheese + 1 small arepa"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_di_02",
+      "slots": [
+        "dinner",
+        "lunch"
+      ],
+      "regions": [
+        "CO",
+        "US"
+      ],
+      "protein": "tuna",
+      "plate": [
+        1,
+        2,
+        1,
+        1
+      ],
+      "prep_min": 15,
+      "cost_tier": 2,
+      "ingredients": [
+        "tuna",
+        "potato",
+        "tomato",
+        "onion",
+        "lettuce",
+        "avocado"
+      ],
+      "optional": [
+        "onion",
+        "avocado"
+      ],
+      "name": {
+        "es": "Ensalada de atún con papa",
+        "en": "Tuna salad with potato"
+      },
+      "portion": {
+        "es": "1 lata de atún en agua + 1 papa mediana cocida + medio plato de lechuga, tomate y cebolla + 2 tajadas de aguacate",
+        "en": "1 can of tuna in water + 1 medium boiled potato + half a plate of lettuce, tomato and onion + 2 slices of avocado"
+      },
+      "boost": {
+        "es": "+½ lata de atún",
+        "en": "+½ can of tuna"
+      }
+    },
+    {
+      "id": "co_di_03",
+      "slots": [
+        "dinner",
+        "lunch"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "fish_white",
+      "plate": [
+        1,
+        2,
+        1,
+        1
+      ],
+      "prep_min": 25,
+      "cost_tier": 2,
+      "ingredients": [
+        "fish_white",
+        "yuca",
+        "carrot",
+        "green_beans",
+        "onion"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Pescado a la plancha con yuca y verduras",
+        "en": "Grilled white fish with cassava and vegetables"
+      },
+      "portion": {
+        "es": "1 palma de tilapia o bagre + 1 trozo pequeño de yuca cocida + medio plato de zanahoria y habichuelas al vapor",
+        "en": "1 palm of tilapia or catfish + 1 small piece of boiled cassava + half a plate of steamed carrot and green beans"
+      },
+      "boost": {
+        "es": "+½ palma de pescado",
+        "en": "+½ palm of fish"
+      }
+    },
+    {
+      "id": "co_di_04",
+      "slots": [
+        "dinner"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "chicken",
+      "plate": [
+        1,
+        2,
+        1,
+        0.5
+      ],
+      "prep_min": 40,
+      "cost_tier": 1,
+      "ingredients": [
+        "chicken",
+        "potato",
+        "carrot",
+        "squash",
+        "onion",
+        "cilantro"
+      ],
+      "optional": [
+        "cilantro"
+      ],
+      "name": {
+        "es": "Sopa de pollo con verduras",
+        "en": "Chicken and vegetable soup"
+      },
+      "portion": {
+        "es": "1 plato hondo con 1 palma de pollo desmechado + 1 papa pequeña + zanahoria y ahuyama + cilantro",
+        "en": "1 large bowl with 1 palm of shredded chicken + 1 small potato + carrot and squash + cilantro"
+      },
+      "boost": {
+        "es": "+½ palma de pollo",
+        "en": "+½ palm of chicken"
+      }
+    },
+    {
+      "id": "co_di_05",
+      "slots": [
+        "dinner",
+        "lunch"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "chickpeas",
+      "plate": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "prep_min": 20,
+      "cost_tier": 1,
+      "ingredients": [
+        "chickpeas",
+        "rice",
+        "tomato",
+        "onion",
+        "carrot",
+        "egg"
+      ],
+      "optional": [
+        "egg",
+        "onion"
+      ],
+      "name": {
+        "es": "Garbanzos guisados con arroz",
+        "en": "Stewed chickpeas with rice"
+      },
+      "portion": {
+        "es": "1 taza de garbanzos guisados con hogao + ½ taza de arroz + 1 huevo + zanahoria rallada",
+        "en": "1 cup chickpeas stewed with tomato-onion sauce + ½ cup rice + 1 egg + grated carrot"
+      },
+      "boost": {
+        "es": "+½ taza de garbanzos",
+        "en": "+½ cup chickpeas"
+      }
+    },
+    {
+      "id": "co_sn_01",
+      "slots": [
+        "snack"
+      ],
+      "regions": [
+        "CO",
+        "US"
+      ],
+      "protein": "yogurt",
+      "plate": [
+        0.5,
+        1,
+        0,
+        0
+      ],
+      "prep_min": 2,
+      "cost_tier": 2,
+      "ingredients": [
+        "yogurt",
+        "fruit"
+      ],
+      "optional": [],
+      "name": {
+        "es": "Yogur natural con fruta",
+        "en": "Plain yogurt with fruit"
+      },
+      "portion": {
+        "es": "1 taza de yogur natural sin azúcar + 1 fruta",
+        "en": "1 cup plain unsweetened yogurt + 1 fruit"
+      },
+      "boost": {
+        "es": "Usa yogur griego",
+        "en": "Use Greek yogurt"
+      }
+    },
+    {
+      "id": "co_sn_02",
+      "slots": [
+        "snack"
+      ],
+      "regions": [
+        "CO",
+        "US"
+      ],
+      "protein": "egg",
+      "plate": [
+        0.5,
+        1,
+        0,
+        0
+      ],
+      "prep_min": 12,
+      "cost_tier": 1,
+      "ingredients": [
+        "egg",
+        "fruit"
+      ],
+      "optional": [],
+      "name": {
+        "es": "Huevos duros con fruta",
+        "en": "Hard-boiled eggs with fruit"
+      },
+      "portion": {
+        "es": "2 huevos duros + 1 fruta",
+        "en": "2 hard-boiled eggs + 1 fruit"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_sn_03",
+      "slots": [
+        "snack"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "tuna",
+      "plate": [
+        1,
+        0.5,
+        1,
+        0
+      ],
+      "prep_min": 5,
+      "cost_tier": 2,
+      "ingredients": [
+        "tuna",
+        "arepa_corn",
+        "tomato"
+      ],
+      "optional": [
+        "tomato"
+      ],
+      "name": {
+        "es": "Atún con arepa pequeña",
+        "en": "Tuna with a small arepa"
+      },
+      "portion": {
+        "es": "1 lata de atún en agua con tomate picado + 1 arepa pequeña",
+        "en": "1 can of tuna in water with chopped tomato + 1 small arepa"
+      },
+      "boost": {
+        "es": "+½ lata de atún",
+        "en": "+½ can of tuna"
+      }
+    },
+    {
+      "id": "co_sn_04",
+      "slots": [
+        "snack"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "cheese_fresh",
+      "plate": [
+        0.5,
+        1,
+        0,
+        0
+      ],
+      "prep_min": 2,
+      "cost_tier": 2,
+      "ingredients": [
+        "cheese_fresh",
+        "fruit"
+      ],
+      "optional": [],
+      "name": {
+        "es": "Queso campesino con fruta",
+        "en": "Fresh white cheese with fruit"
+      },
+      "portion": {
+        "es": "2 tajadas delgadas de queso campesino + 1 fruta",
+        "en": "2 thin slices of fresh white cheese + 1 fruit"
+      },
+      "boost": {
+        "es": "+1 tajada de queso",
+        "en": "+1 slice of cheese"
+      }
+    }
+  ]
+}

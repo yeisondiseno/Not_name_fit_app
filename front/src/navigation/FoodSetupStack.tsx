@@ -8,11 +8,13 @@ import {
   FoodSetupF1Screen,
   FoodSetupF2Screen,
   FoodSetupF3Screen,
+  FoodSetupGoalScreen,
+} from "@/app/nutrition/food-setup/FoodSetupScreens";
+import {
   FoodSetupF4Screen,
   FoodSetupF5Screen,
   FoodSetupF6Screen,
-  FoodSetupGoalScreen,
-} from "@/app/nutrition/food-setup/FoodSetupScreens";
+} from "@/app/nutrition/food-setup/FoodSetupSafetyScreens";
 
 // Utils
 import { FOOD_STEP_DONE, foodAnalyticsStage, routeForFoodStep } from "@/setup/foodSteps";
