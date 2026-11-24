@@ -150,7 +150,7 @@ if metro_up; then
   echo "Metro already listening on :${METRO_PORT}"
 else
   : >"$METRO_LOG"
-  (cd "$ROOT/front" && exec pnpm start:dev) >>"$METRO_LOG" 2>&1 &
+  (cd "$ROOT/front" && exec env REACT_NATIVE_PACKAGER_HOSTNAME=10.0.2.2 pnpm start:dev) >>"$METRO_LOG" 2>&1 &
   METRO_PID=$!
   STARTED_METRO=1
   for _ in $(seq 1 "$METRO_WAIT_MAX"); do

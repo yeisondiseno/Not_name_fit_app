@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 // React Native
 import { StyleSheet } from "react-native";
 // Libraries
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import type { CompositeNavigationProp } from "@react-navigation/native";
@@ -49,6 +49,14 @@ type TodayNav = CompositeNavigationProp<
 >;
 
 export const TodayScreenV2 = () => {
+  const focused = useIsFocused();
+  if (!focused) {
+    return null;
+  }
+  return <TodayScreenFocused />;
+};
+
+const TodayScreenFocused = () => {
   const { t, i18n } = useTranslation(["today", "coach"]);
   const navigation = useNavigation<TodayNav>();
   const userId = useSessionStore((state) => state.userId);
@@ -147,7 +155,7 @@ export const TodayScreenV2 = () => {
   );
 
   return (
-    <ScreenScroll>
+    <ScreenScroll showSyncBanner={false}>
       {v3Routine && routine.items.length > 0 ? (
         <RoutineList
           routine={routine}

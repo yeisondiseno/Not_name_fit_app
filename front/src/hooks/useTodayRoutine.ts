@@ -81,7 +81,15 @@ export const useTodayRoutine = (locale: string, refreshKey = 0) => {
         walkDaysThisWeek,
       }),
     );
-  }, [userId, accountState, home]);
+  }, [
+    userId,
+    accountState,
+    home.plan,
+    home.todaySessions,
+    home.logsBySession,
+    home.recovery?.band,
+    home.recovery?.confidence,
+  ]);
 
   useEffect(() => {
     void load();

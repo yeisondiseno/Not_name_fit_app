@@ -1,7 +1,7 @@
 // React
 import { useCallback, useMemo, useState, useEffect } from "react";
 // Libraries
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 
@@ -23,6 +23,7 @@ import { useLogAction } from "@/hooks/useLogAction";
 
 // Utils
 import { useFlag } from "@/flags/useFlag";
+import { useSessionStore } from "@/stores/appStores";
 import { adjustSession } from "@/plan/adjustSession";
 import { submitProposalDecision } from "@/plan/proposalService";
 import { getActivePainAreaIds } from "@/pain/painStore";
@@ -35,6 +36,19 @@ import type { TrainingStackParamList } from "@/navigation/types";
 import type { LocalPlanSession } from "@/domain/types";
 
 export const TrainingHomeScreen = () => {
+  const focused = useIsFocused();
+  const onboardingComplete = useSessionStore((s) => s.onboardingComplete);
+  const trainingSetupCompletedAt = useSessionStore((s) => s.trainingSetupCompletedAt);
+  const v3Training = useFlag("v3_training_setup");
+  const inTrainingSetup =
+    v3Training && onboardingComplete && trainingSetupCompletedAt === null;
+  if (!focused || inTrainingSetup) {
+    return null;
+  }
+  return <TrainingHomeFocused />;
+};
+
+const TrainingHomeFocused = () => {
   const { t, i18n } = useTranslation(["training", "plan", "today", "common"]);
   const navigation = useNavigation<NativeStackNavigationProp<TrainingStackParamList>>();
   const locale = i18n.language.startsWith("en") ? "en" : "es";
@@ -155,7 +169,7 @@ export const TrainingHomeScreen = () => {
   const weekIndex = strengthToday?.weekIndex ?? home.weekSessions[0]?.weekIndex ?? 1;
 
   return (
-    <ScreenScroll>
+    <ScreenScroll showSyncBanner={false}>
       <Stack>
         {limited ? (
           <Card>
