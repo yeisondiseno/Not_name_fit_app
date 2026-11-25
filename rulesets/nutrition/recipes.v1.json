@@ -1385,6 +1385,83 @@
         "es": "+1 tajada de queso",
         "en": "+1 slice of cheese"
       }
+    },
+    {
+      "id": "co_lu_07",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "beef",
+      "plate": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "prep_min": 20,
+      "cost_tier": 2,
+      "ingredients": [
+        "beef",
+        "bread_wheat",
+        "lettuce",
+        "tomato",
+        "onion"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Hamburguesa de carne molida con ensalada",
+        "en": "Ground-beef burger with salad"
+      },
+      "portion": {
+        "es": "1 pan + carne molida magra del tamaño de tu palma, sellada en sartén con poco aceite + lechuga y tomate. Sin papas fritas",
+        "en": "1 bun + a palm of lean ground beef, seared in a pan with a little oil + lettuce and tomato. No fries"
+      },
+      "boost": {
+        "es": "+½ palma de carne molida",
+        "en": "+½ palm of ground beef"
+      }
+    },
+    {
+      "id": "co_sn_05",
+      "slots": [
+        "snack"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "egg",
+      "plate": [
+        0.5,
+        1,
+        1,
+        0
+      ],
+      "prep_min": 8,
+      "cost_tier": 1,
+      "ingredients": [
+        "egg",
+        "arepa_corn",
+        "fruit"
+      ],
+      "optional": [],
+      "name": {
+        "es": "Arepa con huevos revueltos",
+        "en": "Arepa with scrambled eggs"
+      },
+      "portion": {
+        "es": "2 huevos revueltos + 1 arepa pequeña + 1 fruta",
+        "en": "2 scrambled eggs + 1 small arepa + 1 fruit"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
     }
   ]
 }
