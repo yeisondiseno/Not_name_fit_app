@@ -148,7 +148,7 @@ The "Otra cosa" picker shows the user's top 8 codes as frequent chips.
 
 **Before ship:** a palm is about 25–30 g of protein ⚠. Check the palms mapping against TCAC 2018 (D5).
 
-**5.3 Seed** (22 recipes; ingredient, restriction and dish catalogs included):
+**5.3 Seed** (42 recipes in `recipes.v1.json`; the block below is the original seed plus the first additions. Later plates: `co_bf_06`–`10`, `co_lu_08`–`12`, `co_di_06`–`10`, `co_sn_06`–`10`):
 
 ```json
 {

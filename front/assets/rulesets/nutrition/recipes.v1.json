@@ -1462,6 +1462,784 @@
         "es": "+1 huevo",
         "en": "+1 egg"
       }
+    },
+    {
+      "id": "co_bf_06",
+      "slots": [
+        "breakfast"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "egg",
+      "plate": [
+        1,
+        0.5,
+        1,
+        1
+      ],
+      "prep_min": 10,
+      "cost_tier": 1,
+      "ingredients": [
+        "egg",
+        "bread_wheat",
+        "avocado",
+        "tomato"
+      ],
+      "optional": [
+        "tomato"
+      ],
+      "name": {
+        "es": "Huevos estrellados con pan y aguacate",
+        "en": "Fried eggs with bread and avocado"
+      },
+      "portion": {
+        "es": "3 huevos estrellados + 2 tajadas de pan + 2 tajadas de aguacate + 1 tomate en rodajas",
+        "en": "3 fried eggs + 2 slices of bread + 2 slices of avocado + 1 sliced tomato"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_bf_07",
+      "slots": [
+        "breakfast"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "egg",
+      "plate": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "prep_min": 12,
+      "cost_tier": 1,
+      "ingredients": [
+        "oats",
+        "milk",
+        "egg",
+        "fruit"
+      ],
+      "optional": [],
+      "name": {
+        "es": "Avena caliente con leche y huevo",
+        "en": "Hot oats with milk and egg"
+      },
+      "portion": {
+        "es": "½ taza de avena cocida en 1 taza de leche + 1 huevo revuelto + 1 fruta",
+        "en": "½ cup oats cooked in 1 cup of milk + 1 scrambled egg + 1 fruit"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_bf_08",
+      "slots": [
+        "breakfast"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "egg",
+      "plate": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "prep_min": 10,
+      "cost_tier": 1,
+      "ingredients": [
+        "egg",
+        "arepa_corn",
+        "cheese_fresh",
+        "fruit"
+      ],
+      "optional": [
+        "cheese_fresh"
+      ],
+      "name": {
+        "es": "Arepa con huevos y queso",
+        "en": "Arepa with eggs and cheese"
+      },
+      "portion": {
+        "es": "3 huevos revueltos + 1 arepa pequeña + 1 tajada delgada de queso campesino + 1 fruta",
+        "en": "3 scrambled eggs + 1 small arepa + 1 thin slice of fresh white cheese + 1 fruit"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_bf_09",
+      "slots": [
+        "breakfast"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "tuna",
+      "plate": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "prep_min": 8,
+      "cost_tier": 2,
+      "ingredients": [
+        "tuna",
+        "bread_wheat",
+        "tomato",
+        "lettuce"
+      ],
+      "optional": [
+        "lettuce"
+      ],
+      "name": {
+        "es": "Pan con atún y tomate",
+        "en": "Bread with tuna and tomato"
+      },
+      "portion": {
+        "es": "1 lata chica de atún en agua, escurrida + 2 tajadas de pan + 1 tomate en rodajas + hojas de lechuga",
+        "en": "1 small can of tuna in water, drained + 2 slices of bread + 1 sliced tomato + lettuce leaves"
+      },
+      "boost": {
+        "es": "+½ lata de atún",
+        "en": "+½ can of tuna"
+      }
+    },
+    {
+      "id": "co_bf_10",
+      "slots": [
+        "breakfast"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "egg",
+      "plate": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "prep_min": 10,
+      "cost_tier": 1,
+      "ingredients": [
+        "egg",
+        "spinach",
+        "bread_wheat",
+        "onion"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Huevos con espinaca y pan",
+        "en": "Eggs with spinach and bread"
+      },
+      "portion": {
+        "es": "3 huevos revueltos con 1 taza de espinaca + 2 tajadas de pan",
+        "en": "3 eggs scrambled with 1 cup of spinach + 2 slices of bread"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_lu_08",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "tuna",
+      "plate": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "prep_min": 15,
+      "cost_tier": 2,
+      "ingredients": [
+        "tuna",
+        "pasta_wheat",
+        "tomato",
+        "onion"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Pasta con atún",
+        "en": "Pasta with tuna"
+      },
+      "portion": {
+        "es": "1 taza de pasta ya hecha + 1 lata chica de atún en agua + 2 cucharadas de tomate. Sin arroz",
+        "en": "1 cup cooked pasta + 1 small can of tuna in water + 2 tablespoons of tomato. No rice"
+      },
+      "boost": {
+        "es": "+½ lata de atún",
+        "en": "+½ can of tuna"
+      }
+    },
+    {
+      "id": "co_lu_09",
+      "slots": [
+        "lunch"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "chicken",
+      "plate": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "prep_min": 35,
+      "cost_tier": 2,
+      "ingredients": [
+        "chicken",
+        "rice",
+        "carrot",
+        "bell_pepper",
+        "onion"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Arroz con pollo en presa",
+        "en": "Rice with chicken thigh"
+      },
+      "portion": {
+        "es": "1 muslo o contramuslo sin piel, en trozos que se deshacen, + ½ taza de arroz ya hecho + zanahoria y pimentón. No pechuga",
+        "en": "1 skinless thigh or drumstick, in pieces that fall apart, + ½ cup cooked rice + carrot and bell pepper. Not breast"
+      },
+      "boost": {
+        "es": "+½ presa de pollo",
+        "en": "+½ piece of chicken"
+      }
+    },
+    {
+      "id": "co_lu_10",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "beans",
+      "plate": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "prep_min": 15,
+      "cost_tier": 1,
+      "ingredients": [
+        "beans",
+        "rice",
+        "egg",
+        "tomato",
+        "onion"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Fríjoles con arroz y huevo",
+        "en": "Beans with rice and egg"
+      },
+      "portion": {
+        "es": "1 taza de fríjoles ya cocidos + ½ taza de arroz ya hecho + 1 huevo + 2 cucharadas de hogao",
+        "en": "1 cup cooked beans + ½ cup cooked rice + 1 egg + 2 tablespoons of tomato-onion sauce"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_lu_11",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "fish_white",
+      "plate": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "prep_min": 25,
+      "cost_tier": 2,
+      "ingredients": [
+        "fish_white",
+        "potato",
+        "tomato",
+        "onion",
+        "cilantro"
+      ],
+      "optional": [
+        "cilantro"
+      ],
+      "name": {
+        "es": "Pescado sudado con papa",
+        "en": "Stewed fish with potato"
+      },
+      "portion": {
+        "es": "1 palma de tilapia o bagre en sudado + 1 papa mediana + tomate y cebolla",
+        "en": "1 palm of tilapia or catfish stewed + 1 medium potato + tomato and onion"
+      },
+      "boost": {
+        "es": "+½ palma de pescado",
+        "en": "+½ palm of fish"
+      }
+    },
+    {
+      "id": "co_lu_12",
+      "slots": [
+        "lunch"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "lentils",
+      "plate": [
+        1,
+        2,
+        1,
+        0
+      ],
+      "prep_min": 30,
+      "cost_tier": 1,
+      "ingredients": [
+        "lentils",
+        "potato",
+        "tomato",
+        "lettuce",
+        "carrot",
+        "onion"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Lentejas con papa y ensalada",
+        "en": "Lentils with potato and salad"
+      },
+      "portion": {
+        "es": "1 taza de lentejas + 1 papa mediana + medio plato de lechuga y tomate. Sin arroz",
+        "en": "1 cup lentils + 1 medium potato + half a plate of lettuce and tomato. No rice"
+      },
+      "boost": {
+        "es": "+½ taza de lentejas",
+        "en": "+½ cup lentils"
+      }
+    },
+    {
+      "id": "co_di_06",
+      "slots": [
+        "dinner",
+        "lunch"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "beef",
+      "plate": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "prep_min": 25,
+      "cost_tier": 2,
+      "ingredients": [
+        "beef",
+        "pasta_wheat",
+        "tomato",
+        "onion",
+        "carrot"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Pasta con carne molida",
+        "en": "Pasta with ground beef"
+      },
+      "portion": {
+        "es": "1 taza de pasta ya hecha + 1 palma de carne molida magra con 2 cucharadas de hogao + zanahoria. Sin arroz",
+        "en": "1 cup cooked pasta + 1 palm of lean ground beef with 2 tablespoons of tomato-onion sauce + carrot. No rice"
+      },
+      "boost": {
+        "es": "+½ palma de carne molida",
+        "en": "+½ palm of ground beef"
+      }
+    },
+    {
+      "id": "co_di_07",
+      "slots": [
+        "dinner",
+        "breakfast"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "egg",
+      "plate": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "prep_min": 12,
+      "cost_tier": 1,
+      "ingredients": [
+        "egg",
+        "beans",
+        "arepa_corn",
+        "tomato"
+      ],
+      "optional": [
+        "tomato"
+      ],
+      "name": {
+        "es": "Huevos con fríjoles y arepa",
+        "en": "Eggs with beans and arepa"
+      },
+      "portion": {
+        "es": "3 huevos revueltos + 1 taza de fríjoles ya cocidos + 1 arepa pequeña",
+        "en": "3 scrambled eggs + 1 cup cooked beans + 1 small arepa"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_di_08",
+      "slots": [
+        "dinner"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "chicken",
+      "plate": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "prep_min": 35,
+      "cost_tier": 1,
+      "ingredients": [
+        "chicken",
+        "yuca",
+        "tomato",
+        "onion",
+        "carrot"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Pollo sudado con yuca",
+        "en": "Stewed chicken with cassava"
+      },
+      "portion": {
+        "es": "1 muslo sin piel, hasta que se deshaga, + 1 trozo pequeño de yuca + zanahoria en el guiso. No pechuga",
+        "en": "1 skinless thigh, cooked until it falls apart, + 1 small piece of cassava + carrot in the stew. Not breast"
+      },
+      "boost": {
+        "es": "+½ presa de pollo",
+        "en": "+½ piece of chicken"
+      }
+    },
+    {
+      "id": "co_di_09",
+      "slots": [
+        "dinner",
+        "lunch"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "sardine",
+      "plate": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "prep_min": 12,
+      "cost_tier": 1,
+      "ingredients": [
+        "sardine",
+        "rice",
+        "tomato",
+        "lettuce",
+        "onion"
+      ],
+      "optional": [
+        "onion"
+      ],
+      "name": {
+        "es": "Sardinas con arroz y ensalada",
+        "en": "Sardines with rice and salad"
+      },
+      "portion": {
+        "es": "1 lata chica de sardinas en tomate + ½ taza de arroz ya hecho + medio plato de lechuga y tomate",
+        "en": "1 small can of sardines in tomato sauce + ½ cup cooked rice + half a plate of lettuce and tomato"
+      },
+      "boost": {
+        "es": "+½ lata de sardinas",
+        "en": "+½ can of sardines"
+      }
+    },
+    {
+      "id": "co_di_10",
+      "slots": [
+        "dinner",
+        "lunch"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "tuna",
+      "plate": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "prep_min": 15,
+      "cost_tier": 2,
+      "ingredients": [
+        "tuna",
+        "chickpeas",
+        "potato",
+        "lettuce",
+        "tomato"
+      ],
+      "optional": [
+        "tomato"
+      ],
+      "name": {
+        "es": "Atún con garbanzos y papa",
+        "en": "Tuna with chickpeas and potato"
+      },
+      "portion": {
+        "es": "1 lata chica de atún en agua + ½ taza de garbanzos ya cocidos + 1 papa mediana + medio plato de lechuga",
+        "en": "1 small can of tuna in water + ½ cup cooked chickpeas + 1 medium potato + half a plate of lettuce"
+      },
+      "boost": {
+        "es": "+½ lata de atún",
+        "en": "+½ can of tuna"
+      }
+    },
+    {
+      "id": "co_sn_06",
+      "slots": [
+        "snack"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "milk",
+      "plate": [
+        0.5,
+        0,
+        1,
+        0
+      ],
+      "prep_min": 8,
+      "cost_tier": 1,
+      "ingredients": [
+        "milk",
+        "oats"
+      ],
+      "optional": [],
+      "name": {
+        "es": "Avena con leche",
+        "en": "Oats with milk"
+      },
+      "portion": {
+        "es": "1 taza de leche caliente + 3 cucharadas de avena",
+        "en": "1 cup of hot milk + 3 tablespoons of oats"
+      },
+      "boost": {
+        "es": "+3 cucharadas de avena",
+        "en": "+3 tablespoons of oats"
+      }
+    },
+    {
+      "id": "co_sn_07",
+      "slots": [
+        "snack"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "cheese_fresh",
+      "plate": [
+        0.5,
+        1,
+        1,
+        0
+      ],
+      "prep_min": 5,
+      "cost_tier": 1,
+      "ingredients": [
+        "cheese_fresh",
+        "arepa_corn",
+        "fruit"
+      ],
+      "optional": [],
+      "name": {
+        "es": "Arepa con queso y fruta",
+        "en": "Arepa with cheese and fruit"
+      },
+      "portion": {
+        "es": "1 arepa pequeña + 1 tajada de queso campesino + 1 fruta",
+        "en": "1 small arepa + 1 slice of fresh white cheese + 1 fruit"
+      },
+      "boost": {
+        "es": "+1 tajada de queso",
+        "en": "+1 slice of cheese"
+      }
+    },
+    {
+      "id": "co_sn_08",
+      "slots": [
+        "snack"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "milk",
+      "plate": [
+        0.5,
+        1,
+        0,
+        1
+      ],
+      "prep_min": 3,
+      "cost_tier": 1,
+      "ingredients": [
+        "milk",
+        "fruit",
+        "peanut"
+      ],
+      "optional": [
+        "peanut"
+      ],
+      "name": {
+        "es": "Leche con fruta y maní",
+        "en": "Milk with fruit and peanuts"
+      },
+      "portion": {
+        "es": "1 taza de leche + 1 fruta + 1 cucharada de maní",
+        "en": "1 cup of milk + 1 fruit + 1 tablespoon of peanuts"
+      },
+      "boost": {
+        "es": "+1 cucharada de maní",
+        "en": "+1 tablespoon of peanuts"
+      }
+    },
+    {
+      "id": "co_sn_09",
+      "slots": [
+        "snack"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "egg",
+      "plate": [
+        0.5,
+        0.5,
+        0,
+        0
+      ],
+      "prep_min": 8,
+      "cost_tier": 1,
+      "ingredients": [
+        "egg",
+        "tomato"
+      ],
+      "optional": [],
+      "name": {
+        "es": "Huevos revueltos con tomate",
+        "en": "Scrambled eggs with tomato"
+      },
+      "portion": {
+        "es": "2 huevos revueltos con 2 cucharadas de tomate",
+        "en": "2 eggs scrambled with 2 tablespoons of tomato"
+      },
+      "boost": {
+        "es": "+1 huevo",
+        "en": "+1 egg"
+      }
+    },
+    {
+      "id": "co_sn_10",
+      "slots": [
+        "snack"
+      ],
+      "regions": [
+        "CO"
+      ],
+      "protein": "kumis",
+      "plate": [
+        0.5,
+        1,
+        0,
+        0
+      ],
+      "prep_min": 2,
+      "cost_tier": 2,
+      "ingredients": [
+        "kumis",
+        "fruit"
+      ],
+      "optional": [],
+      "name": {
+        "es": "Kumis con fruta",
+        "en": "Kumis with fruit"
+      },
+      "portion": {
+        "es": "1 taza de kumis natural sin azúcar + 1 fruta",
+        "en": "1 cup of plain unsweetened kumis + 1 fruit"
+      },
+      "boost": {
+        "es": "+½ taza de kumis",
+        "en": "+½ cup of kumis"
+      }
     }
   ]
 }
