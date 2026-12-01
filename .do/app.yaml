@@ -2,7 +2,7 @@
 # Secret values are NOT stored here: they are set once at creation and live encrypted in DO.
 # Update the live app with: doctl apps update <app-id> --spec <file with EV[...] secrets>
 name: fit-staging
-region: atl
+region: nyc
 
 envs:
   - key: ENVIRONMENT
