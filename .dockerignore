@@ -1,0 +1,12 @@
+# Only the API image is built from this repo (back/Dockerfile). Send just what it needs.
+*
+!back
+!rulesets
+back/.env
+back/.env.*
+back/.venv
+back/tests
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
