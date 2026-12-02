@@ -5,19 +5,35 @@
 | Field             | Value                                                                                                                                                                      |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Product**       | Not_name_fit_app — Recovery and body composition coach (LatAm positioning; real-client test stays in Colombia (es-CO); US clients are descriptive only / design target — imperial, English; no iOS decision; Q-V3-02 **closed**, PO 2026-11-11, A-022 deferred/descriptive) |
-| **Version**       | **v3 — November 11, 2026** (supersedes v2, October 29, 2026, and v1, July 22, 2026). v2 sections stay in place as the description of what is **built**; every v3 change is in the sections marked **[v3]** and in §0.3 |
+| **Version**       | **v3 — November 11, 2026** (supersedes v2, October 29, 2026, and v1, July 22, 2026), plus the **v4 delta — December 1, 2026 (§18)**. v2 sections stay in place as the description of what is **built**; every v3 change is in the sections marked **[v3]** and in §0.3; every v4 change is in §0.5 and §18, marked **[v4]** |
 | **Author / role** | Agent 04 — Tech Architect                                                                                                                                                  |
-| **Based on**      | `planing/app-flow.md` **v3** (§1.4, §1.5, §4, §5.1, §6.0–§6.8, §7.0, §8, §12.2b, §13, §14.1), `planing/PRD.md` **v3** (FR-A19…A23, B17…B29, C12…C16, D09…D12, E10; NFR-12…14; superseded-ID map), `lean/learning-log.md` (entry 2026-11-11: events-only instrumentation), the code in `back/` (Alembic up to `0006_slice_e_proposals`), `front/` (SQLite `SCHEMA_VERSION = 6`) and `rulesets/` |
+| **Based on**      | v3: `planing/app-flow.md` **v3** (§1.4, §1.5, §4, §5.1, §6.0–§6.8, §7.0, §8, §12.2b, §13, §14.1), `planing/PRD.md` **v3** (FR-A19…A23, B17…B29, C12…C16, D09…D12, E10; NFR-12…14; superseded-ID map), `lean/learning-log.md` (entry 2026-11-11: events-only instrumentation). **[v4]** adds the v4 section of `planing/implementation-plan.md` (steps 160–196, defaults V4-D1…D9) and the 2026-12-01 founder override in `lean/learning-log.md`. Code checked for this delta: Alembic head `0014_sleep_schedule_times`, `FLAGS_VERSION = "2026-11-16.1"`, `front/src/db/schema.ts` `SCHEMA_VERSION = 14`, `rulesets/recovery_ruleset.json` `1.2.0` |
 | **Authority**     | This TRD is authoritative for schema, API and client architecture. `planing/back-schema.md` is the backend data catalog and must match §6 of this document (v3: §6.8–§6.14). Where `app-flow.md` §12 / §12.2b and this TRD disagree, **this TRD wins**. `app-flow.md` §12.2b stays untouched as the **source** of the v3 data intent; §0.4 lists every place where this TRD refines or departs from it |
 | **Build scope**   | Full flow A–E (PO decision). **v2 is built (slices A–E, migrations `0001`–`0006`); v3 is not built** and is delivered as seven vertical slices in `planing/implementation-plan.md` (onboarding + units → Training setup → Today routine → guided session + rules → mesocycle closing → Food and Sleep setup → hardening) |
-| **Gate status**   | Learning gate **covered** by the 2026-10-29 override with six conditions (Agent 24, 2026-11-11; no new experiment ID, no A/B, thresholds untouched; instrumentation is **events only**, §10.5). Security gates (Agents 16, 17) and accessibility (Agent 15) are **not** overridden and apply to every v3 slice |
+| **Gate status**   | Learning gate **covered** by the 2026-10-29 override with six conditions (Agent 24, 2026-11-11; no new experiment ID, no A/B, thresholds untouched; instrumentation is **events only**, §10.5). **[v4]** The founder override of 2026-12-01 covers the v4 build: build now, validate in production. No pre-registered experiment card. Security gates (Agents 16, 17) and accessibility (Agent 15) are **not** overridden and apply to every v3 and v4 slice |
 | **Planning-only note** | This document contains **no code, no migration scripts and no ruleset content**. Schema is given as tables of columns, types and constraints; migrations are named and ordered but not written (§6.8) |
 
 ---
 
 ## 0. Changelog
 
-> Order of this section: the newest revision comes first (§0.3 v2 → v3, §0.4 departures from app-flow), then §0.1 (v1 → v2) and §0.2 (history). Section numbers were kept so existing references still resolve.
+> Order of this section: the newest revision comes first (§0.5 v3 → v4, §0.3 v2 → v3, §0.4 departures from app-flow), then §0.1 (v1 → v2) and §0.2 (history). Section numbers were kept so existing references still resolve. **[v4]** Step 162 names this delta "§15". §15 is already Risks. The delta is **§18**.
+
+### 0.5 v3 → v4 (this revision) **[v4]**
+
+Source: `planing/implementation-plan.md` v4 (steps 160–196) and the defaults of V4-D1…D9. **Architecture call: evolve, do not rewrite.** Same stack (Expo + SQLite, `rulesets/` with twins where a rule decides a plan or a score, FastAPI monolith, PostgreSQL). v3 text stays. Where v4 changes a v3 rule, the subsection says what it replaces.
+
+| Area | v3 | v4 | Section |
+| ---- | -- | -- | ------- |
+| Today hero | Daily routine list; `nextAction` / `NextActionCard` still in the tree until Step 153 | **Plan del día**: `DayPlan`, ≤ 3 items, one primary. Step 153 waits until Step 171 | §18.2 |
+| Recovery index | 0–100 hero | **"Energía de hoy"** (high / medium / low) is a label over the same band. 0–100 stays behind "¿Por qué?". Not recomputed | §18.4 |
+| Hard day | `minimal` session type specified, not generated (20–25 min in the v3 copy) | Generator produces `minimal`: 3 × 2 sets, 15–20 min, supersets. **Día mínimo** counts as a complete day | §18.3 |
+| Check-in | Full sheet (energy, mood, soreness) feeds the ruleset at normal confidence | Quick check-in (energy + pain yes/no) is the same ruleset at lower confidence (`1.3.0`) | §18.4 |
+| Experience | `novice` / `intermediate` / `advanced` | Adds `beginner`. RIR on the last set only; null RIR already accepted | §18.5 |
+| Body measures | Weight, value + unit, lock on ED / low-EA / obstetric | Waist in `body_measurements`, same lock sources (V4-D6) | §18.7 |
+| Navigation | Tabs include Sleep | Sleep becomes a stack screen when `v4_progress` is on (V4-D4) | §18.10 |
+| Promise | Band-adjusted sessions | **"Tu ruta de 4 semanas"**. No 12–16-week claim (V4-D1) | §18.1 |
+| Flags | `v3_*`, `FLAGS_VERSION` specified as `2026-11-11.1` (code is now `2026-11-16.1`) | Five `v4_*` flags, default `false`; bump to `2026-12-01.1` | §18.12 |
 
 ### 0.3 v2 → v3 (this revision) **[v3]**
 
@@ -80,8 +96,11 @@ TRD wins (authority row). Each item is also listed in the hand-off report.
 | 2026-10-29 | v2 — guided plan, mandatory onboarding, Slice A full spec, B–E outline |
 | 2026-11-11 | **v3** — minimal onboarding, per-block setup, units, inventory, per-set logs, daily routine, mesocycle closing, region copy keys, analytics allow-list v3 (this document; §0.3, §0.4) |
 | 2026-11-11 | **v3.1** — Agent 17 design review applied: Option B for the date of birth (PO), server-built system diffs, analytics without health state, no `DEFAULT 'CO'`, inward lb / in bounds, sync write guards, limits; findings map in §14.5 |
+| 2026-12-01 | **v4** — weight-loss pivot delta (§0.5, §18): `DayPlan`, `minimal` generator, quick check-in, `beginner`, migrations `0015` / `0016`, rulesets, analytics allow-list, flags. Founder override: build now, validate in production |
 
 > **Reading guide for v3.** Sections 1–17 keep their v2 numbering. v2 text that v3 replaces is **kept and marked `Superseded by §…`** (not deleted) so existing references from tests, security reviews and the QA checklist still resolve. New v3 material is added as subsections marked **[v3]** at the end of each parent section: rulesets §5.1, data §6.8–§6.14, API §7.13–§7.20, client §9.7–§9.10, analytics §10.5, flags §11.3, tests §12.4, slices §13.6–§13.8, security §14.4, risks T13–T24 (§15), next step §17.
+>
+> **[v4] Reading guide.** The weight-loss pivot is one section, **§18**, so §15 (risks) and §17 (next step) keep their numbers. Pointers at the end of §10.5, §11.3 and §17 name it. `planing/back-schema.md` §7.10 and §10.2 catalog the two migrations.
 
 ---
 
@@ -1677,6 +1696,8 @@ Source: learning-log 2026-11-11 condition 3, PRD NFR-04 and NFR-14. Same mechani
 
 **Metric mapping:** funnel A = `consent_accepted` → `about_you_saved`; funnel B = `setup_started{training}` → `plan_revealed`; per-step drop-off = `setup_step_completed` / `setup_exited` by block and step; never-opened-block share = users with `about_you_saved` and no `setup_started{block}` (the per-block lists are joined **inside PostHog on `analytics_id` only**, no values); routine funnel = `routine_item_shown → opened → completed` by kind; per-set completion = `sets_logged / sets_planned` buckets; closing series = `review_card_*{closing}`. All metrics read `region_bucket` and `app_locale`; US data is descriptive only (learning-gate condition 5).
 
+**[v4]** The v4 allow-list (events only, same stream-shape rule) is §18.11. Do not add those events here and a second time in code.
+
 ---
 
 ## 11. Feature flags (NFR-11)
@@ -1731,6 +1752,8 @@ Same mechanism as §11.1 (backend settings merged over code defaults, `GET /conf
 - **Food rollback is asymmetric.** Turning `v3_food_setup` off re-exposes v2 anchors to users who never answered F3 / F4. Therefore the server applies the safety gate "no anchors, no weight target, no weight tracking without `food_setup_completed_at`" **in both modes once Slice 6 has shipped** (flag off only changes the screens, not the gate) (T17).
 
 **Never behind a flag (v3 additions):** the 18+ date gate, the shared health check and its gating of Strength and light-activity, the Food F3 / F4 safety branches, the regional emergency copy resolution and the "US numbers unverified" fallback, the minimal-session shape for yellow / red, the no-kcal and no-"burned" copy rules.
+
+**[v4]** Five `v4_*` flags, the `FLAGS_VERSION` bump, and what stays on when they are off are in §18.12. The code value to bump is `2026-11-16.1`, not the `2026-11-11.1` string in the table above.
 
 ---
 
@@ -2119,3 +2142,291 @@ Supersedes the list above for v3 work (the v2 items are built). Build order and 
 4. **Nutrition Coach:** F4 completion moment (T18), `food_branches.v1`, `anchors.v2`, unit reference values. (**T20 closed 2026-11-11.**)
 5. **Agent 24 / 26:** the override of 2026-10-29 covers the build; confirm in the learning log that the 2026-11-11 conditions are recorded.
 6. **Agents 13 → 14 → 12 per slice** with 16 / 17 / 15 reviews, as in the implementation plan. First slice: Slice 1 (`0007`, §7.13, units).
+
+### 17.2 Next step (v4) **[v4]**
+
+**[v4] replaces** the v3 first-slice pointer above for work that starts at Step 162. The build order stays `planing/implementation-plan.md` (Slices 8–14). This TRD's delta is §18. Next build step is **163** (flags, default `false`). Agents 13 and 14 do not write `0015` / `0016` until the slice that owns them (Steps 177 and 180). Agent 17 reviews those revisions before merge.
+
+---
+
+## 18. v4 delta (weight-loss pivot) **[v4]**
+
+**December 1, 2026. Agent 04. Step 162.**
+
+Step 162 of `planing/implementation-plan.md` asks for this material as "§15". **§15 is already "Risks and open technical questions"** and is cited from this file (T13, T14, T20, the v3 reading guide) and from reviews. This delta is **§18** so those citations still resolve. It is the section Step 162 describes. Catalog of the two migrations: `planing/back-schema.md` §7.10 and §10.2.
+
+Product copy in quotes is es-CO. This section has no migration script and no ruleset body. Defaults V4-D1…D9 stand.
+
+### 18.1 Architecture call — evolve, do not rewrite
+
+Same stack as §3: Expo / React Native, SQLite offline-first, `rulesets/` (TS and Python twins **only where a rule decides a plan, a score or a proposal**), FastAPI modular monolith, PostgreSQL, capped LLM coach. No new service, no new database, no new auth.
+
+**[v4] replaces** the v3 product centre as the thing Today is built around. The recovery index stays the scorer (§4, §18.4). The screen centre becomes **program → Plan del día**.
+
+| Decision | Choice | Step |
+| -------- | ------ | ---- |
+| Beta promise (V4-D1) | **"Tu ruta de 4 semanas"**. `MESOCYCLE_WEEKS` for `beginner` is **4**, the same as `novice` (`back/app/modules/onboarding/domain/state.py`). No 12–16-week claim and no chained mesocycle in this cycle | 161, 177 |
+| Index label (V4-D3) | **"Energía de hoy"**: green → high, yellow → medium, red → low. The ruleset bands stay `green` / `yellow` / `red`. The client maps them. 0–100 stays `recovery_scores.value`, shown only behind **"¿Por qué?"** | 166 |
+| Tabs (V4-D4) | `Hoy · Entreno · Comida · Progreso`. Sleep is a stack screen | 183 |
+| RIR words (V4-D5) | "Ninguna" → **0**, "1 o 2" → **1**, "3 o más" → **3** | 175, 178 |
+| Waist lock (V4-D6) | Same sources as weight: `food_ed`, `food_lowea`, `screening_obstetric` | 180 |
+| Local state (V4-D7) | `day_mode`, `route_progress`, weekly snapshot: SQLite only (§18.9) | 171, 182, 188 |
+| Doctor pathway | None. PAR-Q limited track, F3 / F4, and regional emergency copy (for example 123 in Colombia) stay. The ActiveLimited **exit** becomes self-declared at Step 187 and is not one of the two migrations below | 187 |
+| Out of this cycle | Chained mesocycles / "Anti-rebote", human coach console, payments, guarantee, shift / travel plans, progress photos, exercise video, A/B tests, any kcal or macro | — |
+
+**North star (measurement, not a stored column).** "Weeks with the minimum met" = percent of the active weekly cohort with ≥ 75 % of planned sessions (`done` or `partial`) and ≥ 3 days with food logged, in weeks 3–4. Read with Step 196: D7 start-route completion, return after a missed week, and measurement kept to week 4. **Not computed on the eating-disorder or low-energy-availability branches.** The percent is a backend aggregate under the §10.5 suppression rule. It is not a PostHog formula and it carries no health value.
+
+**Reversibility class.** Durable architecture on the existing stack (production release, Step 195), **flag-reversible** until a later contract revision. Not throwaway experiment code. Detail in §18.14.
+
+### 18.2 `DayPlan` view-model (Steps 170–171)
+
+Client-only pure function. Proposed module: `front/src/today/dayPlan.ts`. No clock read inside the function (the logical day is an input), no network, no SQLite, no ruleset evaluation. The band is an input. **DayPlan does not recompute Energía de hoy.**
+
+**Inputs** (all required; use `null` when the slice that owns the value has not shipped):
+
+| Input | Values | Source |
+| ----- | ------ | ------ |
+| `dayKind` | `strength` \| `complementary` \| `walk` \| `rest` \| `null` | Plan `day_kinds` for the logical day. Which kind appears is still app-flow §5.1; this TRD does not restate it |
+| `band` | `green` \| `yellow` \| `red` \| `null` | Existing recovery score. `null` when there is no score yet |
+| `routeDay` | `1`–`7` \| `null` | **`null` until Slice 12.** The "Día N de 7" header is chrome, not one of the three items |
+| `foodFocus` | guide or meal-focus id \| `null` | Today's food emphasis. Not a logged meal and not grams |
+| `pendingLogs` | booleans: session, walk, food, check-in | What is still open. No values |
+| `dayMode` | `full` \| `minimal` | SQLite (§18.9). Default `full` |
+| `measuresLocked` | boolean | True when `weight_tracking_locked_at` is set. The function receives the boolean only |
+
+**Output:**
+
+| Field | Rule |
+| ----- | ---- |
+| `items` | Ordered array, length **1 to 3**. Each item: `id`, `kind` (`session` \| `food_focus` \| `track` \| `guide` \| `walk` \| `rest` \| `checkin`), `titleKey` (i18n, not a sentence with a number), `primary` (boolean) |
+| Primary | **Exactly one** item has `primary: true`. It is the first pending prescribed item |
+| `dayMode = minimal` | **Exactly two** items: move, then protein at the next meal. Move is the `minimal` session **or** a 10-minute walk (low band: rest or an easy walk, plus the protein item). The caller records the day **complete**, never partial and never failed. Copy that closes it: **"Con esto, hoy cuenta"** |
+| `measuresLocked` | No item whose kind is a weight or a waist prompt. Wins and the other items still return |
+| Determinism | Same input → same output (deep equal). Unit tests: day kind × band × mode × safety branch (Step 170) |
+
+**What it replaces.** **[v4] replaces** `nextAction` (`front/src/today/nextAction.ts`) and `NextActionCard` as the Today hero. Step 171 also retires `TodaySessionCard`. `RoutineList` renders the `DayPlan` items (`RoutineItemRow` kinds `food_focus`, `track`, `guide`). `routineForDay` (§9.10) stays the resolver of day-kind rows; `DayPlan` caps that list at three. Energía de hoy stays a **level-2** card and is not one of the three items.
+
+**Order versus v3 Step 153.** v3 Step 153 deletes `nextAction` and the legacy flags after the v3 flags have been on for one stable cycle. **[v4] replaces that timing:** Step 171 ships Plan del día and retires the two cards; Step 153 still deletes `nextAction.ts` and the legacy flags, and it runs **only after Step 171**, inside Step 194 (v4 flags on in staging for one stable week, then 153 and 157 cover v4). While `v4_day_plan` is off, Today stays the v3 routine list. The file `nextAction.ts` stays in the tree until Step 153 even if the flag is on.
+
+### 18.3 `minimal` session generator (Step 169)
+
+The type `minimal` already exists (`front/src/domain/types.ts`: `WorkoutSessionType` includes `"minimal"`). Nothing produces it. v3 copy said 20–25 min. **[v4] replaces that duration with 15–20 min.**
+
+| Rule | Value |
+| ---- | ----- |
+| Where | `rulesets/plan/plan_templates.v2.json` (the file id stays `plan_templates.v2` because stored plans pin `template_version`). `generator_version` **2.0.0 → 2.1.0** |
+| Shape | Derived from **that day's** session (same patterns, shortened). Exactly **3 exercises × 2 working sets**. `planned_minutes` is **15** when `session_minutes` is 15, otherwise **20**, and never above `session_minutes`. Structure: **supersets** |
+| Not a new session type | `beginner` is an experience (§18.5), not a seventh `session_type` |
+| Evaluators | TS in `front/src/plan/` and the Python twin in `back/app/modules/plan/domain/`. Shared fixtures. Both must agree |
+| Safety | `back/app/modules/proposals/domain/safety.py` `validate_applied_plan` gains a **positive** shape check for `session_type = minimal`: 3 exercises, 2 sets each, `planned_minutes` in 15–20. The existing `sets < 1` lower bound already allows 2 sets; the new check stops a long session from being labelled `minimal`. The existing `planned_minutes > session_minutes` check stays. A minimal session has to pass on both evaluators (Slice 9 exit gate) |
+
+A minimum day used ≥ 2 times a week for 2 weeks still proposes fewer days or minutes (the v3 rule, unchanged). The proposal goes through the existing pipeline. The reason the user picked ("Poco tiempo" / "Sin energía" / "Las dos") is **not stored and not an analytics property**.
+
+### 18.4 Quick check-in and Energía de hoy (Steps 166, 169)
+
+Same engine (`back/app/modules/recovery/domain/interpreter.py` `compute_score` and the TS twin). **One score.** The plan and the coach do not recompute it.
+
+Today `_score_checkin` requires `energy`, `mood` and `soreness`, and `_confidence_for` returns `high` when at least 3 factors are present and sleep is among them (`recovery_ruleset.json` **1.2.0**). A quick check-in cannot fill mood and soreness, so the ruleset must learn a mode. That is a semver bump, not a second file.
+
+| Piece | Decision |
+| ----- | -------- |
+| Version | `recovery_ruleset.json` **1.2.0 → 1.3.0**. Minor: a new optional input. Fixtures that omit it keep their outputs |
+| Input | `checkin.mode`: `full` (default) \| `quick`. `quick` carries `energy` (1–5) and `pain` (boolean). Mood and soreness are absent |
+| Score | `full` uses the current three-part formula. `quick` scores the check-in factor from **energy only**. **Pain does not enter the number** (pain yes still opens the existing area and triage UI, FR-C06). If mood and soreness are present, the interpreter treats the row as `full` |
+| Confidence | Ruleset key `thresholds.confidence.quick_cap: "medium"`. After `_confidence_for`, a `quick` row whose class would be `high` becomes `medium`. `medium` and `low` stay. That is the whole "lower confidence" change |
+| Fixtures | Existing parity set, plus one fixture where `quick` caps `high` → `medium`, and one where `quick` does not lift `low`. TS and Python |
+| Not in `safety.py` | The proposal validator does not score recovery. Step 169's `safety.py` edit is the minimal **session** shape only (§18.3) |
+| Label | Client only (Step 166): **"Energía de hoy"**, icon + word + colour, never colour alone. The 0–100 and the one-sentence reason sit behind **"¿Por qué?"** |
+
+### 18.5 Beginner (Steps 175–178)
+
+**Experience.** `training_experience` gains `beginner` (migration §18.7). The Python enum is `TrainingExperience` in `back/app/db/models.py` (`novice`, `intermediate`, `advanced` today). Profile and setup already reject a value outside that enum (`back/app/modules/setup/service.py`). Step 177 adds `beginner` in the same change as the migration. UI string: **"Estoy empezando"**. Lowest volume: **2–3 days × 20–30 min**. Home default before any inventory question: **"mi cuerpo + una silla"** (`bodyweight: true`, `chair_or_step: true`). Weights are asked only after "tengo pesas". Approximate classes reuse the band words already in `equipment_inventory.schema.json` (`light` / `medium` / `heavy`). That is a **schema minor** of the inventory document (`equipment_inventory.v1` → a 1.1.0 that still `additionalProperties: false`), not a column. Exact `{v, u}` weights stay valid. No new table.
+
+**Logging.** One tap logs a set ("Hice las N" / "Hice menos" / "No pude"). No beginner screen shows the string "RIR". The question **"¿Cuántas más podías hacer?"** is on the **last set only**, including outside beginner mode (**[v4] replaces** asking it on every working set, including `GuidedSetLogCard`). Mapping V4-D5: 0 / 1 / 3, stored in the existing `rir` column.
+
+**Null RIR — verified in code (2026-12-01).** `back/app/modules/logs/set_logs.py` reads `rir` and, when it is `None`, omits it. A present value must be an `int` from 0 to 6. The column is `SmallInteger`, nullable (`models.py`). **Null RIR is already accepted.** 0, 1 and 3 are inside 0–6. **No migration and no tighter CHECK.** The server does not learn "last set": a v3 client may still send RIR on every set until Step 178, and those rows stay valid. The outcome / closing rule (generator semver, parity) **reads RIR only from the last working set** and treats a missing last-set RIR as absent, not as 0. Earlier RIR values are ignored, not rejected.
+
+`beginner_mode` in Profile is this enum value, not a second column.
+
+### 18.6 Catalog fields (Step 176)
+
+On `plan_templates.v2` `exercise_catalog`. `cue_keys` (three i18n keys) and `media_ref` (nullable) **already exist** on current entries. v4 adds:
+
+| Field | Rule |
+| ----- | ---- |
+| `common_name_key` | i18n key. The common name is shown before the technical name. Optional on old entries. **Required on every id in `beginner_exercise_ids`** |
+| `alias_key` | i18n key, same requirement |
+| `cue_keys` | Length **3** on that subset. Copy is "Técnica en 60 s". Not inline sentences in the JSON |
+| `media_ref` | **Stays null.** Video is out of this cycle. A fixture fails if a beginner id has a non-null `media_ref` |
+
+Content owner: `training-coach`. Schema owner: Agent 04. es and en.
+
+### 18.7 Migrations `0015` and `0016` (Steps 177, 180)
+
+Alembic head verified in the repo: **`0014_sleep_schedule_times`** (`down_revision = 0013_v3_contract`). v3 revisions `0007`–`0013` are already files. The v3 sentence that called them "not executed" is stale.
+
+Linear chain, one head. Slice 11 may be **written** in parallel with Slice 10. It **merges** as `0016` on top of `0015`. Do not open a second head.
+
+| Revision | `down_revision` | Slice / step | What it does |
+| -------- | --------------- | ------------ | ------------ |
+| `0015_v4_beginner` | `0014_sleep_schedule_times` | 10 / 177 | `ALTER TYPE training_experience ADD VALUE 'beginner'` **alone**. No insert and no other statement uses the new value in this revision (same Postgres rule as `0010a`, §5.1). Optional inventory is not this migration (§18.5) |
+| `0016_v4_body_measurements` | `0015_v4_beginner` | 11 / 180 | New table `body_measurements` (§ below). New enum `body_measurement_unit` (`cm`, `in`), created in this revision before the table |
+
+**Downgrades.** `0015`: the enum value stays (Postgres cannot drop a value in place); the docstring says so. `0016`: drops the table. Waist rows are lost. The docstring says so. Flag off does **not** run the downgrade.
+
+#### `body_measurements` (module `logs`)
+
+Personal data, same class as body weight (not the encrypted special-category envelope). Sync skeleton matches `body_weight_logs`.
+
+| Column | Type | Constraint |
+| ------ | ---- | ---------- |
+| `id` | `UUID` PK | `gen_random_uuid()` |
+| `user_id` | `UUID` NOT NULL | FK → `users` ON DELETE CASCADE |
+| `client_id` | `UUID` NOT NULL | Unique `(user_id, client_id)` — the sync key |
+| `kind` | `TEXT` NOT NULL | `CHECK (kind IN ('waist'))`. One kind this cycle. The table name stays plural so a later kind is a check widening, not a new table |
+| `value` | `NUMERIC(5,1)` NOT NULL | As typed. Sanity, **not** a clinical band and **not** shown as a target: **cm 40.0–200.0**, **in 15.8–78.7** (inward so every accepted inch converts inside the cm check; factor 2.54). Nutrition Coach may widen these before Agent 13 writes the file |
+| `unit` | `body_measurement_unit` NOT NULL | `cm` or `in`. Not converted before storage |
+| `measured_on` | `DATE` NOT NULL | The **logical date** (client day boundary 04:00), same role as `body_weight_logs.measured_on` |
+| `updated_at`, `server_updated_at`, `created_at`, `deleted_at` | `TIMESTAMPTZ` | Same meanings as `body_weight_logs` |
+
+Indexes: `uq_body_measurements_client (user_id, client_id)`; partial unique `uq_body_measurements_day (user_id, kind, measured_on) WHERE deleted_at IS NULL`; `ix_body_measurements_pull (user_id, server_updated_at)`.
+
+**Lock (V4-D6).** No new lock column. The existing `user_profiles.weight_tracking_locked_at` is the lock, set from `lock_sources` `food_ed`, `food_lowea`, `screening_obstetric` (§6.13.1). A self-declared ActiveLimited exit (Step 187) **does not** clear it.
+
+**Write guards (§7.18, extended).** Push key `body_measurements`, `payload_version` 1 (no legacy shape). Same clock clamp, date window and batch caps as §7.18. Quota: ≤ 3 `body_measurements` rows per user per logical day (the one live row plus a correction and a tombstone). **While `weight_tracking_locked_at` is set, every write is rejected**, including tombstones, with the existing code `weight_tracking_locked`. The rest of the batch is applied. **Do not copy** `upsert_body_weight` in `back/app/modules/logs/sync_service.py`: that function **returns without writing and without an error** when the lock is set (verified 2026-12-01). BSEC-D-001 asked for a rejection. Waist implements the rejection. Changing the weight path is not this migration; Agent 17 can fold it into the same review if they want one behaviour.
+
+**Pull.** While the lock is set, pull **omits** `body_measurements` (a reinstall must not repaint a number the UI is required to hide). Export still returns the owner's rows. `body_weight_logs` pull today does **not** omit locked rows; waist does not copy that.
+
+**Shown value.** Weekly average only, with the unit. Never a single day. Thin series: **"Tendencia en 2 semanas"**. Client rule, not a column.
+
+**Export, delete, retention.** `GET /account/export` adds `body_measurements` and becomes `format_version: 3` (additive; version 2 clients ignore the key). Delete cascades with the user. Retention: until account deletion, same as body weight. No separate purge.
+
+**Coach grounding.** One token, **trend direction only**: `up` \| `down` \| `flat`, and only when two weekly averages exist **and** the lock is off. No value, no unit, no single day. When the lock is on, **or** when there are not two weeks, the key is **absent** (those two cases look the same, so the prompt does not reveal the lock). A grounding test asserts no numeral. Wins are not grounded.
+
+**Client SQLite.** The synced table is mirrored locally (offline log, then push), next `SCHEMA_VERSION` after the current **14** (`front/src/db/schema.ts`). PRD text that says 13 is behind the code. If another change takes 15 first, this mirror uses the next free integer. It is not one of the local-only keys in §18.9.
+
+### 18.8 Rulesets (Steps 169, 175, 182, 186, 191)
+
+Governance of §5 still applies: version bump, fixtures in the same change, and a Python twin **only when the server must decide the same thing**. Content is not written in this step.
+
+| Path | Semver | Twin | Why |
+| ---- | ------ | ---- | --- |
+| `rulesets/plan/plan_templates.v2.json` | file id unchanged; `generator_version` **2.1.0** | **TS + Python**, and `safety.py` for the minimal shape | The server verifies plans and proposals. A client-only generator would let the two diverge |
+| `rulesets/recovery_ruleset.json` | **1.3.0** | **TS + Python** | The server recomputes the score on sync. Pain stays out of the number (§18.4) |
+| `rulesets/schema/equipment_inventory.schema.json` | **1.1.0** (optional approximate class; exact weights still valid) | **TS (Zod) + Python (Pydantic)** | Both sides already validate the document |
+| `rulesets/program/start_route.v1.json` | `start_route.v1`, `schema_version` **1.0.0** | **Client only** | Seven days, one task list per day (ids and kinds, copy in i18n). D1–D7 content is Step 164 / 186. The server does not gate an endpoint on the day number. Week-2 still uses the existing plan generator. A twin is added later only if the server must prove D7 |
+| `rulesets/progress/wins.v1.json` | `wins.v1`, function **1.0.0** | **Client evaluator only** | Kinds: sessions done, protein meals, reps or load up, walk days. **Max 5.** The output type has **no streak field** and no "fallaste" string. Fixtures in TS. The weekly **decision** stays on `closing.v1` / the proposal pipeline. Wins are not pushed |
+| `rulesets/content/guides.v1.json` | `guides.v1`, `schema_version` **1.0.0** | **Client only** | Versioned offline JSON, locales `es` and `en`, title and body as i18n keys, tags, deep-link id. Bundled the way `recipes.v1` is bundled (`front` imports a copy; the canonical file stays under `rulesets/`). Schema `additionalProperties: false` and **no kcal, macro or gram field**. A block that is unsafe on the ED branch is omitted from that guide's body **for every user**, or replaced by a safe block. The guide **id stays in the catalog for every branch**, so `guide_opened` does not appear on one branch only (§10.5 stream-shape rule). A guide that cannot be made safe is not shipped |
+| `rulesets/nutrition/recipes.v1.json` | `schema_version` **1.0.0 → 1.1.0** (file id `recipes.v1` stays) | **Client only** | Verified: the only reader is `front/src/nutrition/meals/catalog.ts`. No Python evaluator, so tags do not need a twin. Add `situation`: `home` \| `no_cook` \| `eating_out` \| `delivery` (Casa · Fuera · Sin cocinar · Domicilio). Add optional `budget` as a closed list the Nutrition Coach names at Step 191; until that list is written the key is omitted. **No kcal and no macros** (V4-D9: "Delivery sin arruinar" is content only, after release, still without macros) |
+
+`start_route` day tasks are ids. DayPlan still returns at most three items; D1's three tasks are the cap, not a fourth row.
+
+### 18.9 Local-only state (V4-D7)
+
+One SQLite table `device_state`, **one row, not in `/sync/push` or `/sync/pull`**. Added at the next `SCHEMA_VERSION` when Step 171 lands. Later slices add nullable columns; they do not invent a second table.
+
+| Column | Values | Written by |
+| ------ | ------ | ---------- |
+| `day_mode` | `full` \| `minimal` | Step 171. The sheet reasons are not columns |
+| `day_mode_on` | logical date | Mode applies only on that date. Next day starts at `full` |
+| `route_started_on`, `route_day` (`1`–`7`), `route_completed_days`, `route_skipped_days` | route pointer | Step 188. A skipped day is stored so the UI can leave it blank. It is **never** rendered as failed |
+| `weekly_snapshot_json` | `{ iso_week, win_ids: string[≤5] }` | Step 182. Cache of the client evaluator. Recomputable. No measurements inside |
+
+Wiped on sign-out, delete and identity change, with the rest of SQLite (§9.5).
+
+**When a sync key is required** (not in this cycle):
+
+| State | Stays local until | Why the synced logs are not enough |
+| ----- | ----------------- | ---------------------------------- |
+| `day_mode` | A second device must show the same mode **before** the day is closed, or a Phase-2 guarantee must prove the mode itself | The work already syncs (`workout_logs.session_type = minimal`, or a `walk_log`). The mode is presentation. Do not sync the reason |
+| `route_progress` | Multi-device resume, or the guarantee must prove D7 from the server | **Accepted cost:** a reinstall can show the route header again. Plan rows stay on the server. Step 188 must not create a second plan when the pointer is missing: week-2 generation stays idempotent on the existing plan version. Losing the pointer does not delete logs |
+| Weekly snapshot | The exact five win ids must match on two devices | Otherwise each device recomputes from synced logs + `wins.v1` |
+
+### 18.10 Navigation (Step 183, V4-D4)
+
+When `v4_progress` is **off**, tabs stay `Hoy · Entreno · Comida · Sueño` (`MainTabs.tsx` route `Sleep`).
+
+When it is **on**:
+
+| Surface | Behaviour |
+| ------- | --------- |
+| Tabs | `Hoy · Entreno · Comida · Progreso`. Labels from i18n (Step 167 already removes the hard-coded English titles) |
+| Sleep | The same `SleepScreen`, registered as a **stack** screen. Route name stays **`Sleep`** so existing `navigate("Sleep")` keeps working. Reachable from Progreso and from Profile. Logs, `bed_time` / `wake_time`, and the 7–9 h target are unchanged. Sleep mini-onboarding is not a gate (FR-A23): baseline comes from the first logs |
+| Deep links | Notification responses and any linking entry that targeted the Sleep **tab** open that stack screen. Known call site besides the tab: `front/src/setup/useBlockGate.ts` (`navigation.navigate("Sleep")`). Agent 12 searches for the route name; there is no separate linking module in `front/src` today. The push payload does not need a new route string |
+| Flag off again | The tab returns. The stack registration can stay; the tab is what the flag chooses |
+
+### 18.11 Analytics allow-list (Steps 172, 184, 189, 193)
+
+Same mechanism as §10.5: typed allow-list, runtime drop, throw in `__DEV__`. **Events only. No health values.** Properties below are the whole set; anything else is dropped. **Identical event-name sequences** on the limited, ED, low-EA, obstetric, pain and clearance fixtures (the §10.5 negative test grows these events). No property carries a band, a reason, a measurement, a load, or RIR.
+
+| Event | Properties | Fired when | Step |
+| ----- | ---------- | ---------- | ---- |
+| `day_plan_viewed` | `item_count` (`1` \| `2` \| `3`) | Plan del día rendered | 172 |
+| `minimal_day_chosen` | **none** (no reason, no band) | The user confirms Día mínimo | 172 |
+| `day_closed` | **none** | The day is closed. "Complete" is **not** a property (a property that is only `complete` on the minimum path would mark that path) | 172 |
+| `weekly_review_viewed` | **none** | The review is shown | 184 |
+| `waist_logged` | **none** (no value, no unit) | A waist row is saved | 184 |
+| `wins_shown` | `count` bucket `0` \| `1-2` \| `3-5` | The wins list is shown. Not the win ids | 184 |
+| `route_day_completed` | `day` (`1`–`7`) only | A route day is marked done | 189 |
+| `route_completed` | **none** | D7 done | 189 |
+| `guide_opened` | `guide_id` (catalog id) | A guide is opened. Ids exist on every branch (§18.8) | 193 |
+| `meal_situation_chosen` | `situation` (`home` \| `eating_out` \| `no_cook` \| `delivery`) | **"¿Dónde comes hoy?"** Casa · Fuera · Sin cocinar · Domicilio | 193 |
+
+`flow_version` super property gains `v4` when any v4 flag is on; it does not encode which safety branch. The north star (§18.1) is not one of these events.
+
+### 18.12 Flags (Step 163)
+
+Same mechanism as §11.1. Add to `back/app/modules/config/flags.py` and `front/src/flags/defaults.ts`. **All five default `false`.** `FLAGS_VERSION` bumps from the code value **`2026-11-16.1`** to **`2026-12-01.1`**. The parity test of the two default lists stays. Server endpoints of a disabled flag return 404 `feature_disabled`, except the safety floors.
+
+| Flag | Controls | Off means | Requires (on) |
+| ---- | -------- | --------- | ------------- |
+| `v4_day_plan` | `DayPlan`, Día mínimo, quick-log sheet, `day_mode` | v3 `RoutineList` | `v3_today_routine` |
+| `v4_beginner_mode` | Experience `beginner`, approximate inventory, last-set question, one-tap sets | v3 experience list and the v3 set logger | `v3_guided_session` |
+| `v4_progress` | Progreso tab, waist, wins, weekly review, Sleep leaves the tab bar | Sleep stays a tab; no waist UI | `v3_today_routine` |
+| `v4_guides` | Guides and the meal-situation selector | v3 meal options; no guide screen | `v3_food_setup` |
+| `v4_start_route` | "Tu ruta de 7 días" and the redistributed setup order | v3 per-block setup order | the other four `v4_*` flags |
+
+**Not behind a flag:** 18+ gate, PAR-Q and the ActiveLimited track, F3 / F4 branches, the weight and waist lock, regional emergency copy, no-kcal copy. The sentence **"Mi médico me dio el visto bueno"** is removed in **both** flag states at Step 187 (safety copy is not reverted by turning a flag off). The limited track itself stays.
+
+### 18.13 Security plan for Agents 17 and 16
+
+Agents 15, 16 and 17 are not overridden. Agent 15's existing gate covers every new screen (the minimum-day sheet, the last-set question as a radiogroup, Progreso, the route header as one sentence, guides at 200 % text). The lists below are the security review, not that accessibility pass.
+
+**Agent 17 (backend, data, rulesets), before the owning slice merges:**
+
+1. `0015`: enum value added alone; downgrade note; API accepts `beginner` and still rejects unknown strings; `MESOCYCLE_WEEKS['beginner'] = 4`.
+2. `0016`: CHECKs, both uniques, cascade, no value in logs or in a 422 body, quota, clock clamp. Lock rejection uses `weight_tracking_locked` and does **not** silent-drop. Pull omits the table while locked. Export version 3 returns the rows to the owner only. Delete cascade test includes the table.
+3. Grounding: direction or absent key; fixture with a numeral fails. No waist value in Sentry.
+4. `safety.py` minimal shape and recovery **1.3.0** parity, including "pain does not change the number".
+5. RIR: null still accepted; 0 / 1 / 3 accepted; no new required field.
+6. Guides and recipes schemas cannot express kcal or macros.
+7. Step 187, when it arrives: self-declared exit stores a timestamp on the existing clearance pair if it can, and **never** a document upload and never a column for a clinician's name. If `clearance_kind` cannot say `self_declared`, that is a **later** `ADD VALUE` revision of its own, not `0015` or `0016`. It must not clear `weight_tracking_locked_at`.
+
+**Agent 16 (client):**
+
+1. Allow-list of §18.11, including the negative test (identical sequences, no value-like property).
+2. `device_state` and the waist mirror wiped on sign-out, delete and identity change. Waist and `day_mode` never in navigation params, analytics, logs or Sentry breadcrumbs.
+3. Locked branch: no weight and no waist on Progreso; wins still render; the events of §18.11 still fire in the same order.
+4. Flag off: Sleep tab, v3 Today, no beginner row, no guide entry. The doctor-exit string stays absent (§18.12).
+5. Beginner screens: the string "RIR" is absent in es and en. `media_ref` is not requested.
+6. `__DEV__` bypasses still unreachable in release. No new secret in `EXPO_PUBLIC_*`.
+
+### 18.14 Reversibility
+
+| Lever | Effect |
+| ----- | ------ |
+| All five flags off | v3 behaviour for Today, tabs, experience, food and setup order (§18.12). Rows already written are kept |
+| `0015` / `0016` | Additive. Rollback of the **product** is the flag, not a downgrade. A downgrade of `0016` deletes waist data; do not use it as the rollback |
+| Local `device_state` | Left in the SQLite file when a flag turns off (unread). Sign-out still wipes it |
+| Rulesets 2.1.0 and 1.3.0 | Old clients send no `checkin.mode` and no `minimal` session. Both stay valid. New servers still score a full check-in as 1.2.0 did |
+| Not reversible by a flag | Removal of the doctor-exit string (Step 187), and the safety floors |
+
+### 18.15 Open points (do not block Step 163)
+
+| # | Point | Owner |
+| - | ----- | ----- |
+| 1 | Waist sanity bounds (40.0–200.0 cm, 15.8–78.7 in) are a technical check. Widen or narrow **before** `0016` is written | Nutrition Coach, then Agent 13 |
+| 2 | `budget` enum values on recipes 1.1 | Nutrition Coach at Step 191 |
+| 3 | `upsert_body_weight` silent-drops while locked. Waist will not. Whether weight should reject too is an Agent 17 call, outside `0016` | Agent 17 |
+| 4 | V4-D2's stored timestamp is Step 187. It is not `0015` or `0016` | Agent 13 at Step 187, Agent 17 reviews |
+| 5 | Step 162's "§15" is this **§18** | Readers of the implementation plan |

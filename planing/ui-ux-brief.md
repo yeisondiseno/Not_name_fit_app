@@ -5,13 +5,15 @@
 | Field             | Value                                                                                                                                                                                             |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Product**       | Not_name_fit_app — Recovery and body composition coach for Latin America                                                                                                                          |
-| **Date**          | November 11, 2026 (v3; supersedes v1 of July 22, 2026). v3 changes are marked **[v3]** and summarized in the box below                                                                            |
+| **Date**          | December 1, 2026 (v4 delta, §19) · November 11, 2026 (v3; supersedes v1 of July 22, 2026). v3 changes are marked **[v3]** and summarized in the box below. v4 changes are marked **[v4]** and live only in §19 |
 | **Author / role** | Brand Strategy + UI/UX (design pipeline, agents 01–07)                                                                                                                                            |
 | **Based on**      | `investigation/01_reporte_investigacion.md`, `investigation/02_plan_de_negocios.md`, `planing/PRD.md` v3, `planing/app-flow.md` v3, `planing/TRD.md`, `.claude/agents/01-brand-strategist.md` (+ 02–07, 09) |
 | **Roadmap phase** | MVP (months 2–6), Android-first. v3 test cohort is **real clients in Colombia, in person, no A/B** (PO 2026-11-11); US is **design target / descriptive only**; **no iOS decision**, see §1.1 |
 | **Repo status**   | The v2 flow is built (`front/src/ui/`, `front/app/`). **v3 is not built**; this brief is the design input for it. Component status (exists / new) is in §8.4                                      |
 
 > **[v3] What changed in this version (Agent 09, November 2026).** Onboarding is now consent + one data step (sex, date of birth, weight, height, units); everything else moved into per-block mini-onboardings (Training, Food, Sleep). Navigation is `Today · Training · Food · Sleep`. Today is a **daily routine list**. Strength is a **guided, step-by-step session** with per-set logging and a rest timer. New surfaces: walk form, complementary checklist, rest confirmation, mesocycle closing card, place/equipment change, inventory picker, Units in Profile. Units, example foods and emergency numbers follow the **device region**, copy follows the **locale**; nothing assumes kg, cm or one country. Touch targets are **≥ 48 dp** (was 44). New: §1.1 platform/cohort risk, §8.4 component status, §10 rewritten, §12 and §13 extended, §18 contradictions with app-flow/PRD. Brand, color, typography, spacing and the recovery-band rules (§2, §4, §5, §6) are **unchanged** except the touch-target token.
+
+> **[v4] December 1, 2026.** Fat-loss pivot. The delta is **§19 only** (component inventory, copy principles, accessibility). It supersedes the tab line in §10 and the Today hierarchy in §8.3 / §10.2 where §19 says so. Color, type and spacing tokens are unchanged. Flows are in `planing/app-flow.md` v4.
 
 > **Purpose of this document.** This brief defines _how the app looks and feels_: brand foundation, experience principles, color, typography, spacing/layout, the component system, and the screen-by-screen UI/UX. It is the design source of truth that sits between the product docs (PRD/app-flow/TRD) and implementation. It resolves the brand direction from Agent 01 into concrete, buildable decisions for Agents 03–07 (color, typography, components, spacing, screen assembly). Every decision traces back to the research: _low friction, offline-first, honest about uncertainty, es and en with equal weight, wellbeing-safe, on mid-range phones._ **[v3]** The v1 wording "Spanish-first, Colombia, kg" no longer holds as an assumption: see §1.1.
 
@@ -923,5 +925,87 @@ Found while writing v3. This brief **does not edit** `app-flow.md`, `PRD.md` or 
 | 19 | app-flow §4.1 vs the Blocked rule | The sources give no recovery path for a user who mistyped the date of birth; v3 requires no data retained for Blocked users | None (delete and restart); flagged for PO | PO |
 | 20 | PRD A-022 / NFR-10 vs the v1 brief | v1 assumed Android, Colombia, es-CO, kg. **PO 2026-11-11:** test stays in Colombia; US is design target / descriptive only; no iOS decision | §1.1 updated to the locked decision; imperial + English remain design-target surfaces | PO (done); UI/UX (done here) |
 | 21 | `front/` vs v3 | `limits.ts` has only kg/cm constants; `YearPicker` captures only a year; `ProposalCard` has no metrics slot; session dots have no `partial`/`replaced`; no rest timer, walk form, inventory or unit toggle exist | Listed as modified/new in §8.4 | Agents 05/12 |
+
+---
+
+## 19. v4 delta (2026-12-01) **[v4]**
+
+Agent 09, from `lean/value/v4-evaluation-2026-12-01.md` part B and `planing/app-flow.md` v4. **This section is the v4 addition.** Sections 1–18 stay the v3 brief. Do not invent tokens: color, type and spacing stay §4, §5 and §6. New components are compositions of those tokens plus the §8.4 primitives.
+
+| Date | Revision |
+| ---- | -------- |
+| 2026-07-22 | v1 brief. Superseded by v3 where the box under the header says so. |
+| 2026-11-11 | v3 brief. Sections 1–18. Marked **[v3]**. |
+| 2026-12-01 | **v4 delta.** This section only. Marked **[v4]**. Founder override: build now, validate in production. Agents 15 / 16 / 17 still review code. |
+
+**[v4] replaces**, when the matching flag is on: the tab line in §10 (`Hoy · Entreno · Comida · Progreso`; Sueño becomes a stack screen); the Today level-1 hero in §8.3 and §10.2 (Plan del día, not the routine list and not the 0–100 number); the daily check-in sheet (§10, **"Registro de 30 s"**); the Sleep mini-onboarding (§10.12); the plan-reveal ending (§10). The band rules in §4.1 and §8.3 still govern **"Energía de hoy"**: same three bands, icon + word + color, never color alone. es-CO words **"Alta" / "Media" / "Baja"** (en: high / medium / low) label green / yellow / red. The 0–100 number moves behind **"¿Por qué?"**.
+
+### 19.1 Component inventory (evaluation B3)
+
+Status words match the evaluation. "Planned in §8.4, not built" means the v3 brief already named the component and the repository still does not have it. No new color, type size or spacing token is required for this list.
+
+**Reuse**
+
+`Button`, `Card`, `Text`, `Num`, `Banner`, `Sheet`, `Snackbar`, `Skeleton`, `EmptyState`, `SegmentedControl`, `ChipMultiSelect`, `NumberStepper`, `Slider`, `TrendMini`, `CoachChat`, `SleepLogForm`, `NutritionCheckin`, `WalkForm`, `ComplementaryChecklist`, `RestConfirm`, `GuidedRestTimer`, `ProposalCard`, `MealsCard` / `MealSlotSection` / `RecipeOptionCard` / `RecipeDetailSheet`, `FoodPrefsSheet`, `AnchorsCard`, `OnboardingScaffold`.
+
+**Adapt**
+
+| Component | v4 change |
+| --------- | --------- |
+| `RoutineList` | Becomes **Plan del día**: ≤ 3 items, exactly one primary CTA |
+| `RoutineItemRow` | Adds kinds `food_focus`, `track`, `guide` beside the v3 kinds |
+| `RecoveryIndexCard` | Variant **"Energía de hoy"**: icon + word + color, medium weight (level 2). Number only in the **"¿Por qué?"** sheet |
+| `BandPill` | Labels es-CO **"Alta" / "Media" / "Baja"** (en: high / medium / low). Still icon + word + color |
+| `CheckinScales` | Quick variant inside **"Registro de 30 s"** (energy + pain yes/no). Full scales stay the detail path |
+| `GuidedSetLogCard` | Beginner path becomes `SetRow`: one tap, stepper only on **"Hice menos"**. RIR control on the **last set only**, for every user |
+| `WeightCard` | Adds waist (cintura). Moves from Food to **Progreso** |
+| `TodayAccumulatedSection` | Drops the weight trend once Progreso exists. Walk count stays **count-up** (`app-flow.md` §5.1); not **"{{count}} de {{goal}}"** |
+| `GoalOptionGrid` | **"Bajar de peso"** first. No preselection |
+| `MainTabs` | Four tabs, labels from i18n: `Hoy · Entreno · Comida · Progreso` |
+
+**New**
+
+| Component | Role | Built on |
+| --------- | ---- | -------- |
+| `RouteProgress` | **"Día N de 7"** during **"Tu ruta de 7 días"**. One sentence for the screen reader | `Text`, `Num` |
+| `MinimalDaySheet` | **"¿Día complicado? Haz lo mínimo"**. Reasons **[Poco tiempo] [Sin energía] [Las dos]**. **"Volver al plan completo"** stays on the sheet | `Sheet`, `Button` |
+| `QuickLogSheet` | **"Registro de 30 s"** | `Sheet`, `CheckinScales`, `SleepLogForm` |
+| `WinsList` | **Victorias pequeñas**, max 5, count up | `Card`, `Text` |
+| `WeeklyReviewScreen` | Flow E in `app-flow.md` §15.1 | `WinsList`, `ProposalCard`, `TrendMini` |
+| `ProgressScreen` | The Progreso tab | `WeightCard`, `WinsList`, `ListRow` (Sleep entry) |
+| `GuideScreen` + `GuideCard` | Offline guides, es / en | `Card`, `Text`, `Button` |
+| `TechniqueSheet` | **"Técnica en 60 s"**: 3 cues, no video | `Sheet`, `Text` |
+
+Already named in §8.4 and still not built, now required by v4: `SetRow`, `LoadStepper`, `MediaSlot` (collapses to the 3 cues; video is out of this cycle), `UnitNumberField` (needs the waist variant, **cm / in**, same pattern as weight), `ReferralCard`.
+
+**Retire** (once Plan del día ships; §8.4 already listed them): `NextActionCard`, `TodaySessionCard`.
+
+### 19.2 Copy principles (evaluation B4)
+
+Extends §13.1. User-facing strings below are es-CO; en ships the same meaning. No new tone token.
+
+- Trends, not days: **"Mira tu promedio de la semana, no el peso de hoy."**
+- Minimums, not maximums: **"Si solo haces 2 cosas hoy, que sean estas."** Never "sin excusas".
+- No good or bad food: **"Pan sí: uno al día, el que más te guste."** Out of both locales: "pecado", "cheat", "quemar", "ganarte la comida".
+- Common exercise name first. Effort is **"Te quedaban 2 más"**, not the string "RIR", on a beginner screen. The last-set choices are **"Ninguna"** / **"1 o 2"** / **"3 o más"**.
+- Rest and the minimum count: **"Hoy descansaste. También es avanzar."** A minimum day closes with **"Con esto, hoy cuenta"**.
+- Honest pace, only where a rate is allowed: **"0,5–1 kg por semana es buen ritmo; algunas semanas no verás cambio y es normal."**
+- Wins do not mention the scale or the body. Out: **"abdomen plano"**, **"flacidez"**. No streaks, no **"fallaste"**.
+- No new doctor pathway. Safety floors stay, including **"Si sientes dolor en el pecho, para y llama al 123"** (the number is the regional key; 123 is the Colombia example). es-CO vocabulary: **domicilio**, **corrientazo**, **almuerzo**.
+- Promise the user can see: **"Tu ruta de 4 semanas"**. Not a 12–16-week claim.
+- Food selector: **"¿Dónde comes hoy?"** with **Casa · Fuera · Sin cocinar · Domicilio**. Still no kcal and no macros.
+
+### 19.3 Accessibility notes (evaluation B5)
+
+For Agent 15. Uses the checks already in §12 (contrast, focus, ≥ 48 dp, 200 % text, reduce-motion, icon + word + color). No new target size and no new color.
+
+- `RouteProgress` is announced as **one sentence** (example: **"Día 3 de 7, 2 completados"**), not as three separate numbers.
+- **"Energía de hoy"** is icon + word + color, and the word is announced when it changes. Color is never the only signal (§4.1).
+- **"¿Cuántas más podías hacer?"** is a radiogroup. The three options are real radio items, not a text field.
+- Session result buttons (**"Hice las 10"**, **"Hice menos"**, **"No pude"**) are **≥ 48 dp** and stacked. They do not sit side by side at a width that drops under 48 dp.
+- **"Volver al plan completo"** is a visible control on the minimum-day sheet. It is not a toast and it does not disappear on a timer (WCAG 2.2.1).
+- Trends use an arrow **and** a word, with alternative text. No celebration animation. Honor `prefers-reduced-motion` (§11).
+- Guides use heading roles (`header`), stay readable at **200 %**, and put no text inside images.
+- The four tab labels are text plus an icon, from i18n, in es and en. The Sleep stack screen keeps a visible name (**Sueño**) and is reachable from Progreso and Profile without a tab.
 
 ---

@@ -2,9 +2,9 @@
 
 | Field | Value |
 | ----- | ----- |
-| **Date** | October 19, 2026 |
+| **Date** | October 19, 2026 (baseline). **[v4] revision: December 1, 2026.** |
 | **Owner** | Agent 24 — Lean Strategist |
-| **Source** | [`lean-canvas.md`](lean-canvas.md) (all boxes `[assumed]`) |
+| **Source** | [`lean-canvas.md`](lean-canvas.md) (all boxes `[assumed]`). **[v4]** canvas revision 2026-12-01, `planing/implementation-plan.md` steps 160–196, `lean/learning-log.md` founder override 2026-12-01. |
 | **Scoring** | Risk = how badly the business breaks if wrong (1–5). Uncertainty = how little evidence we have (1–5). Score = Risk × Uncertainty. Ties break toward problem-side assumptions (problem/solution fit before product/market fit). |
 
 | ID | Assumption | Canvas box | Risk (1–5) | Uncertainty (1–5) | Score | Rank | Test method |
@@ -108,7 +108,43 @@ Notes:
 - **Cohort dependence of the other v3 assumptions.** A-020, A-024, A-025 and A-026 do not depend on the US cohort and are read on Colombian users. **A-021** (equipment inventory) is read on Colombian users too; the US-typical increments in `app-flow.md` §6.7 (5 lb steps, 45 lb bar, plates) are a market assumption and are **deferred**, not tested. With A-022 and A-023 parked, the active v3 list is A-021, A-024, A-025, A-020, A-026 (thresholds still to define with the first data, set by the PO before each run).
 - Vetoed as inputs for all of the above: total users, signups, downloads, total sets or sessions logged without a denominator.
 
+### [v4] additions (2026-12-01, weight-loss pivot)
+
+**[v4] replaces** the cycle-1 focus for the build that is starting now. It does not delete the tables above, and it does not adopt A-019. Every row below is `[assumed]`. The founder override of 2026-12-01 (`lean/learning-log.md`) says build now and validate in production. These assumptions are **read at implementation-plan Step 196**, not pre-build. No new experiment card is opened here. Thresholds are **not** set in this file (V4-D8: the founder writes them before the reading, never after).
+
+Next free ID on this date, read from the tables above, was **A-027**. It is reserved for the EXP-007 candidate so the A-020 clash is fixed before the v4 sequence. v4 assumptions are **A-028…A-032**.
+
+Ties still break toward problem-side assumptions, then lower ID. Scores use the same 1–5 × 1–5 scale. Nothing here is a success, kill, or persevere call. Agent 26 makes that call at Step 196, in `lean/pivot-decision.md`.
+
+**A-019 stays candidate / not adopted.** The v4 wedge (fat loss + little time) is the direction A-019 pointed at, narrowed further. Adopting A-019 as the wedge is still a customer-need pivot for Agent 26. The override builds that direction anyway. This section does not record the pivot as evidence. A-032 is the production assumption that links to A-019 and to the EXP-006 draft.
+
+**[v4] supersedes, without editing the rows:** A-002 is no longer the wedge this build aims at (A-032 is the problem bet). A-007 is no longer the behaviour bet (A-028 is: follow the minimum plan; **"Energía de hoy"** still picks the session version). A-020's Sleep mini-onboarding and plan-reveal path are replaced for a new user by **"Tu ruta de 7 días"** (A-029). A-020's row is unchanged and is not renumbered. A-024 (per-set logging with load and RIR) does not apply inside `beginner` (A-030). A-026 (daily routine list) is narrowed: **Plan del día** is the Today hero (A-028).
+
+#### ID clash — A-027 (EXP-007 candidate, not a v4 product bet)
+
+The draft `lean/concierge/participants/P3/borrador-EXP-007.md` called a new assumption "A-020 candidata". A-020 already exists (v3: mini-onboarding per block). The reference in that draft now says **A-027**. Nothing else in that draft was edited. The sentence there that says the assumption does not enter this file until there is a decision is now stale: it is entered here as **candidate / not adopted**, which is not a decision to adopt it.
+
+| ID | Assumption | Canvas box | Risk | Uncertainty | Score | Combined position | Test | Status |
+| -- | ---------- | ---------- | ---- | ----------- | ----- | ----------------- | ---- | ------ |
+| A-027 | A goal-based personalized plan with human follow-up is something people both use and pay for. Source wording in the EXP-007 draft (Spanish): "Un plan personalizado por objetivo, con seguimiento humano, es algo que la gente usa y por lo que paga". | Revenue (and Solution: human delivery) | 4 | 5 | 20 | **Not ranked.** A score of 20 would sit with A-014. Excluded from the active list because it is not adopted. | EXP-007, only if the founder pre-registers that draft. It does not gate v4. Learning-log 2026-12-01: EXP-007 informs Phase 2 (human coach, payments). | **Candidate / not adopted (2026-12-01).** Adopting it as the wedge is a pivot Agent 26 decides. Not a v4 slice assumption. |
+
+#### v4 assumptions — read at Step 196, not pre-build
+
+| ID | Assumption | Slice | Risk | Uncertainty | Score | Combined position | Observed through (events only, no values) | Threshold |
+| -- | ---------- | ----- | ---- | ----------- | ----- | ----------------- | ------------------------------------------ | --------- |
+| A-032 | **(e)** The weight-loss promise pulls more qualified users than the recovery promise. Links to **A-019** (candidate, not adopted) and to [`exp-006-ads-smoke-test-draft.md`](exp-006-ads-smoke-test-draft.md) (not pre-registered). That draft's arm B is consistency / time, not fat loss; this row does not rewrite the draft. | — (no in-app A/B; A/B is out of this cycle) | 5 | 5 | 25 | After A-002 and A-019, before A-007 (score 25, problem-side) | **Read at Step 196, not pre-build.** Step 196 has no recovery arm, so the cohort recruited on the fat-loss promise is the production signal (north star, qualified enough to be in the active weekly cohort). A head-to-head against recovery stays the EXP-006 draft. | Not set here. Not pre-build. A single-arm cohort does not by itself prove "more than recovery". |
+| A-028 | **(a)** People with little time who want to lose fat will follow a minimum daily plan in the app: **Plan del día** (≤ 3 items, exactly one primary CTA) on a normal day, and **Día mínimo** ("¿Día complicado? Haz lo mínimo" → move: `minimal` session 15–20 min or a 10-minute walk, plus protein at the next meal) on a hard day. The minimum day counts as a complete day. | 9, 14 | 5 | 5 | 25 | After A-007 (score 25, solution). **[v4]** working behaviour bet | **Read at Step 196, not pre-build.** North star: % of the active weekly cohort, weeks 3–4, with ≥ 75% of planned sessions done or partial and ≥ 3 days with food logged. Session outcome and food-log days only. No health values. | Not set here. V4-D8: founder writes it before the Step 196 reading. |
+| A-031 | **(d)** A 4-week promise ("Tu ruta de 4 semanas") is enough to retain users to week 4. No 12–16-week claim until chained mesocycles ship (V4-D1). | 8, 14 | 4 | 5 | 20 | With A-006 / A-014 (20). UVP, so ahead of A-029 and A-030 inside this score | **Read at Step 196, not pre-build.** Share of the releasing cohort still in the active weekly cohort in week 4. | Not set here. V4-D8. |
+| A-029 | **(b)** "Tu ruta de 7 días" (one task a day, "Día N de 7", a skipped day never shown as failed) raises week-1 activation, read as D7 route completion. **[v4] replaces** A-020 as the activation bet for a new user. A-020 is not edited. | 12, 14 | 4 | 5 | 20 | With A-014 (20), after A-031 | **Read at Step 196, not pre-build.** `route_day_completed` (day number only), `route_completed`. | Not set here. V4-D8. |
+| A-030 | **(c)** Beginners can log a session with one tap and without help. Experience option "Estoy empezando" (`beginner`). Home defaults to "mi cuerpo + una silla". RIR is asked only on the last set, as "¿Cuántas más podías hacer?" (Ninguna / 1 o 2 / 3 o más → 0 / 1 / 3). Beginner screens do not show the string "RIR". | 10, 14 | 4 | 5 | 20 | With A-014 (20), after A-029 (logging mechanic, furthest from the problem) | **Read at Step 196, not pre-build.** Beginner session outcome mix; one-tap sets logged (counts). No loads, no RIR values. | Not set here. V4-D8. |
+
+Vetoed as inputs for A-028…A-032: downloads, content views, recipes opened, total sessions with no denominator, signups, page views, followers. Measurement kept to week 4 (waist and weekly weight average) is a Step 196 **input**, not its own assumption here, and it is not computed on the eating-disorder or low-energy-availability branches. Return after a missed week is the other Step 196 input and is part of how A-028 and A-031 are read. PRD §3.4 may still show placeholder IDs A-027…A-033; those placeholders were waiting on this file. The IDs in the two tables above are the ones that count.
+
+**Active v4 list, by score:** A-032 (25), A-028 (25), A-031 (20), A-029 (20), A-030 (20). A-027 is off this list.
+
 ## Cycle 1 focus
+
+> **[v4] replaces this focus for the weight-loss build (2026-12-01).** The focus is A-032 (fat-loss promise vs recovery) and A-028 (follow the minimum plan), then A-031, A-029 and A-030. They are read in production at Step 196, not pre-build. A-027 is not in the focus. The list below is the cycle-1 focus and stays as history. No experiment card is added. G1 and G2 stay unmet and do not block slices 8–14.
 
 > **2026-11-03 update.** Focus unchanged in order, with one addition: problem interviews now probe
 > A-002 against A-019 explicitly. EXP-001 fielding is extended once to 2026-11-10 with instrument v1.1
@@ -121,6 +157,14 @@ The survey also collects secondary signal on A-003, A-004, A-005, A-006, A-009, 
 
 ## What would have to be true
 
+**[v4] replaces the bullets below as what this build needs (2026-12-01).** The bullets stay as the recovery-wedge history.
+
+- People 25–45 in Colombia who want to lose fat and have little time will follow **Plan del día** and **Día mínimo** in the app (A-028).
+- **"Tu ruta de 7 días"** gets them through week 1 (A-029).
+- Someone who picks "Estoy empezando" can log a one-tap home session without help (A-030).
+- **"Tu ruta de 4 semanas"** is a long enough promise to still be there in week 4 (A-031).
+- That fat-loss promise brings more qualified users than the recovery promise (A-032, linked to A-019 and the EXP-006 draft).
+
 - A meaningful share of people who train ≥3×/week in Colombia live with accumulated fatigue as a recurring, costly problem — not a once-a-year annoyance.
 - They rank it as a top problem, not below "what to eat" or "seeing results."
 - Their current method (feel, fixed plan, wearable score, coach) leaves a gap they recognize.
@@ -128,6 +172,16 @@ The survey also collects secondary signal on A-003, A-004, A-005, A-006, A-009, 
 - They actually follow that decision often enough to see value.
 
 ## What evidence would make us abandon this
+
+**[v4] replaces the bullets below for the weight-loss wedge (2026-12-01).** No number is pre-registered here. V4-D8: the founder writes the Step 196 thresholds before the reading. The shape of an abandon signal, once those thresholds exist:
+
+- The north star (A-028) on the weeks 3–4 active cohort is in the kill zone the founder wrote down before looking.
+- D7 completion of **"Tu ruta de 7 días"** (A-029) is so low that week-1 activation failed.
+- Beginners do not finish one-tap sessions (A-030).
+- The cohort recruited on a 4-week promise is gone before week 4 (A-031).
+- A later, pre-registered comparison (the EXP-006 draft, rewritten so one arm is actually fat loss) shows the recovery promise pulling as many qualified users as fat loss (A-032). Step 196 alone, with no recovery arm, cannot abandon A-032.
+
+The cycle-1 kill lines stay in force for the v3 card. They are not the v4 readout.
 
 - Fewer than 20% of qualified respondents report a fatigue episode in the last 6 months (A-001).
 - Recovery / fatigue is in the top-3 frustrations of fewer than 10% of qualified respondents, **or** another frustration is chosen at least twice as often (A-002). This would be input for a **customer-need pivot**, decided by Agent 26.
@@ -137,3 +191,5 @@ The survey also collects secondary signal on A-003, A-004, A-005, A-006, A-009, 
 ## Domain pacing
 
 Default **1–2 week experiment loop**, 90-day validation cycle. This is consumer health and wellness, not a regulated medical device. However, recommendations touch physical health: the concierge pilot must keep the PRD safeguards (no medical diagnosis, refer to a professional on acute pain or injury, non-aversive language). The survey and pilot collect health data, so they need explicit consent under Colombian data protection law (Ley 1581 de 2012).
+
+**[v4] replaces the 1–2 week pre-build loop for this pivot (2026-12-01).** The founder override moves validation to production. The loop is: build slices 8–14, release, read four weeks of the production cohort (Step 196). That is longer than 1–2 weeks because validation was moved, not because this is hardware, biotech, or a regulated device. Do not force a pre-build experiment card onto v4. **[v4] replaces** "refer to a professional" in the sentence above as a pathway in plans or copy. Safety floors stay, and they are not a doctor pathway: PAR-Q limited track (ActiveLimited) with a self-declared exit (no "Mi médico me dio el visto bueno"), F3 / F4 eating-disorder and low-energy-availability branches, pain triage, regional emergency copy (for example 123 in Colombia). Events-only analytics. Agents 15, 16 and 17 are not overridden. Ley 1581 still applies wherever health data is collected.

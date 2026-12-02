@@ -178,3 +178,18 @@ Consequences:
 
 | Owner | Founder (decision) · Training Coach + Nutrition Coach (wording parity) · Agent 12/14 (ruleset) |
 | Cycle status | **Open.** No `pivot-decision.md` |
+
+---
+
+## 2026-12-01 — Founder override: v4 weight-loss pivot, validation in production
+
+| Field | Value |
+| ----- | ----- |
+| Event | Founder decided to build the weight-loss offer (`lean/value/init_offers.md`) now and validate it in production, without waiting for EXP-007 or a signed pivot |
+| Decision | Build v4 (`planing/implementation-plan.md`, steps 160–196). Customer-segment + customer-need pivot **in build only**: canvas boxes stay `[assumed]`; nothing here is evidence |
+| Evidence on hand | Survey v1.0 (n = 10 qualified: time 6/10, consistency 5/10, recovery 1/10), VOC-001 (desk data), concierge wave 0 (P1–P3, n = 3). Not decision-grade |
+| Replaces | Agent 24 / 26 pre-build confirmations for v4 slices; v3 Step 159 is replaced by v4 Step 196 (production readout) |
+| Not overridden | Agents 15 / 16 / 17 on every slice; safety branches (PAR-Q limited track, F3 / F4, regional emergency copy); events-only analytics; no threshold edited after data exists |
+| EXP-007 | Keeps running as a concierge test (payment readout ≈ 2026-12-21). It informs Phase 2 (human coach, payments); it does not gate v4 |
+| Readout | 4 weeks after the production release: north star "weeks with the minimum met" + D7 start-route completion. Thresholds fixed (V4-D8) before reading. Agent 26 fills `pivot-decision.md` then |
+| Cycle status | **Open.** |
