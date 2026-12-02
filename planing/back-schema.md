@@ -5,12 +5,12 @@
 | Field             | Value                                                                                        |
 | ----------------- | -------------------------------------------------------------------------------------------- |
 | **Product**       | Not_name_fit_app — Recovery and body composition coach for LatAm                             |
-| **Date**          | July 22, 2026 (v1) · October 29, 2026 (v2) · **November 11, 2026 (v3)**                      |
+| **Date**          | July 22, 2026 (v1) · October 29, 2026 (v2) · November 11, 2026 (v3) · **December 1, 2026 (v4)** |
 | **Author / role** | Architecture (`architect` agent)                                                             |
 | **Based on**      | `planing/TRD.md` (source of truth), `planing/PRD.md`, `planing/app-flow.md`                  |
 | **Scope**         | Backend only — `back/` (FastAPI), PostgreSQL schema, ports/adapters, migrations, sync design |
 | **Roadmap phase** | MVP (months 2–6), Android-only closed beta 100–300 users in Colombia. **v3 note (PO 2026-11-11):** real-client test stays in Colombia (es-CO); US clients are descriptive only / design target (imperial, English); no iOS decision (Q-V3-02 closed) |
-| **Repo status**   | **v1 and v2 are implemented in `back/` (Alembic `0001`–`0006_slice_e_proposals`).** v3 is **specified, not built**: it is in `TRD.md` §6.8–§6.14 and in §7.9, §5.1, §6.1 and §10.1 of this catalog (migrations `0007`–`0013`, not executed) |
+| **Repo status**   | **v1 and v2 are implemented in `back/` (Alembic `0001`–`0006_slice_e_proposals`).** The November 2026 note below called v3 "specified, not built". **[v4] replaces that status:** Alembic head is **`0014_sleep_schedule_times`** (`0007`–`0013` are in `back/alembic/versions/`). v4 revisions **`0015_v4_beginner`** and **`0016_v4_body_measurements`** are specified in §7.10 and §10.2 and are **not executed** |
 
 > **v2 note (2026-10-29, Agent 04).** `planing/TRD.md` v2 §6 is authoritative for the Slice A schema (goal enum v2, onboarding columns, `health_screenings`, `recurring_activities`, `users.analytics_id`, `consents.policy_locale`). This catalog is updated in §5, §7.8 and §13 to match. Two differences from the original blueprint below are deliberate and reflect the code: ORM models live in one file (`back/app/db/models.py`) and modules are not split into domain/application/infrastructure layers (TRD v2 §3.3).
 >
@@ -20,8 +20,11 @@
 > | 2026-10-29 | v2: goal enum v2, Slice A tables and columns (§5, §7.8, §13); pointer to TRD v2 §6 |
 > | 2026-11-11 | **v3 (Agent 04):** new and changed tables, columns and enums for minimal onboarding, units, inventory, per-set logs, walk / complementary / rest, plan reviews, Food setup (§5.1, §6.1, §7.9, §13); migration and backfill plan (§10.1); **minimization decision for the full date of birth (§12.1)**; open decisions (§15.1) |
 > | 2026-11-11 | **v3.1 (Agent 04):** **Option B decided by the PO** (§12.1 closed): no `birth_date` column, no `birth_year` mirror, no backfill. Agent 17 findings applied (V3-001, 003, 005, 006, 009, 011, 012, 014, 016, 018, 019, 020): `country` nullable + `region_source`, inward lb / in bounds, `food_setups.revision`, `walk_logs.level_applied` never NULL, composite FKs and uniques (§7.9, §10.1, §15.1); map in `TRD.md` §14.5 |
+> | 2026-12-01 | **v4 (Agent 04):** `training_experience` value `beginner` (`0015`) and table `body_measurements` (`0016`), lock, sync key, export (§5.2, §7.10, §10.2, §13). Authority: `TRD.md` §18. Not executed |
 >
 > **v3 note (2026-11-11, Agent 04).** `planing/TRD.md` v3 §6.8–§6.14 is authoritative; where this catalog and the TRD differ, **the TRD wins** and this file is corrected. Sections 1–4, 7.1, 7.3–7.7 and 8–9 are unchanged by v3 except where a "v3" marker appears. **This document contains no executable migration**: the SQL in §5.1 and the tables in §7.9 are a catalog for Agent 13 to implement and Agent 17 to review. The v2 text (e.g. `birth_year`, the `equipment_access` enum, `weight_kg`) describes what is **built**; each is marked "superseded by v3" where it changes, and is dropped only by `0013` (§10.1).
+>
+> **[v4] note (2026-12-01, Agent 04).** `TRD.md` §18 is authoritative for the weight-loss pivot. This catalog adds §5.2, §7.10 and §10.2 only. `0015` and `0016` are not written yet. `day_mode`, route progress and the weekly wins snapshot are **not** Postgres tables (TRD §18.9).
 
 > **Document objective:** turn the architecture decisions in `TRD.md` (§5–§8, §11, §15, §16) into a concrete, implementable **backend blueprint**: the hexagonal folder structure per module, the full **PostgreSQL schema** (tables, columns, types, constraints, indexes), the **entity relationships**, the **offline-first sync design** (idempotent pull/push), the **repository ports**, and the **migration / scaling strategy**. This is the handoff artifact for backend implementation of Slice 2 (persistence + history) and the data foundation for Slices 3–4.
 
@@ -132,7 +135,7 @@ back/
 | `screening` | `health_screenings` | `answered_in` |
 | `plan` | `training_plans`, `plan_sessions` | `place`, `mesocycle_index`, `walk_level`, `day_kinds`, session kind `complementary`, `plan_templates.v2`, `walk_levels.v1`, `closing.v1` twins |
 | `proposals` | `plan_proposals` | `origin`, **`plan_reviews`** (new), validator 2.0.0 in `domain/safety.py` |
-| `logs` | `sleep_logs`, `workout_logs`, `exercise_logs`, `daily_checkins`, `nutrition_checkins`, `body_weight_logs` | Per-set `exercise_logs`, `workout_logs` session columns, `body_weight_logs` value + unit, **`walk_logs`**, **`complementary_logs`**, **`rest_logs`** |
+| `logs` | `sleep_logs`, `workout_logs`, `exercise_logs`, `daily_checkins`, `nutrition_checkins`, `body_weight_logs` | Per-set `exercise_logs`, `workout_logs` session columns, `body_weight_logs` value + unit, **`walk_logs`**, **`complementary_logs`**, **`rest_logs`**. **[v4]** adds **`body_measurements`** (§7.10) |
 | `pain` | `pain_areas` | Referenced by `exercise_logs.pain_area_client_id` (area never copied) |
 | `nutrition` | — (anchors, guardrails) | **`food_setups`** (new, encrypted) |
 | **`inventory`** (new, small) | — | **`equipment_inventories`** (new) |
@@ -216,6 +219,19 @@ CREATE TYPE proposal_origin   AS ENUM ('coach', 'system_closing', 'system_review
 - `equipment_access` (v2: `full_gym`, `home_dumbbells`, `bodyweight`) is **superseded** by `training_place` + `equipment_inventories`; kept as a derived mirror until `0013`.
 - Columns that are small closed sets without enum treatment (`walk_logs.state`, `walk_logs.input_mode`, `complementary_logs.state`, `health_screenings.answered_in`, `equipment_inventories.source`) use `TEXT` + `CHECK`, so a PO decision does not need `ALTER TYPE`.
 - `ALTER TYPE … ADD VALUE` cannot be used in the transaction that adds it: both additions are alone in their revisions (`0009` adds `complementary` and uses it only in later code; `0010a` adds `partial`).
+
+### 5.2 v4 enumerations **[v4]** (catalog, not executable; see §10.2)
+
+```sql
+-- migration 0015_v4_beginner (this statement alone in the revision)
+ALTER TYPE training_experience ADD VALUE 'beginner';
+-- migration 0016_v4_body_measurements (created before the table that uses it)
+CREATE TYPE body_measurement_unit AS ENUM ('cm', 'in');
+```
+
+- `training_experience` stays `novice`, `intermediate`, `advanced`, plus `beginner`. No other value moves.
+- `body_measurement_unit` is new. Waist does not reuse `height_unit`, so a later height change cannot widen a waist check.
+- `0015` does not add a column. `rir` stays a nullable `SMALLINT` 0–6 (TRD §18.5: null is already accepted). No `day_mode` column and no route table.
 
 > **Adherence & scales:** short 1–5 scales use `SMALLINT` with `CHECK` constraints rather than enums (numeric, index-friendly, easy to feed the ruleset). Nutrition adherence uses a 1–3 scale (`poorly / okay / well`, app-flow §7.3) — kept as `SMALLINT CHECK (1..3)` for future extension to 1–5 without a type migration.
 
@@ -867,6 +883,56 @@ Unique `(user_id, plan_id, kind)` **and** unique `(user_id, client_id)` (V3-012)
 
 Plaintext on the server: only `user_profiles.food_setup_completed_at` and `weight_tracking_locked_at`. The flags Training reads (`ed_signals`, `low_ea_signals`, `obstetric_or_lactation`, `clinical_exclusion`) are derived from the envelope (**ruling D3: no plaintext flag columns, now or later**). `weight_tracking_locked_at` is set while `lock_sources` is non-empty and cleared only when it is empty. Redo overwrites; no history (ruling D2).
 
+### 7.10 v4 additions (migrations `0015`, `0016`) **[v4]**
+
+Authority: `TRD.md` §18.7. Not executed. Module `logs` owns the new table. `0015` touches no table.
+
+#### 7.10.1 `training_experience` (changed; `0015`)
+
+`ALTER TYPE training_experience ADD VALUE 'beginner'` alone in `0015_v4_beginner` (`down_revision = 0014_sleep_schedule_times`). The revision does not insert a row and does not read the new value. Downgrade leaves the value in place; the docstring says so. Profile and setup accept the value only after the Python enum grows in the same slice (Step 177). There is no `beginner_mode` column: the Profile toggle is this enum value.
+
+#### 7.10.2 `body_measurements` (new; `0016`; module `logs`)
+
+`0016_v4_body_measurements`, `down_revision = 0015_v4_beginner`. One row per logical day per kind. This cycle the only kind is waist (cintura).
+
+```sql
+CREATE TYPE body_measurement_unit AS ENUM ('cm', 'in');
+
+CREATE TABLE body_measurements (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id           UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    client_id         UUID NOT NULL,
+    kind              TEXT NOT NULL CHECK (kind IN ('waist')),
+    value             NUMERIC(5,1) NOT NULL,
+    unit              body_measurement_unit NOT NULL,
+    measured_on       DATE NOT NULL,                 -- logical date (client day boundary 04:00)
+    updated_at        TIMESTAMPTZ NOT NULL,          -- client-authored (last-write-wins)
+    server_updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    deleted_at        TIMESTAMPTZ,
+    CONSTRAINT ck_body_measurements_range CHECK (
+        (unit = 'cm' AND value BETWEEN 40.0 AND 200.0) OR
+        (unit = 'in' AND value BETWEEN 15.8 AND 78.7)
+    )
+);
+CREATE UNIQUE INDEX uq_body_measurements_client ON body_measurements (user_id, client_id);
+CREATE UNIQUE INDEX uq_body_measurements_day ON body_measurements (user_id, kind, measured_on) WHERE deleted_at IS NULL;
+CREATE INDEX ix_body_measurements_pull ON body_measurements (user_id, server_updated_at);
+```
+
+| Rule | Specification |
+| ---- | ------------- |
+| Stored form | Value + unit **as typed**. No conversion before the write. The inch bounds are the cm bounds converted inward (factor 2.54) |
+| Bounds | Sanity check, not a clinical target and not a goal band. Nutrition Coach may change the numbers before Agent 13 writes the file (TRD §18.15) |
+| Sync key | `(user_id, client_id)`, same as `body_weight_logs` |
+| One per day | Partial unique `(user_id, kind, measured_on) WHERE deleted_at IS NULL` |
+| Lock (V4-D6) | No lock column on this table. Writes are refused while `user_profiles.weight_tracking_locked_at` is set. Sources, unchanged: `food_ed`, `food_lowea`, `screening_obstetric`. A self-declared ActiveLimited exit does not clear the lock |
+| Write guards | TRD §7.18 clock clamp, date window and batch caps. Quota ≤ 3 rows per user per logical day. Rejection code `weight_tracking_locked`, **including tombstones**. The rest of the push batch is applied. Do not copy the silent return in `upsert_body_weight` |
+| Pull | While the lock is set, `body_measurements` is omitted from pull. Export still returns the owner's rows |
+| Grounding | Trend direction only (`up` / `down` / `flat`) when two weekly averages exist and the lock is off. Otherwise the key is absent. No value in the prompt |
+| Export / delete / retention | Export `format_version` **3** adds the table (owner only). `DELETE /account` cascades. Rows live until the account is deleted |
+| Downgrade | Drops the table and the enum. Waist rows are lost; the docstring says so |
+
 ---
 
 ## 8. Offline-first sync design (persistence view)
@@ -987,6 +1053,8 @@ NAMING_CONVENTION = {
 
 ### 10.1 v3 migration and backfill plan (planned, **not executed**) **[v3]**
 
+**[v4]** The heading is the November 2026 status. Those revisions are now files in `back/alembic/versions/` (`0007` through `0014_sleep_schedule_times`). The table below stays as the record of what they added. v4 continues at §10.2.
+
 Principles: **expand → backfill → contract**, additive, transactional; nothing existing is dropped until `0013`, so every slice flag can be reverted without data loss. Each revision is written by Agent 13 from `TRD.md` §6.8 and reviewed by Agent 17 before merge. Names are proposals continuing the built chain (`0006_slice_e_proposals`).
 
 | Revision | Slice | Adds |
@@ -1026,6 +1094,19 @@ Principles: **expand → backfill → contract**, additive, transactional; nothi
 **Downgrades.** `0007`–`0012` drop only what they added; data entered **only** in v3 shapes (inventory weights, per-set loads in lb, walk logs, reviews, Food answers) is lost on downgrade and the docstrings must say so. The two `ADD VALUE` revisions are not reversible in Postgres without recreating the enum: their downgrade leaves the unused value in place.
 
 **Verification (QA, in `tests/migrations/test_0007_0013.py`):** seeded v2 users per `equipment` value and variant; every backfill row above; no `birth_date` column exists and `birth_year` is untouched; edge values (66.2 / 551.1 lb, 48 / 90 in) pass the mirror; mirrors equal after dual-write; `0013` refused while mirrors differ; cascade delete covers every new table.
+
+### 10.2 v4 migrations (planned, **not executed**) **[v4]**
+
+Head at specification time: `0014_sleep_schedule_times`. One linear chain. Slice 11 may be implemented beside Slice 10; it merges only as `0016` on top of `0015`.
+
+| Revision | `down_revision` | Slice | Adds |
+| -------- | --------------- | ----- | ---- |
+| `0015_v4_beginner` | `0014_sleep_schedule_times` | 10 (Step 177) | `ALTER TYPE training_experience ADD VALUE 'beginner'` **alone**. No table, no backfill |
+| `0016_v4_body_measurements` | `0015_v4_beginner` | 11 (Step 180) | Enum `body_measurement_unit`; table `body_measurements` (§7.10.2) |
+
+**Downgrades.** `0015` cannot remove an enum value; the value stays and the docstring says so. `0016` drops the table and the enum and **loses waist rows**; the docstring says so. Product rollback is the v4 flags (TRD §18.14), not these downgrades.
+
+**Verification (QA, in `tests/migrations/test_0015_0016.py`):** upgrade from `0014`; `beginner` is an accepted enum label and is not inserted by `0015`; a second `body_measurements` row for the same user, kind and `measured_on` fails while the first is live; a tombstoned day can be written again; 39.9 cm, 200.1 cm, 15.7 in and 78.8 in fail the check; 40.0 cm, 200.0 cm, 15.8 in and 78.7 in pass; cascade delete from `users` removes the rows; downgrade of `0016` drops the table.
 
 ---
 
@@ -1104,6 +1185,8 @@ Implements TRD §11 for persistence:
 | `POST /plan-reviews`, `GET /plan-reviews/current` (**v3**) | `plan_reviews`, `workout_logs`, `exercise_logs` (server recompute) | Server wins on mismatch (TRD §7.19) |
 | `POST /proposals/system`, `GET /proposals`, `POST /proposals/{id}/decision` (**v3**) | `plan_proposals` (`origin`), `plan_reviews`, `training_plans`, `plan_sessions` | No LLM on system origins; validator 2.0.0 (TRD §13.6) |
 | `GET /account/export` (**v3**), `DELETE /account` | all user-owned tables incl. every v3 table | `format_version = 2`; decrypted `food_setups`; cascade (TRD §6.14) |
+| `POST /sync/push`, `GET /sync/pull` (**[v4]**) | `body_measurements` | Sync key `(user_id, client_id)`; unique logical day; rejected with `weight_tracking_locked` while the weight lock is set; pull omits the table while locked (TRD §18.7) |
+| `GET /account/export` (**[v4]**), `DELETE /account` | `body_measurements` | `format_version = 3` (additive); cascade |
 
 ---
 
@@ -1116,7 +1199,7 @@ Implements TRD §11 for persistence:
 
 ## 15. Open decisions (backend data layer)
 
-Tied to TRD §18; resolve before/during the beta:
+Tied to TRD §15 (risks). The v4 schema choices are closed in §7.10 and TRD §18; the open bounds are TRD §18.15. Resolve before/during the beta:
 
 1. **UUIDv7 app-side vs `gen_random_uuid()`** — recommend UUIDv7 (index locality on time-ordered log inserts); confirm library.
 2. **Verification provider** (email-first) — decides `verification_codes` delivery adapter; schema is provider-agnostic.
