@@ -1,0 +1,56 @@
+# DigitalOcean App Platform spec — staging backend (FastAPI + managed Postgres 16).
+# Secret values are NOT stored here: they are set once at creation and live encrypted in DO.
+# Update the live app with: doctl apps update <app-id> --spec <file with EV[...] secrets>
+name: fit-staging
+region: nyc
+
+envs:
+  - key: ENVIRONMENT
+    value: staging
+  - key: DATABASE_URL
+    scope: RUN_TIME
+    value: postgresql+asyncpg://${db.USERNAME}:${db.PASSWORD}@${db.HOSTNAME}:${db.PORT}/${db.DATABASE}?ssl=require
+  - key: JWT_SECRET
+    type: SECRET
+    scope: RUN_TIME
+  - key: OTP_PEPPER
+    type: SECRET
+    scope: RUN_TIME
+  - key: HEALTH_DATA_KEYS
+    type: SECRET
+    scope: RUN_TIME
+  - key: HEALTH_DATA_ACTIVE_KEY_ID
+    scope: RUN_TIME
+
+services:
+  - name: api
+    github:
+      repo: yeisondiseno/Not_name_fit_app
+      branch: main
+      deploy_on_push: true
+    dockerfile_path: back/Dockerfile
+    http_port: 8080
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    instance_count: 1
+    health_check:
+      http_path: /health
+
+jobs:
+  - name: migrate
+    kind: PRE_DEPLOY
+    github:
+      repo: yeisondiseno/Not_name_fit_app
+      branch: main
+      deploy_on_push: true
+    dockerfile_path: back/Dockerfile
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    run_command: alembic upgrade head
+
+databases:
+  - name: db
+    engine: PG
+    version: "16"
+    production: true
+    cluster_name: fit-staging-db
+    db_name: fit
+    db_user: fit
