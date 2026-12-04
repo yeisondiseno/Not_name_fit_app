@@ -15,6 +15,7 @@ from app.api.deps import (
 )
 from app.config import get_settings
 from app.db.models import (
+    LocaleCode,
     NotificationPreferences,
     PushPlatform,
     PushToken,
@@ -55,6 +56,8 @@ router.include_router(config_router)
 
 class RegisterRequest(BaseModel):
     identifier: str
+    # Language of the code email; app versions that don't send it get Spanish.
+    locale: LocaleCode = LocaleCode.es
 
 
 class VerifyRequest(BaseModel):
@@ -131,12 +134,14 @@ def _notification_prefs_response(prefs: NotificationPreferences) -> Notification
     )
 
 
-async def _start_auth(session: AsyncSession, auth: AuthService, identifier: str) -> dict[str, str]:
+async def _start_auth(
+    session: AsyncSession, auth: AuthService, body: RegisterRequest
+) -> dict[str, str]:
     is_development = get_settings().is_development
     # Development sends no email, and E2E flows log in repeatedly with one address.
-    if not is_development and not check_auth_rate(identifier):
+    if not is_development and not check_auth_rate(body.identifier):
         raise RateLimitedError("Too many auth attempts")
-    code = await auth.start(session, identifier)
+    code = await auth.start(session, body.identifier, body.locale)
     payload: dict[str, str] = {"status": "code_sent"}
     if is_development:
         payload["dev_code"] = code
@@ -149,7 +154,7 @@ async def start_auth(
     session: AsyncSession = Depends(db_session),
     auth: AuthService = Depends(auth_service),
 ) -> dict[str, str]:
-    return await _start_auth(session, auth, body.identifier)
+    return await _start_auth(session, auth, body)
 
 
 @router.post("/auth/register", status_code=202, deprecated=True)
@@ -158,7 +163,7 @@ async def register(
     session: AsyncSession = Depends(db_session),
     auth: AuthService = Depends(auth_service),
 ) -> dict[str, str]:
-    return await _start_auth(session, auth, body.identifier)
+    return await _start_auth(session, auth, body)
 
 
 @router.post("/auth/login", status_code=202, deprecated=True)
@@ -167,7 +172,7 @@ async def login(
     session: AsyncSession = Depends(db_session),
     auth: AuthService = Depends(auth_service),
 ) -> dict[str, str]:
-    return await _start_auth(session, auth, body.identifier)
+    return await _start_auth(session, auth, body)
 
 
 @router.post("/auth/verify")

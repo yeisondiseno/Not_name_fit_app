@@ -824,7 +824,7 @@ Columns on `user_profiles` (§6.9.1): `usual_bedtime`, `usual_wake_time`, `sleep
 
 ```json
 // request
-{ "identifier": "ana@example.com" }
+{ "identifier": "ana@example.com", "locale": "es" }   // locale: es | en, language of the email; default es
 // response 202 (identical for new, pending and active identifiers)
 { "status": "code_sent", "dev_code": "123456" }   // dev_code only when environment = development
 ```
