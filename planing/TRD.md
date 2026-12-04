@@ -830,7 +830,7 @@ Columns on `user_profiles` (§6.9.1): `usual_bedtime`, `usual_wake_time`, `sleep
 ```
 
 - New identifier → create `users(status=pending)` + code (`purpose=register`). Pending → new code (`register`). Active → new code (`login`). Never reveals which case applied.
-- Errors: 400 `validation_error` (not an email or phone), 429.
+- Errors: 400 `validation_error` (not an email; phone returns when there is an SMS provider), 429.
 - `/auth/register` and `/auth/login` stay for one release as deprecated aliases of `start` (same response shape), then are removed in Slice A's last PR once the front no longer calls them.
 
 #### `POST /auth/verify` — public
