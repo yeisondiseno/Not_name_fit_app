@@ -1,6 +1,7 @@
 // Utils
 import { apiRequest } from "@/api/client";
 import { saveTokens } from "@/api/tokenStore";
+import i18n from "@/i18n";
 
 // Types
 import type { AccountState } from "@/domain/types";
@@ -23,7 +24,7 @@ export const start = async (identifier: string): Promise<StartResponse> =>
   apiRequest("/auth/start", {
     method: "POST",
     auth: false,
-    body: JSON.stringify({ identifier }),
+    body: JSON.stringify({ identifier, locale: i18n.language }),
   });
 
 export const verify = async (identifier: string, code: string): Promise<VerifyResponse> => {

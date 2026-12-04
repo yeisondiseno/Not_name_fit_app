@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings, get_settings
 from app.db.models import (
     IdentifierType,
+    LocaleCode,
     NotificationPreferences,
     RefreshToken,
     User,
@@ -89,7 +90,7 @@ class AuthService:
             raise UnauthorizedError("Invalid token type")
         return uuid.UUID(str(payload["sub"]))
 
-    async def start(self, session: AsyncSession, identifier: str) -> str:
+    async def start(self, session: AsyncSession, identifier: str, locale: LocaleCode) -> str:
         """Single auth path: send a code for new, pending and active identifiers alike.
 
         The caller must return the same response in every case (no account enumeration).
@@ -118,7 +119,7 @@ class AuthService:
         )
         await session.commit()
         if not self.settings.is_development:
-            await send_login_code(self.settings, normalized, code)
+            await send_login_code(self.settings, normalized, code, locale)
         return code
 
     async def verify_code(self, session: AsyncSession, identifier: str, code: str) -> TokenPair:
