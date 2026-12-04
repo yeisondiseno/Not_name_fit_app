@@ -16,6 +16,9 @@ envs:
   - key: OTP_PEPPER
     type: SECRET
     scope: RUN_TIME
+  - key: RESEND_API_KEY
+    type: SECRET
+    scope: RUN_TIME
   - key: HEALTH_DATA_KEYS
     type: SECRET
     scope: RUN_TIME

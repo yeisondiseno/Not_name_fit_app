@@ -132,11 +132,13 @@ def _notification_prefs_response(prefs: NotificationPreferences) -> Notification
 
 
 async def _start_auth(session: AsyncSession, auth: AuthService, identifier: str) -> dict[str, str]:
-    if not check_auth_rate(identifier):
+    is_development = get_settings().is_development
+    # Development sends no email, and E2E flows log in repeatedly with one address.
+    if not is_development and not check_auth_rate(identifier):
         raise RateLimitedError("Too many auth attempts")
     code = await auth.start(session, identifier)
     payload: dict[str, str] = {"status": "code_sent"}
-    if get_settings().environment == "development":
+    if is_development:
         payload["dev_code"] = code
     return payload
 

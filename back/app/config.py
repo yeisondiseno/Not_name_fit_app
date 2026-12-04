@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     cron_secret: str | None = None
     # HMAC pepper for 6-digit OTPs (BSEC-A-002). Falls back to jwt_secret. Not stored in the DB.
     otp_pepper: str = ""
+    # Login codes by email (Resend). Not used in development.
+    resend_api_key: str = ""
+    email_from: str = "Followfitt <codigo@followfitt.com>"
 
     # Health-data encryption (TRD §8.3). JSON object {"<key_id>": "<base64 32 bytes>"}.
     health_data_keys: dict[str, str] = {}

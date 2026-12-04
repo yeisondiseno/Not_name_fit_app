@@ -26,7 +26,7 @@ class RateLimiter:
 
 # In-process limiters: valid for a single instance only (TRD T12).
 coach_rate_limiter = RateLimiter(max_calls=20, window_seconds=60)
-auth_rate_limiter = RateLimiter(max_calls=10, window_seconds=60)
+auth_rate_limiter = RateLimiter(max_calls=5, window_seconds=900)
 verify_rate_limiter = RateLimiter(max_calls=10, window_seconds=300)
 export_rate_limiter = RateLimiter(max_calls=3, window_seconds=24 * 3600)
 
@@ -42,8 +42,8 @@ def check_coach_rate(user_id: UUID) -> bool:
 
 
 def check_auth_rate(identifier: str) -> bool:
-    return auth_rate_limiter.allow(identifier.lower())
+    return auth_rate_limiter.allow(identifier.strip().lower())
 
 
 def check_verify_rate(identifier: str) -> bool:
-    return verify_rate_limiter.allow(f"verify:{identifier.lower()}")
+    return verify_rate_limiter.allow(f"verify:{identifier.strip().lower()}")

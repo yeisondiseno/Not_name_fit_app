@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import re
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -19,7 +20,11 @@ from app.db.models import (
     VerificationCode,
     VerificationPurpose,
 )
+from app.modules.auth.email import send_login_code
 from app.shared.errors import NotFoundError, UnauthorizedError, ValidationError
+
+# One bare address: no display name, no list, so a code only reaches the address it belongs to.
+EMAIL_PATTERN = re.compile(r'[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+')
 
 
 def hash_value(value: str) -> str:
@@ -39,14 +44,11 @@ def otp_matches(code: str, stored_hex: str, pepper: str) -> bool:
     return hmac.compare_digest(expected, stored_hex)
 
 
-def normalize_identifier(raw: str) -> tuple[str, IdentifierType]:
+def normalize_identifier(raw: str) -> str:
     value = raw.strip().lower()
-    if "@" in value:
-        return value, IdentifierType.email
-    digits = "".join(ch for ch in value if ch.isdigit())
-    if len(digits) >= 7:
-        return f"+{digits}", IdentifierType.phone
-    raise ValidationError("Identifier must be a valid email or phone number")
+    if len(value) > 254 or not EMAIL_PATTERN.fullmatch(value):
+        raise ValidationError("Identifier must be a valid email")
+    return value
 
 
 class TokenPair:
@@ -92,12 +94,12 @@ class AuthService:
 
         The caller must return the same response in every case (no account enumeration).
         """
-        normalized, id_type = normalize_identifier(identifier)
+        normalized = normalize_identifier(identifier)
         user = await session.scalar(
             select(User).where(User.identifier == normalized, User.deleted_at.is_(None))
         )
         if user is None:
-            user = User(identifier=normalized, identifier_type=id_type)
+            user = User(identifier=normalized, identifier_type=IdentifierType.email)
             session.add(user)
             await session.flush()
         purpose = (
@@ -115,11 +117,13 @@ class AuthService:
             )
         )
         await session.commit()
+        if not self.settings.is_development:
+            await send_login_code(self.settings, normalized, code)
         return code
 
     async def verify_code(self, session: AsyncSession, identifier: str, code: str) -> TokenPair:
         """Consumes the latest unconsumed code of any purpose. Never records consent."""
-        normalized, _ = normalize_identifier(identifier)
+        normalized = normalize_identifier(identifier)
         user = await session.scalar(
             select(User).where(User.identifier == normalized, User.deleted_at.is_(None))
         )
